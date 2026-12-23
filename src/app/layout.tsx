@@ -10,6 +10,30 @@ import "./globals.css";
 // Yazı tipleri projeye gömülüdür (assets/fonts, OFL lisanslı, Latin + Türkçe karakterlere indirgenmiş);
 // derleme ve çalışma sırasında dış bir yazı tipi sunucusuna istek gitmez.
 // Geist ailesi etkinlik temalarında seçilebildiği için (theme.ts) yine yüklenir.
+// Archivo arayüzün ana yazı tipidir. Türkçe'ye özgü harfler (ğ, ş, İ) ikinci dosyadadır; tarayıcı onu yalnızca
+// bu harfler için kullanır. Diğer aileler etkinlik temalarında seçilebildiği için yüklenmeye devam eder.
+const archivo = localFont({
+  src: "../../assets/fonts/Archivo-Variable.woff2",
+  variable: "--font-archivo",
+  weight: "100 900",
+  display: "swap",
+  declarations: [
+    { prop: "font-stretch", value: "62% 125%" },
+    { prop: "unicode-range", value: "U+0000-00FF, U+0131, U+2000-206F" },
+  ],
+});
+const archivoExt = localFont({
+  src: "../../assets/fonts/Archivo-Ext-Variable.woff2",
+  variable: "--font-archivo-ext",
+  weight: "100 900",
+  display: "swap",
+  // Yedek yazı tipi eklenirse diğer bütün harfleri de o çizerdi; yedek archivo ailesinden gelir.
+  adjustFontFallback: false,
+  declarations: [
+    { prop: "font-stretch", value: "62% 125%" },
+    { prop: "unicode-range", value: "U+0100-0130, U+0132-02AF" },
+  ],
+});
 const lexend = localFont({
   src: "../../assets/fonts/Lexend-Variable.woff2",
   variable: "--font-lexend",
@@ -46,7 +70,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f7f6fd" },
-    { media: "(prefers-color-scheme: dark)", color: "#11122a" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d0d18" },
   ],
 };
 
@@ -59,7 +83,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="tr"
       suppressHydrationWarning
-      className={`${lexend.variable} ${fraunces.variable} ${pixelify.variable} ${oswald.variable} ${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
+      className={`${archivo.variable} ${archivoExt.variable} ${lexend.variable} ${fraunces.variable} ${pixelify.variable} ${oswald.variable} ${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

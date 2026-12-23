@@ -14,12 +14,12 @@
   --viz-series-2: #f47230;
   --viz-text-2: #534e75;
   --viz-grid: #e6e3f3;
-  --viz-hover: rgb(124 108 240 / 0.08);
+  --viz-hover: rgb(139 108 255 / 0.08);
   --viz-surface: #ffffff;
 }
 
 .dark {
-  --background: #11122a;
+  --background: #0d0d18;
   --foreground: #eeecf9;
   color-scheme: dark;
   /* Birçok sayfa ikincil metinde dark: varyantı olmadan zinc-500 kullanır;
@@ -32,21 +32,21 @@
   --viz-text-2: #9e99bf;
   --viz-grid: rgb(255 255 255 / 0.08);
   --viz-hover: rgb(152 135 239 / 0.12);
-  --viz-surface: #1b1b38;
+  --viz-surface: #111120;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-oswald), "Arial Narrow", ui-sans-serif, sans-serif;
+  --font-sans: var(--font-archivo-ext), var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo-ext), var(--font-archivo), ui-sans-serif, sans-serif;
   --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
-  --font-pixel: var(--font-pixelify), var(--font-lexend), ui-sans-serif, sans-serif;
+  --font-pixel: var(--font-archivo-ext), var(--font-archivo), ui-sans-serif, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* Uygulamanın bütün nötr tonları (zinc) lacivert-lavanta paletine çevrilir.
-   Metin tonları beyaz ve #11122a zemin üzerinde WCAG AA kontrastını sağlar:
+/* Uygulamanın bütün nötr tonları (zinc) oyun odasının lacivert paletine çevrilir.
+   Metin tonları beyaz ve #0d0d18 zemin üzerinde WCAG AA kontrastını sağlar:
    600 → zeminde 7.2:1, 500 → zeminde 4.9:1 (gece açılan tonu 5.9:1), 400 → koyu zeminde 6.8:1. */
 @theme {
   --color-zinc-50: #f6f5fc;
@@ -56,25 +56,55 @@
   --color-zinc-400: #9e99bf;
   --color-zinc-500: #6c6790;
   --color-zinc-600: #534e75;
-  --color-zinc-700: #3b385c;
-  --color-zinc-800: #272645;
-  --color-zinc-900: #1b1b38;
-  --color-zinc-950: #11122a;
+  --color-zinc-700: #34345a;
+  --color-zinc-800: #22223c;
+  --color-zinc-900: #111120;
+  --color-zinc-950: #0d0d18;
+
+  /* Oyun odasının vurgu renkleri. Neon yeşil açık zeminde yazı rengi olarak kullanılmaz; koyu yazılı dolgudur. */
+  --color-lime-300: #c6f500;
+  --color-neon: #c6f500;
+  --color-ink: #10131a;
+  --color-mor: #8b6cff;
+  --color-pembe: #ff5fa8;
+  --color-mavi: #25b8ff;
+  --color-turuncu: #ffb02e;
 }
 
 body {
   background-color: var(--background);
   background-image:
-    radial-gradient(60rem 30rem at 85% -10%, rgb(124 108 240 / 0.1), transparent 70%),
-    radial-gradient(40rem 24rem at 0% 20%, rgb(94 231 245 / 0.06), transparent 70%);
+    radial-gradient(60rem 30rem at 85% -10%, rgb(139 108 255 / 0.1), transparent 70%),
+    radial-gradient(40rem 24rem at 0% 20%, rgb(198 245 0 / 0.1), transparent 70%);
   background-attachment: fixed;
   color: var(--foreground);
 }
 
 .dark body {
   background-image:
-    radial-gradient(60rem 30rem at 85% -10%, rgb(124 108 240 / 0.18), transparent 70%),
-    radial-gradient(40rem 24rem at 0% 20%, rgb(94 231 245 / 0.07), transparent 70%);
+    radial-gradient(60rem 30rem at 85% -10%, rgb(139 108 255 / 0.18), transparent 70%),
+    radial-gradient(40rem 24rem at 0% 20%, rgb(198 245 0 / 0.07), transparent 70%);
+}
+
+/* Archivo'nun genişlik ekseni: gövde normale yakın, başlıklar geniş. Etkinlik temasının seçtiği
+   yazı tiplerinde genişlik ekseni olmadığı için bu değerler onları değiştirmez. */
+@layer base {
+  body {
+    font-stretch: 102%;
+  }
+  h1,
+  h2 {
+    font-stretch: 118%;
+  }
+}
+.font-display {
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.font-pixel {
+  font-stretch: 115%;
+  font-weight: 650;
 }
 
 /* Klavyeyle gezinirken odak her zaman görünür. Taban katmanında durur ki
