@@ -1,0 +1,287 @@
+@import "tailwindcss";
+
+/* Koyu tema işletim sistemine değil <html class="dark"> sınıfına bağlıdır;
+   sınıfı ilk boyamadan önce layout.tsx'teki betik, sonra tema düğmesi ayarlar. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f7f6fd;
+  --foreground: #1b1b38;
+  color-scheme: light;
+  /* Grafik renkleri (doğrulanmış kategorik paletin açık adımları). */
+  --viz-1: #6a4ce2;
+  --viz-series-1: #257de0;
+  --viz-series-2: #f47230;
+  --viz-text-2: #534e75;
+  --viz-grid: #e6e3f3;
+  --viz-hover: rgb(139 108 255 / 0.08);
+  --viz-surface: #ffffff;
+
+  /* Oyun odasının renkleri (bkz. components/room/room.css). TV ekranı her iki temada koyudur;
+     paneller ve kartlar temaya göre açık ya da koyu zeminlidir. */
+  --oda-zemin: #0d0d18;
+  --oda-panel: #111120;
+  --oda-cizgi: #34345a;
+  --oda-neon: #c6f500;
+  --oda-neon-yazi: #10131a;
+  --oda-mor: #8b6cff;
+  --oda-pembe: #ff5fa8;
+  --oda-mavi: #25b8ff;
+  --oda-turuncu: #ffb02e;
+  --oda-yuzey: rgb(255 255 255 / 0.96);
+  --oda-kart: #f6f5fc;
+  --oda-kenar: #dedbf0;
+  --oda-metin: #1b1b38;
+  --oda-ikincil: #534e75;
+  --oda-cerceve-gece: #3a3a5c;
+}
+
+.dark {
+  --background: #0d0d18;
+  --foreground: #eeecf9;
+  color-scheme: dark;
+  /* Birçok sayfa ikincil metinde dark: varyantı olmadan zinc-500 kullanır;
+     koyu zeminde de 4.5:1 kontrast için bu ton gece biraz açılır. */
+  --color-zinc-500: #938eb6;
+  /* Grafik renklerinin koyu zemin için ayrı seçilmiş adımları. */
+  --viz-1: #9887ef;
+  --viz-series-1: #338ced;
+  --viz-series-2: #e76624;
+  --viz-text-2: #9e99bf;
+  --viz-grid: rgb(255 255 255 / 0.08);
+  --viz-hover: rgb(152 135 239 / 0.12);
+  --viz-surface: #111120;
+
+  --oda-yuzey: rgb(17 17 32 / 0.95);
+  --oda-kart: #1c1c33;
+  --oda-kenar: #34345a;
+  --oda-metin: #ffffff;
+  --oda-ikincil: #d2d2e6;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-archivo-ext), var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo-ext), var(--font-archivo), ui-sans-serif, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-pixel: var(--font-archivo-ext), var(--font-archivo), ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Uygulamanın bütün nötr tonları (zinc) oyun odasının lacivert paletine çevrilir.
+   Metin tonları beyaz ve #0d0d18 zemin üzerinde WCAG AA kontrastını sağlar:
+   600 → zeminde 7.2:1, 500 → zeminde 4.9:1 (gece açılan tonu 5.9:1), 400 → koyu zeminde 6.8:1. */
+@theme {
+  --color-zinc-50: #f6f5fc;
+  --color-zinc-100: #eeecf9;
+  --color-zinc-200: #dedbf0;
+  --color-zinc-300: #c6c1de;
+  --color-zinc-400: #9e99bf;
+  --color-zinc-500: #6c6790;
+  --color-zinc-600: #534e75;
+  --color-zinc-700: #34345a;
+  --color-zinc-800: #22223c;
+  --color-zinc-900: #111120;
+  --color-zinc-950: #0d0d18;
+
+  /* Oyun odasının vurgu renkleri. Neon yeşil açık zeminde yazı rengi olarak kullanılmaz; koyu yazılı dolgudur. */
+  --color-lime-300: #c6f500;
+  --color-neon: #c6f500;
+  --color-ink: #10131a;
+  --color-mor: #8b6cff;
+  --color-pembe: #ff5fa8;
+  --color-mavi: #25b8ff;
+  --color-turuncu: #ffb02e;
+}
+
+body {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(139 108 255 / 0.1), transparent 70%),
+    radial-gradient(40rem 24rem at 0% 20%, rgb(198 245 0 / 0.1), transparent 70%);
+  background-attachment: fixed;
+  color: var(--foreground);
+}
+
+.dark body {
+  background-image:
+    radial-gradient(60rem 30rem at 85% -10%, rgb(139 108 255 / 0.18), transparent 70%),
+    radial-gradient(40rem 24rem at 0% 20%, rgb(198 245 0 / 0.07), transparent 70%);
+}
+
+/* Archivo'nun genişlik ekseni: gövde normale yakın, başlıklar geniş. Etkinlik temasının seçtiği
+   yazı tiplerinde genişlik ekseni olmadığı için bu değerler onları değiştirmez. */
+@layer base {
+  body {
+    font-stretch: 102%;
+  }
+  h1,
+  h2 {
+    font-stretch: 118%;
+  }
+}
+.font-display {
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.font-pixel {
+  font-stretch: 115%;
+  font-weight: 650;
+}
+
+/* Klavyeyle gezinirken odak her zaman görünür. Taban katmanında durur ki
+   bileşenler (ör. stüdyodaki kesikli sarı çerçeve) kendi odak stilini verebilsin. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #4d7c0f;
+    outline-offset: 2px;
+  }
+  .dark :focus-visible {
+    outline-color: #bef264;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Sayfalar arası geçiş: yeni sayfanın içeriği hafifçe aşağıdan süzülerek gelir.
+   Oda sayfaları (room-content) kendi giriş animasyonunu kullanır. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+main:not(.room-content, .studio-main) {
+  animation: page-in 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  main {
+    animation: none !important;
+  }
+}
+
+/* ---------- Mobil menü ---------- */
+.burger-lines {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 14px;
+}
+.burger-lines i {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  transition:
+    transform 320ms cubic-bezier(0.3, 1.4, 0.5, 1),
+    opacity 200ms ease,
+    top 320ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.burger-lines i:nth-child(1) { top: 0; }
+.burger-lines i:nth-child(2) { top: 6px; }
+.burger-lines i:nth-child(3) { top: 12px; }
+.burger[aria-expanded="true"] .burger-lines i:nth-child(1) { top: 6px; transform: rotate(45deg); }
+.burger[aria-expanded="true"] .burger-lines i:nth-child(2) { opacity: 0; transform: scaleX(0.2); }
+.burger[aria-expanded="true"] .burger-lines i:nth-child(3) { top: 6px; transform: rotate(-45deg); }
+
+.menu-sheet {
+  background: rgb(10 10 30 / 0);
+  visibility: hidden;
+  transition:
+    background-color 300ms ease,
+    visibility 0s linear 360ms;
+}
+.menu-sheet[data-open="true"] {
+  background: rgb(10 10 30 / 0.45);
+  visibility: visible;
+  transition: background-color 300ms ease;
+}
+.menu-panel {
+  transform: translateY(-14px);
+  opacity: 0;
+  clip-path: inset(0 0 100% 0 round 0 0 18px 18px);
+  transition:
+    transform 420ms cubic-bezier(0.2, 0.9, 0.25, 1),
+    opacity 260ms ease,
+    clip-path 460ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.menu-sheet[data-open="true"] .menu-panel {
+  transform: none;
+  opacity: 1;
+  clip-path: inset(0 0 0 0 round 0 0 18px 18px);
+}
+.menu-item {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 300ms ease,
+    transform 380ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.menu-sheet[data-open="true"] .menu-item {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(80ms + var(--i, 0) * 35ms);
+}
+
+/* ---------- Kaydırdıkça beliren içerik ---------- */
+html {
+  scroll-behavior: smooth;
+}
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Tarayıcı kaydırmaya bağlı animasyonu destekliyorsa öğe ekrana girerken akarak gelir;
+   desteklemiyorsa içerik doğrudan görünür (hiçbir şey gizli kalmaz). */
+@supports (animation-timeline: view()) {
+  .reveal,
+  .reveal-group > * {
+    animation: reveal-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+}
+.room-card {
+  transition:
+    transform 220ms cubic-bezier(0.3, 1.4, 0.5, 1),
+    border-color 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal,
+  .reveal-group > *,
+  .menu-panel,
+  .menu-item,
+  .burger-lines i {
+    animation: none !important;
+    transition: none !important;
+  }
+}

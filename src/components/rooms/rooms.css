@@ -1,0 +1,404 @@
+/* Oda arka planları: palet, yavaş mikro hareketler ve odaya "giriş" animasyonu. */
+
+.room-archive {
+  --px-wall: #e8dcc4;
+  --px-wallDot: #d8c8a8;
+  --px-trim: #9c6b43;
+  --px-trimShade: #7d5539;
+  --px-panel: #a8754d;
+  --px-panelInset: #b98a5e;
+  --px-panelShade: #8a5f3e;
+  --px-floor: #9c6b43;
+  --px-floorLine: #855a37;
+  --px-frame: #6b4a2f;
+  --px-sky: #9ad0f5;
+  --px-skyLow: #c8e6fb;
+  --px-bldg: #b48a76;
+  --px-tree: #6fae7a;
+  --px-wood: #b9845a;
+  --px-woodDark: #7d5539;
+  --px-shelfBack: #d6c19e;
+  --px-curtain: #8f6ad6;
+  --px-curtainShade: #7552bd;
+  --px-cord: #6a6290;
+  --px-lampShade: #5b4fc0;
+  --px-box: #c9935e;
+  --px-boxLight: #d8a671;
+  --px-rug: #8f3f4f;
+  --px-rugInner: #b0596a;
+}
+
+.dark .room-archive {
+  --px-wall: #2b2133;
+  --px-wallDot: #362a40;
+  --px-trim: #4c311f;
+  --px-trimShade: #3a2517;
+  --px-panel: #3d281b;
+  --px-panelInset: #4a3222;
+  --px-panelShade: #2e1f15;
+  --px-floor: #3a2a1f;
+  --px-floorLine: #2c2018;
+  --px-frame: #1d1528;
+  --px-sky: #121838;
+  --px-skyLow: #1d2552;
+  --px-bldg: #0e132d;
+  --px-tree: #1c3a33;
+  --px-wood: #6b4a30;
+  --px-woodDark: #3f2a1b;
+  --px-shelfBack: #241b20;
+  --px-curtain: #3e2a6b;
+  --px-curtainShade: #2f1f55;
+  --px-cord: #3b3560;
+  --px-lampShade: #3e357f;
+  --px-box: #7a5636;
+  --px-boxLight: #8a6440;
+  --px-rug: #4e1f2c;
+  --px-rugInner: #63293a;
+}
+
+.room-backdrop rect,
+.room-backdrop polygon {
+  transition: fill 0.9s ease, opacity 0.9s ease;
+}
+html:not(.dark) .room-backdrop .sn,
+.dark .room-backdrop .sd {
+  opacity: 0 !important;
+}
+.room-backdrop [class*="fx-"] {
+  transform-box: fill-box;
+}
+
+/* Odaya giriş: ana sayfadaki yaklaşmanın devamı. Ekran karanlıktan başlar, iris ortadan açılır,
+   oda biraz uzaktan öne doğru gelir (kamera ileri gitmeye devam eder), en son içerik belirir. */
+@keyframes room-forward {
+  from {
+    transform: scale(0.86) translateY(8px);
+    filter: blur(3px) brightness(0.55);
+  }
+  60% {
+    filter: blur(0) brightness(0.95);
+  }
+  to {
+    transform: scale(1);
+    filter: none;
+  }
+}
+@keyframes room-iris-open {
+  from {
+    width: 0;
+    height: 0;
+  }
+  to {
+    width: 260vmax;
+    height: 260vmax;
+  }
+}
+@keyframes room-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.room-backdrop svg {
+  animation: room-forward 1.05s cubic-bezier(0.16, 0.84, 0.3, 1) both;
+  transform-origin: 50% 45%;
+}
+.room-iris {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  pointer-events: none;
+  overflow: hidden;
+}
+.room-iris::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 0 300vmax var(--background),
+    inset 0 0 80px 40px var(--background);
+  animation: room-iris-open 0.95s cubic-bezier(0.3, 0, 0.2, 1) 0.04s both;
+}
+
+/* İçerik tek blok hâlinde değil, panel panel akarak gelir; kartlar da sırayla dizilir. */
+.room-content > * {
+  animation: room-content-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(0.42s + var(--i, 0) * 90ms);
+}
+.room-content > :nth-child(2) { --i: 1; }
+.room-content > :nth-child(3) { --i: 2; }
+.room-content > :nth-child(4) { --i: 3; }
+.room-content > :nth-child(5) { --i: 4; }
+.room-content > :nth-child(6) { --i: 5; }
+.room-stagger > * {
+  animation: room-content-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(0.75s + var(--i, 0) * 70ms);
+}
+
+/* Odadan çıkış: oda geriye çekilir, içerik söner, iris ortada kapanır. */
+@keyframes room-back {
+  from {
+    transform: scale(1);
+    filter: none;
+  }
+  to {
+    transform: scale(0.82);
+    filter: blur(2px) brightness(0.6);
+  }
+}
+@keyframes room-iris-close {
+  from {
+    width: 260vmax;
+    height: 260vmax;
+  }
+  to {
+    width: 0;
+    height: 0;
+  }
+}
+@keyframes room-content-out {
+  to {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}
+.room-leaving .room-backdrop svg {
+  animation: room-back 0.52s cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+.room-leaving .room-iris::before {
+  animation: room-iris-close 0.5s cubic-bezier(0.55, 0, 0.8, 0.3) 0.04s both;
+}
+.room-leaving .room-content > * {
+  animation: room-content-out 0.28s ease-in forwards;
+  animation-delay: 0s;
+}
+
+/* Kitap rafı: yıllar raftaki kitap sırtlarıdır; üzerine gelince kitap raftan dışarı çekilir. */
+.shelf-book {
+  transition:
+    transform 260ms cubic-bezier(0.3, 1.5, 0.5, 1),
+    box-shadow 260ms ease;
+}
+.shelf-book:hover,
+.shelf-book:focus-visible,
+.shelf-book[aria-current="true"] {
+  transform: translateY(-10px) rotate(-2deg);
+  box-shadow: 0 10px 18px -8px rgb(0 0 0 / 0.55);
+}
+.shelf-book[aria-current="true"] {
+  transform: translateY(-14px);
+}
+
+/* Kart: üzerine gelince hafifçe eğilir ve kitap sırtı parlar. */
+.archive-card {
+  transition:
+    transform 320ms cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    box-shadow 320ms ease;
+}
+.archive-card:hover,
+.archive-card:focus-visible {
+  transform: translateY(-6px) rotate(-0.6deg);
+  box-shadow: 0 26px 50px -26px rgb(190 242 100 / 0.45);
+}
+
+/* Kupa: hafif parıltı, 5 saniyede bir. */
+@keyframes trophy-shine {
+  0%, 78%, 100% { opacity: 0; transform: translateX(-6px); }
+  88% { opacity: 1; transform: translateX(6px); }
+}
+.trophy-shine {
+  animation: trophy-shine 5s ease-in-out infinite;
+}
+
+/* Yavaş mikro hareketler: 4–14 saniyelik döngüler, küçük genlik. */
+@keyframes px-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes px-dust {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(6px, -18px);
+    opacity: 0;
+  }
+}
+@keyframes px-lamp {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.7;
+  }
+  55% {
+    opacity: 0.9;
+  }
+}
+@keyframes px-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes px-sway-l {
+  0%,
+  100% {
+    transform: skewX(0deg);
+  }
+  50% {
+    transform: skewX(-1.2deg);
+  }
+}
+@keyframes px-sway-r {
+  0%,
+  100% {
+    transform: skewX(0deg);
+  }
+  50% {
+    transform: skewX(1.2deg);
+  }
+}
+@keyframes px-pendulum {
+  0%,
+  100% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes px-tail {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-20deg);
+  }
+}
+@keyframes px-steam {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-6px);
+    opacity: 0;
+  }
+}
+@keyframes px-drift {
+  from {
+    transform: translateX(-6px);
+  }
+  to {
+    transform: translateX(10px);
+  }
+}
+
+.room-backdrop .fx-twinkle {
+  animation: px-twinkle 5s ease-in-out infinite;
+}
+.room-backdrop .fx-twinkle2 {
+  animation: px-twinkle 7s ease-in-out 2s infinite;
+}
+.room-backdrop .fx-dust {
+  animation: px-dust 11s linear infinite;
+}
+.room-backdrop .fx-d1 {
+  animation-delay: -2.2s;
+}
+.room-backdrop .fx-d2 {
+  animation-delay: -4.4s;
+}
+.room-backdrop .fx-d3 {
+  animation-delay: -6.6s;
+}
+.room-backdrop .fx-d4 {
+  animation-delay: -8.8s;
+}
+.room-backdrop .fx-lamp {
+  animation: px-lamp 6s ease-in-out infinite;
+}
+.room-backdrop .fx-breathe {
+  animation: px-breathe 4.5s ease-in-out infinite;
+}
+.room-backdrop .fx-breathe-glow {
+  animation: px-breathe 4.5s ease-in-out infinite;
+}
+.room-backdrop .fx-curtain-l {
+  transform-origin: top center;
+  animation: px-sway-l 9s ease-in-out infinite;
+}
+.room-backdrop .fx-curtain-r {
+  transform-origin: top center;
+  animation: px-sway-r 10s ease-in-out infinite;
+}
+.room-backdrop .fx-pendulum {
+  transform-origin: top center;
+  animation: px-pendulum 2.4s ease-in-out infinite;
+}
+.room-backdrop .fx-tail {
+  transform-origin: right center;
+  animation: px-tail 3.2s steps(3) infinite;
+}
+.room-backdrop .fx-breath {
+  animation: px-breathe 3.6s ease-in-out infinite;
+}
+.room-backdrop .fx-steam {
+  animation: px-steam 3s ease-out infinite;
+}
+.room-backdrop .fx-drift {
+  animation: px-drift 30s ease-in-out infinite alternate;
+}
+.room-backdrop .fx-drift2 {
+  animation: px-drift 38s ease-in-out -9s infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-backdrop [class*="fx-"],
+  .room-backdrop svg,
+  .room-content > *,
+  .room-stagger > *,
+  .trophy-shine {
+    animation: none !important;
+  }
+  .shelf-book,
+  .archive-card {
+    transition: none;
+  }
+  .room-iris {
+    display: none;
+  }
+}

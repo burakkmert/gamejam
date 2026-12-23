@@ -1,0 +1,33 @@
+name: Zamanlanmış işler
+
+# Canlı uygulamanın arka plan işlerini (e-posta kuyruğu, süresi dolan davetler, hatırlatmalar, sertifika
+# PDF'leri, veri saklama) 10 dakikada bir tetikler. Depo ayarlarında iki gizli değer tanımlanmalıdır:
+#   APP_URL      canlı adres (ör. https://gamejam.ornek.com)
+#   CRON_SECRET  uygulamadaki CRON_SECRET ile aynı değer
+# Tanımlı değilse iş hiçbir şey yapmadan biter. Barındırma servisinin kendi zamanlayıcısı varsa
+# (Render Cron Job, Railway Cron) bu iş akışı yerine o da kullanılabilir.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tetikle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: İşleri çalıştır
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "APP_URL ya da CRON_SECRET tanımlı değil; atlandı."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 120 \
+            -X POST -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/jobs"

@@ -1,0 +1,166 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Güvenlik: bağımlılık açıkları (yüksek ve kritik) ve depo geçmişinde sızan anahtar taraması.
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - name: Bağımlılık açıkları (npm audit)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Sızan anahtar taraması (gitleaks)
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  check:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17-alpine
+        env:
+          POSTGRES_USER: gamejam
+          POSTGRES_PASSWORD: gamejam_dev
+          POSTGRES_DB: gamejam_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gamejam -d gamejam_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      APP_URL: http://localhost:3000
+      DATABASE_URL: postgresql://gamejam:gamejam_dev@localhost:5432/gamejam_test
+      # Entegrasyon testleri bu veritabanında çalışır (migrate deploy ile şema kurulur).
+      TEST_DATABASE_URL: postgresql://gamejam:gamejam_dev@localhost:5432/gamejam_test
+      S3_ENDPOINT: http://localhost:9000
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY: ci
+      S3_SECRET_KEY: ci-secret
+      S3_BUCKET_PUBLIC: gamejam-public
+      S3_BUCKET_PRIVATE: gamejam-private
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      MAIL_FROM: "Game Jam <noreply@gamejam.local>"
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx prisma migrate deploy
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+
+  # Uçtan uca testler, ölçümlü yük testi ve test raporu. Örnek veriyle (seed) kurulan uygulama gerçek tarayıcıda denenir.
+  e2e:
+    runs-on: ubuntu-latest
+    needs: check
+
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17-alpine
+        env:
+          POSTGRES_USER: gamejam
+          POSTGRES_PASSWORD: gamejam_dev
+          POSTGRES_DB: gamejam
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gamejam -d gamejam"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      APP_URL: http://localhost:3000
+      DATABASE_URL: postgresql://gamejam:gamejam_dev@localhost:5432/gamejam
+      TEST_DATABASE_URL: postgresql://gamejam:gamejam_dev@localhost:5432/gamejam_test
+      S3_ENDPOINT: http://localhost:9000
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY: gamejam-ci
+      S3_SECRET_KEY: gamejam-ci-secret
+      S3_BUCKET_PUBLIC: gamejam-public
+      S3_BUCKET_PRIVATE: gamejam-private
+      S3_BUCKET_GAMES: gamejam-games
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      MAIL_FROM: "Game Jam <noreply@gamejam.local>"
+      QR_SECRET: ci-qr-secret-only-for-tests
+      GAME_TOKEN_SECRET: ci-game-secret-only-for-tests
+      CI: "true"
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Dosya deposu (S3 uyumlu)
+        run: |
+          docker run -d --name storage -p 9000:9000 \
+            -e RUSTFS_ACCESS_KEY="$S3_ACCESS_KEY" -e RUSTFS_SECRET_KEY="$S3_SECRET_KEY" -e RUSTFS_ADDRESS=":9000" \
+            rustfs/rustfs:latest /data
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:9000 && break; sleep 2; done
+      - name: Veritabanı, kovalar ve örnek veri
+        run: |
+          npx prisma migrate deploy
+          npm run storage:init
+          npm run db:seed
+      - name: Test veritabanı (servis katmanı ölçümleri için)
+        run: |
+          PGPASSWORD=gamejam_dev psql -h localhost -U gamejam -d gamejam -c "CREATE DATABASE gamejam_test"
+          DATABASE_URL=$TEST_DATABASE_URL npx prisma migrate deploy
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Birim ve entegrasyon testleri (JSON sonuç)
+        run: npx vitest run --reporter=default --reporter=json --outputFile=reports/vitest.json
+      - name: Uçtan uca testler
+        run: npm run test:e2e
+      - name: Yük testi
+        run: |
+          npm run start -- -p 3000 > /tmp/server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 2; done
+          npm run test:perf
+      - name: Yedekleme ve geri yükleme denemesi
+        run: |
+          npm run backup -- --out /tmp/yedek
+          npm run restore -- /tmp/yedek --verify-only
+          PGPASSWORD=gamejam_dev psql -h localhost -U gamejam -d gamejam -c "CREATE DATABASE gamejam_restore"
+          DATABASE_URL=postgresql://gamejam:gamejam_dev@localhost:5432/gamejam_restore npm run restore -- /tmp/yedek --confirm
+      - name: Test raporu
+        if: always()
+        run: |
+          npm run test:report
+          cat docs/test-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-raporu
+          path: |
+            docs/test-report.md
+            reports/
+            test-results/
+          retention-days: 14

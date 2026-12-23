@@ -1,0 +1,94 @@
+// Şifre servisinin Prisma ile çalışan deposu ve hazır servis örneği.
+
+import { prisma } from "@/lib/db";
+import { env } from "@/lib/env";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { sessions } from "@/lib/auth/server";
+import { smtpMailer } from "@/lib/mail/smtp";
+import { createPasswordService, type PasswordStore } from "./password";
+
+const store: PasswordStore = {
+  findUserById(id) {
+    return prisma.user.findUnique({ where: { id }, select: { id: true, passwordHash: true } });
+  },
+
+  findUserByEmail(email) {
+    return prisma.user.findUnique({
+      where: { email },
+      select: { id: true, email: true, name: true, isActive: true },
+    });
+  },
+
+  async setPassword(userId, passwordHash) {
+    await prisma.user.update({ where: { id: userId }, data: { passwordHash, mustChangePassword: false } });
+  },
+
+  countResetTokensSince(userId, since) {
+    return prisma.authToken.count({
+      where: { userId, type: "PASSWORD_RESET", createdAt: { gt: since } },
+    });
+  },
+
+  async createResetToken({ userId, tokenHash, expiresAt }) {
+    const now = new Date();
+    await prisma.$transaction([
+      // Önceki kullanılmamış bağlantılar geçersiz olur; yalnızca en son gönderilen çalışır.
+      prisma.authToken.updateMany({
+        where: { userId, type: "PASSWORD_RESET", usedAt: null },
+        data: { usedAt: now },
+      }),
+      prisma.authToken.create({ data: { userId, type: "PASSWORD_RESET", tokenHash, expiresAt } }),
+    ]);
+  },
+
+  async findResetToken(tokenHash) {
+    const row = await prisma.authToken.findUnique({
+      where: { tokenHash },
+      select: {
+        id: true,
+        userId: true,
+        type: true,
+        expiresAt: true,
+        usedAt: true,
+        user: { select: { isActive: true } },
+      },
+    });
+    if (!row || row.type !== "PASSWORD_RESET") return null;
+    return {
+      id: row.id,
+      userId: row.userId,
+      expiresAt: row.expiresAt,
+      usedAt: row.usedAt,
+      userActive: row.user.isActive,
+    };
+  },
+
+  consumeResetToken(tokenId, userId, passwordHash, now) {
+    return prisma.$transaction(async (tx) => {
+      // "usedAt: null" şartı sayesinde aynı bağlantı aynı anda iki kez gönderilse bile
+      // yalnızca biri başarılı olur (yarış durumu koruması).
+      const result = await tx.authToken.updateMany({
+        where: { id: tokenId, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      });
+      if (result.count !== 1) return false;
+      await tx.user.update({ where: { id: userId }, data: { passwordHash, mustChangePassword: false } });
+      return true;
+    });
+  },
+
+  async audit({ actorId, action, userId, ipAddress }) {
+    await prisma.auditLog.create({
+      data: { actorId, action, entityType: "User", entityId: userId, ipAddress: ipAddress ?? null },
+    });
+  },
+};
+
+export const passwordService = createPasswordService({
+  store,
+  sessions,
+  mailer: smtpMailer,
+  hashPassword,
+  verifyPassword,
+  appUrl: env.APP_URL.replace(/\/$/, ""),
+});

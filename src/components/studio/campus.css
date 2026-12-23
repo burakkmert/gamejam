@@ -1,0 +1,148 @@
+/* Stüdyonun dışındaki kampüs manzarası: palet ve çok yavaş hareketler. */
+
+.campus-backdrop {
+  --cp-sky0: #9fc9f2;
+  --cp-sky1: #b5d5f5;
+  --cp-sky2: #c8def6;
+  --cp-sky3: #dbe6f7;
+  --cp-sky4: #e9ecf8;
+  --cp-sun: #ffe08a;
+  --cp-sunGlow: #fff1c2;
+  --cp-bird: #5a587a;
+  --cp-cloud: #ffffff;
+  --cp-cloudShade: #d9e2f3;
+  --cp-far: #c3c4e4;
+  --cp-bldg: #a9a6d4;
+  --cp-bldgTop: #bcb9e2;
+  --cp-bldgShade: #9a96c8;
+  --cp-window: #c9d7f2;
+  --cp-windowLit: #ffd877;
+  --cp-clock: #f4efd6;
+  --cp-tree: #8cc48f;
+  --cp-treeDark: #72b07c;
+  --cp-trunk: #8a6a52;
+  --cp-ground: #9fc78f;
+  --cp-groundTop: #b6d8a3;
+  --cp-path: #d8cfb8;
+  --cp-lampPost: #6c6a8c;
+  --cp-lamp: #fff0b8;
+  --cp-lampGlow: #ffe38a;
+  --cp-star: #ffffff;
+  --cp-starDim: #c8c6f0;
+  --cp-moon: #f4efd2;
+  --cp-moonGlow: #f4efd2;
+}
+.dark .campus-backdrop {
+  --cp-sky0: #0b0d24;
+  --cp-sky1: #0f1230;
+  --cp-sky2: #141739;
+  --cp-sky3: #191b43;
+  --cp-sky4: #1e1f4c;
+  --cp-cloud: #2a2c5c;
+  --cp-cloudShade: #23244f;
+  --cp-far: #161838;
+  --cp-bldg: #11132e;
+  --cp-bldgTop: #1a1c40;
+  --cp-bldgShade: #0d0f26;
+  --cp-window: #161a3b;
+  --cp-windowLit: #f2c661;
+  --cp-clock: #e9d79a;
+  --cp-tree: #14302c;
+  --cp-treeDark: #102722;
+  --cp-trunk: #1c1622;
+  --cp-ground: #101a22;
+  --cp-groundTop: #16252c;
+  --cp-path: #1d2433;
+  --cp-lampPost: #2c2b4d;
+  --cp-lamp: #ffe9a6;
+  --cp-lampGlow: #ffd36a;
+}
+
+.campus-backdrop rect,
+.campus-backdrop polygon {
+  transition: fill 0.9s ease, opacity 0.9s ease;
+}
+html:not(.dark) .campus-backdrop .sn,
+.dark .campus-backdrop .sd {
+  opacity: 0 !important;
+}
+.campus-backdrop [class*="fx-"] {
+  transform-box: fill-box;
+}
+
+@keyframes cp-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.campus-backdrop .fx-twinkle { animation: cp-twinkle 4s ease-in-out infinite; }
+.campus-backdrop .fx-t2 { animation-duration: 5.5s; animation-delay: -1s; }
+.campus-backdrop .fx-t3 { animation-duration: 3.2s; animation-delay: -2s; }
+.campus-backdrop .fx-t4 { animation-duration: 6.4s; animation-delay: -3s; }
+.campus-backdrop .fx-t5 { animation-duration: 4.8s; animation-delay: -0.5s; }
+.campus-backdrop .fx-t6 { animation-duration: 7s; animation-delay: -4s; }
+
+/* Bulutlar sahnenin bir ucundan öbürüne çok yavaş geçer (2–4 dakika). */
+@keyframes cp-cloud {
+  from { transform: translateX(-140px); }
+  to { transform: translateX(620px); }
+}
+.campus-backdrop .fx-cloud { animation: cp-cloud 180s linear infinite; }
+.campus-backdrop .fx-c1 { animation-delay: -40s; }
+.campus-backdrop .fx-c2 { animation-duration: 240s; animation-delay: -150s; }
+.campus-backdrop .fx-c3 { animation-duration: 210s; animation-delay: -60s; }
+.campus-backdrop .fx-c4 { animation-duration: 260s; animation-delay: -200s; }
+
+@keyframes cp-shoot {
+  0%, 92% { opacity: 0; transform: translate(0, 0); }
+  94% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-60px, 20px); }
+}
+.campus-backdrop .fx-shoot { animation: cp-shoot 14s ease-in infinite; }
+
+@keyframes cp-birds {
+  from { transform: translate(-40px, 0); }
+  50% { transform: translate(200px, -12px); }
+  to { transform: translate(440px, 4px); }
+}
+.campus-backdrop .fx-birds { animation: cp-birds 70s linear infinite; }
+
+@keyframes cp-win {
+  0%, 40%, 100% { opacity: 1; }
+  45%, 85% { opacity: 0; }
+}
+.campus-backdrop .fx-win { animation: cp-win 18s steps(1) infinite; }
+.campus-backdrop .fx-w2 { animation-delay: -5s; animation-duration: 23s; }
+.campus-backdrop .fx-w3 { animation-delay: -11s; animation-duration: 29s; }
+.campus-backdrop .fx-w4 { animation-delay: -16s; animation-duration: 15s; }
+
+@keyframes cp-beacon {
+  0%, 60%, 100% { opacity: 0.25; }
+  70%, 85% { opacity: 1; }
+}
+.campus-backdrop .fx-beacon { animation: cp-beacon 2.6s ease-in-out infinite; }
+
+@keyframes cp-sway {
+  0%, 100% { transform: skewX(0); }
+  50% { transform: skewX(-2deg); }
+}
+.campus-backdrop .fx-sway { transform-origin: 50% 100%; animation: cp-sway 7s ease-in-out infinite; }
+
+@keyframes cp-glow {
+  0%, 100% { opacity: 0.14; }
+  50% { opacity: 0.24; }
+}
+.campus-backdrop .fx-glow { animation: cp-glow 5s ease-in-out infinite; }
+
+/* Mouse ile çok hafif derinlik: manzara stüdyonun tersine kayar (ParallaxStage --px/--py). */
+.campus-backdrop svg {
+  transform: translate(calc(var(--cpx, 0) * -6px), calc(var(--cpy, 0) * -3px)) scale(1.02);
+  transition: transform 0.6s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .campus-backdrop [class*="fx-"],
+  .campus-backdrop svg {
+    animation: none !important;
+    transition: none !important;
+  }
+}
