@@ -1,0 +1,23 @@
+# Bağımlılık güncellemeleri: haftalık kontrol, küçük güncellemeler tek PR'da toplanır.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Istanbul
+    open-pull-requests-limit: 5
+    groups:
+      kucuk-guncellemeler:
+        update-types: [minor, patch]
+    ignore:
+      # Büyük sürüm atlamaları (ör. TypeScript, Vitest, Prisma 8) otomatik önerilmez; projeyi bozabilecekleri
+      # için ayrıca denenip elle yapılır. Güvenlik düzeltmeleri bundan etkilenmez: Dependabot güvenlik
+      # uyarıları için ayrı PR açar.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

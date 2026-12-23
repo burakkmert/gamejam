@@ -1,0 +1,109 @@
+# Sürüm notları
+
+Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
+
+## 1.0.2 — 2026-12-23
+
+### Eklenenler
+- Yoklama süreleri etkinlik ayarlarından değiştirilir: kaç dakika sonra "geç" sayılacağı, QR yoklamanın ne zaman açılıp kapanacağı. Önceden kodda sabitti; varsayılanlar aynı kaldı.
+
+### Düzeltilenler
+- Sunucu gönderim sırasında kapanırsa "Gönderiliyor" durumunda kalan e-posta 15 dakika sonra yeniden denenir; panelden de yeniden gönderilebilir.
+- Belgelerdeki, bitmiş özellikler için "eklenecek" diyen cümleler güncellendi.
+
+## 1.0.1 — 2026-12-23
+
+### Eklenenler
+- Güvenlik raporu (`docs/security-report.md`): denetim yöntemi, bulgular, canlı ölçümler, OWASP Top 10 eşlemesi.
+- Sayfalama: bildirimler, galeri, e-posta gönderim kaydı ve sertifika listesi. Önceden en yeni 100, 60 ve 200 kayıtla sınırlıydı, eskilere ulaşılamıyordu.
+
+### Düzeltilenler
+- Güvenlik: Prisma CLI'nin bağımlılığı `mysql2` yamalı sürüme sabitlendi (`npm audit` 0 açık).
+
+## 1.0.0 — 2026-12-20
+
+İlk tam sürüm: yönergedeki bütün modüller, 24 kritik kabul testi, belgeler ve canlıya alma hazırlığı.
+
+### Eklenenler
+- **Test altyapısı**
+  - Kritik kabul testleri KT-01…KT-24: gerçek PostgreSQL üzerinde, servis katmanında.
+  - Playwright ile uçtan uca testler: masaüstü ve telefon görünümü, her sayfada WCAG 2.1 AA taraması, açık ve koyu temada.
+  - Ölçümlü eş zamanlı başvuru ve teslim testi, HTTP yük testi.
+  - Otomatik test raporu (`docs/test-report.md`).
+- **Veri saklama ve silme işi:** süresi dolan transkript, telefon, özel notlar, eski e-postalar,
+  bağlantılar ve bildirimler silinir.
+- **Yedekleme ve geri yükleme:** veritabanı ve dosya deposu, özet doğrulamalı. CI'da her gönderimde tatbikat yapılır.
+- **Canlıya alma:**
+  - Türkçe 404 ve hata sayfaları;
+  - sağlık kontrolü ucu (`/api/health`);
+  - Dockerfile;
+  - zamanlanmış işler iş akışı.
+- **Belgeler:** README, mimari ve teknoloji gerekçeleri, kurulum ve canlıya alma, API, tehdit analizi,
+  veri saklama, yedekleme, bilinen sınırlılıklar.
+- **Erişilebilirlik:** etkinlik tema renkleri üzerindeki yazı rengi otomatik seçilir (beyaz ya da koyu,
+  hangisi okunaklıysa). Uyarı yalnızca hiçbir yazı rengi okunaklı kalmıyorsa çıkar.
+
+### Düzeltilenler
+- **Eş zamanlı sürüm yükleme:** çok sayıda takım aynı anda yükleyince işlemler zaman aşımına düşüyordu.
+  Kilit tutan işlem ikinci bir veritabanı bağlantısı bekliyordu, havuz tükeniyordu.
+- **Güvenlik, IP adresi:** istemci adresi `X-Forwarded-For` zincirinin ilk değerinden alınıyordu.
+  Saldırgan her denemede farklı adres yazarak IP başına giriş ve oy sınırını atlatabiliyordu.
+- **Güvenlik politikası (CSP):** imzalı depo bağlantısından gelen galeri ve arşiv fotoğraflarını engelliyordu.
+- **Kontrast:** arşiv rafındaki ve tema renkli düğmelerdeki yazılar yetersiz kontrastlıydı.
+- **Logo bağlantısı:** görünen yazıyla erişilebilir adı uyuşmuyordu.
+
+## 0.9.0 — 2026-12-19
+
+### Eklenenler
+- **Profil ve kullanıcı yönetimi:** sayfalı liste, hesap pasifleştirme. Kendini ya da son yöneticiyi
+  pasifleştirme engellenir.
+- **Devamsızlık uyarısı:** katılımcı paneli, organizatörün devam listesi ve e-posta hatırlatması.
+- **Tekrar başvuru raporu:** önceki yıllarda başvuran, reddedilen ve katılan öğrenciler.
+- **Çalışma alanları:** kapasiteli salonlar ve takımların dağıtımı.
+- **Eğitim takvimi:** liste ve ay görünümü, `.ics` dışa aktarma.
+- **Güvenlik:**
+  - her istekte güvenlik başlıkları (CSP, HSTS, çerçeve engeli);
+  - IP başına istek sınırı;
+  - CI'da bağımlılık açığı ve sızan anahtar taraması;
+  - Dependabot.
+
+### Değişenler
+- **Arayüz:**
+  - Akan oda geçişleri: odaya yakınlaşarak girme, geri çekilerek çıkma.
+  - Ofis binasının çevresine kampüs manzarası eklendi; arşiv odası zenginleştirildi.
+  - Okul logosu ile oyun kolu işareti yan yana.
+  - Giriş ve kayıt sayfaları yeniden tasarlandı.
+  - Telefon düzeni: odalar hamburger menüde.
+
+## 0.8.0 — 2026-12-18
+
+### Eklenenler
+- **Takım ve jam:** takım üretimi ve değişiklik kaydı, gizli jam teması, süre uzatma, görev panosu, devlog, destek talepleri.
+- **Oyun teslimi:** sürüm geçmişi, kesinleştirme, yayın. HTML5 oyunlar ayrı kökende, kum havuzunda çalışır.
+- **Jüri:** dinamik kriterler, değiştirilemez değerlendirme, sonuçlar, ödüller, halk oylaması.
+- **İletişim ve belgeler:**
+  - hedefli duyurular ve bildirimler;
+  - düzenlenebilir e-posta şablonları, hatırlatmalar;
+  - QR doğrulamalı sertifikalar.
+- **Galeri:** beğeni, yorum, etiket, moderasyon, canlı duvar. WebP küçük görseller, ClamAV taraması.
+- **Yönetim:** bütçe, envanter, ikram planı, organizatör görevleri, istatistik paneli (CSV/PDF).
+- **Ana sayfa:** çok katlı, etkileşimli piksel stüdyo. Açık ve koyu tema.
+
+## 0.5.0 — 2026-12-17
+
+### Eklenenler
+- **Etkinlik yönetimi:** aşamalar, dinamik ayarlar, sürümlü tema.
+- **Kayıt ve başvuru:** öğrenci kaydı, dinamik başvuru formu, güvenli dosya yükleme, e-posta kuyruğu.
+- **Seçim:** aday değerlendirme, sıralama, kontenjan korumalı kabul, yedekten otomatik davet.
+- **Eğitim kampı:** program, materyaller, soru-cevap, imzalı QR ve elle yoklama, devam oranı.
+- **Hakediş:** ücret tarifeleri, değiştirilemez hakediş ve düzeltme kayıtları, yaratıcı girdiler.
+
+## 0.1.0 — 2026-12-16
+
+### Eklenenler
+- Çekirdek veri modeli: kimlik, etkinlik, roller, tema, dosya, denetim kaydı.
+- Argon2id şifre özeti, oturum yönetimi (token özeti, güvenli çerez).
+- Giriş ve çıkış, hatalı giriş sınırı.
+- Merkezi yetkilendirme ve yetki matrisi.
+- Şifre değiştirme, ilk girişte zorunlu değişiklik, e-postayla sıfırlama.
+- Örnek etkinlikler ve demo hesaplar. CI: lint, tip kontrolü, testler.

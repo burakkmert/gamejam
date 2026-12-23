@@ -1,0 +1,122 @@
+# Kimlik doğrulama ve oturum yönetimi
+
+Oturum yönetimi hazır bir kütüphane yerine projede yazılmıştır. Böylece her adım açıkça görülebilir ve test edilebilir.
+
+## Akış
+
+1. Kullanıcı e-posta ve şifresiyle giriş yapar. Şifre, veritabanındaki argon2id özetiyle karşılaştırılır (`src/lib/auth/password.ts`).
+2. Doğruysa 256 bitlik rastgele bir **token** üretilir (`tokens.ts`).
+3. Token'ın kendisi tarayıcıya çerez olarak gönderilir; veritabanına yalnızca **SHA-256 özeti** yazılır (`Session.id`).
+4. Sonraki her istekte çerezdeki token özetlenir ve veritabanında aranır (`session.ts → validate`).
+5. Oturum süresi dolmuşsa ya da hesap pasifleştirilmişse oturum silinir ve kullanıcı giriş sayfasına yönlendirilir.
+
+## Güvenlik kararları
+
+| Karar | Neden |
+| --- | --- |
+| Veritabanında token değil özeti | Veritabanı sızarsa bile ele geçen değerlerle oturum açılamaz. |
+| Çerez `httpOnly` | Sayfaya enjekte edilen JavaScript (XSS) çerezi okuyamaz. |
+| Çerez `sameSite=lax` | Başka bir siteden gönderilen form isteklerinde çerez gitmez (CSRF koruması). |
+| Çerez canlıda `secure` | Çerez yalnızca HTTPS üzerinden gönderilir. |
+| 30 gün, kayan süre | Aktif kullanıcı sürekli giriş yapmak zorunda kalmaz; kullanılmayan oturum kendiliğinden düşer. |
+| Pasif hesapta oturum silinir | Hesabı pasifleştirilen kişi açık oturumunu kullanmaya devam edemez. |
+| Şifre değişince diğer oturumlar kapanır | Şifresi çalınan kullanıcı şifreyi değiştirince saldırganın oturumu da düşer. |
+
+## Kod yapısı
+
+| Dosya | Görev |
+| --- | --- |
+| `tokens.ts` | Rastgele token üretimi ve özetleme |
+| `session.ts` | Oturum kuralları; veritabanından bağımsız, birim testli |
+| `session-store.ts` | Oturumların Prisma ile veritabanına yazılması |
+| `server.ts` | Çerez okuma/yazma ve mevcut kullanıcıyı bulma |
+| `password.ts` | argon2id şifre özeti |
+
+`session.ts` veritabanını doğrudan çağırmaz, `SessionStore` arayüzünü kullanır. Testlerde bellekte çalışan sahte bir store verilir; uygulamada Prisma store'u kullanılır.
+
+## Giriş ve çıkış
+
+| Adres | İçerik |
+| --- | --- |
+| `/giris` | Giriş formu (`src/app/giris`) |
+| `/panel` | Giriş yapan kullanıcının sayfası; etkinliklerdeki rollerini ve çıkış düğmesini gösterir |
+
+Giriş adımları (`src/modules/auth/login.ts`):
+
+1. E-posta küçük harfe çevrilir, boşlukları silinir; form zod şemasıyla doğrulanır.
+2. Hatalı deneme sınırı kontrol edilir (aşağıda).
+3. Kullanıcı bulunur ve şifre karşılaştırılır. Kullanıcı yoksa bile sahte bir özetle karşılaştırma yapılır; böylece cevap süresinden e-postanın kayıtlı olup olmadığı anlaşılamaz.
+4. Kullanıcı yoksa da şifre yanlışsa da aynı mesaj verilir: "E-posta veya şifre hatalı."
+5. Şifre doğru ama hesap pasifse giriş reddedilir ve hesabın pasif olduğu söylenir.
+6. Başarılı girişte oturum açılır, çerez yazılır, kullanıcı `/panel` sayfasına yönlendirilir.
+
+Çıkışta veritabanındaki oturum silinir ve çerez temizlenir. Yalnızca çerezi silmek yetmez: çerez kopyalanmışsa oturum hâlâ kullanılabilirdi.
+
+## Hatalı giriş sınırlaması
+
+Her giriş denemesi `LoginAttempt` tablosuna yazılır.
+
+| Kural | Değer |
+| --- | --- |
+| Aynı e-posta için 15 dakikada en fazla hatalı deneme | 5 |
+| Aynı IP adresi için 15 dakikada en fazla hatalı deneme | 20 |
+| Başarılı girişten önceki hatalar | sayılmaz |
+
+Sınır aşılınca doğru şifre girilse bile giriş reddedilir ve 15 dakika beklenmesi istenir. IP sınırı, tek bir adresten çok sayıda farklı hesabın denenmesine karşıdır.
+
+## Korumalı sayfalar
+
+İki katmanlı kontrol yapılır:
+
+1. `src/proxy.ts`: oturum çerezi hiç yoksa sayfa çizilmeden `/giris` adresine yönlendirir.
+2. `requireUser()` (`src/lib/auth/server.ts`): çerezdeki oturumu veritabanından doğrular; geçersizse `/giris` adresine yönlendirir.
+
+Asıl güvenlik kontrolü ikincisidir. Birincisi yalnızca gereksiz sayfa çizimini önler.
+
+## Şifre değiştirme
+
+`/sifre-degistir` sayfasında mevcut şifre ve iki kez yeni şifre istenir.
+
+- Yeni şifre en az 10 karakter olmalı, en az bir harf ve bir rakam içermeli, eskisiyle aynı olmamalı.
+- Şifre değişince kullanıcının **diğer cihazlardaki** oturumları kapanır; şifreyi değiştirdiği cihazda oturum açık kalır.
+- İşlem `AuditLog` tablosuna `user.password_changed` olarak yazılır.
+
+## İlk girişte zorunlu şifre değişikliği
+
+Organizasyon ekibinin geçici şifreyle oluşturduğu hesaplarda `mustChangePassword` alanı işaretlidir.
+
+- Bu kullanıcı giriş yapınca doğrudan `/sifre-degistir` sayfasına gönderilir.
+- Şifresini değiştirene kadar başka hiçbir korumalı sayfayı açamaz. Kontrol `requireUser()` içinde yapıldığı için her korumalı sayfada kendiliğinden geçerlidir.
+- Demo hesabı: `yeni@gamejam.local`.
+
+## E-postayla şifre sıfırlama
+
+1. `/sifremi-unuttum` sayfasında e-posta girilir.
+2. Adres kayıtlıysa ve hesap aktifse 256 bitlik bir token üretilir. Veritabanına (`AuthToken`) yalnızca özeti yazılır; token e-postadaki bağlantıda gider.
+3. Kullanıcı bağlantıyı açar (`/sifre-sifirla?token=...`) ve yeni şifresini belirler.
+
+| Kural | Neden |
+| --- | --- |
+| Adres kayıtlı olsun olmasın aynı cevap verilir | Hangi e-postaların sistemde olduğu öğrenilemez. |
+| Bağlantı 60 dakika geçerlidir | Eski e-postalardaki bağlantılar işe yaramaz. |
+| Bağlantı tek kullanımlıktır | Token kullanılırken `usedAt` alanı doldurulur. Bu işlem ve şifre değişikliği tek bir transaction içinde, `usedAt IS NULL` şartıyla yapılır; aynı bağlantı aynı anda iki kez gönderilse bile yalnızca biri başarılı olur. |
+| Yeni bağlantı istenince eskiler geçersiz olur | Yalnızca en son gönderilen bağlantı çalışır. |
+| Bir hesap için saatte en fazla 3 e-posta | Başkasının gelen kutusunun e-postayla doldurulması engellenir. |
+| Sıfırlamadan sonra tüm oturumlar kapanır | Hesap ele geçirilmişse saldırganın oturumu da düşer. |
+| Sayfada `referrer: no-referrer` ayarı var | Sayfadaki bir bağlantıya tıklanınca adresteki token başka sitelere sızmaz. |
+| E-postadaki ad HTML olarak kaçışlanır | Kullanıcı adına yazılan kod e-postada çalışmaz. |
+
+Yerelde e-postalar gerçekten gönderilmez; Mailpit yakalar ve http://localhost:8025 adresinde gösterir.
+
+## Profil ve hesap durumu
+
+- **Profilim** (`/panel/profil`): kullanıcı ad soyad, telefon ve öğrenci numarasını düzenler. Telefon
+  boşluk ve tirelerden arındırılıp 10–15 rakam olarak saklanır; öğrenci numarası benzersizdir. E-posta
+  burada değişmez (doğrulama gerektirdiği için organizatör aracılığıyla). Her değişiklik işlem kaydına yazılır.
+- **Kullanıcılar** (`/yonetim/kullanicilar`, yalnızca sistem yöneticisi, `system.users.manage`): ad, e-posta
+  ya da öğrenci numarasıyla arama, aktif/pasif filtresi ve sayfa başına 20 kayıtla sunucu tarafında sayfalama.
+- **Pasifleştirme:** hesap giriş yapamaz, açık oturumları hemen kapanır, şifre sıfırlama e-postası almaz.
+  Başvuru, oyun, puan ve sertifika gibi veriler silinmez; hesap yeniden etkinleştirilebilir.
+  Kurallar (`modules/accounts/profile-rules.ts`): yönetici kendi hesabını pasifleştiremez ve sistemdeki son
+  aktif yönetici pasifleştirilemez. İki yöneticinin aynı anda birbirini kapatmaması için işlem, aktif
+  yönetici satırlarını kilitleyerek (`SELECT … FOR UPDATE`) yapılır.

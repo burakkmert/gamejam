@@ -1,0 +1,72 @@
+# Render "Blueprint": depoyu bağlayınca iki servisi birlikte kurar.
+#  - gamejam       : uygulama (APP_URL)
+#  - gamejam-oyun  : aynı imaj; yalnızca HTML5 oyunları sunar (GAMES_ORIGIN). Oyunlar güvenlik için ayrı
+#                    adreste çalışmak zorunda (docs/file-security.md).
+# Gizli değerler (sync: false) kurulumda Render panelinde tek tek sorulur; depoya yazılmaz.
+
+envVarGroups:
+  - name: gamejam-ortak
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_URL
+        sync: false
+      - key: GAMES_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      - key: S3_BUCKET_PUBLIC
+        value: gamejam-public
+      - key: S3_BUCKET_PRIVATE
+        value: gamejam-private
+      - key: S3_BUCKET_GAMES
+        value: gamejam-games
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: QR_SECRET
+        generateValue: true
+      - key: GAME_TOKEN_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+
+services:
+  - type: web
+    name: gamejam
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - fromGroup: gamejam-ortak
+
+  - type: web
+    name: gamejam-oyun
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - fromGroup: gamejam-ortak

@@ -1,0 +1,621 @@
+/* Canlı piksel stüdyo: gündüz/gece paleti, sürekli animasyonlar ve bölüm tepkileri. */
+
+.studio {
+  --sc-brick: #c98b6d;
+  --sc-mortar: #b67a5d;
+  --sc-beam: #4a4468;
+  --sc-beamShade: #3a3557;
+  --sc-steel: #5b5680;
+  --sc-steelDark: #3f3a63;
+  --sc-skyGlass: #a9d8f7;
+  --sc-slab: #6b6396;
+  --sc-slabEdge: #8d84b8;
+  --sc-glass: #cfe8fb;
+  --sc-glassCase: #d6ebf8;
+  --sc-floor: #c39468;
+  --sc-floorLine: #a97c54;
+  --sc-baseboard: #7d5539;
+  --sc-sky: #8fcaf3;
+  --sc-skyLow: #c6e6fb;
+  --sc-cloud: #ffffff;
+  --sc-bldg: #c98b6d;
+  --sc-bldgTop: #a96f55;
+  --sc-bldgWin: #e2ecfb;
+  --sc-grass: #7fbf6a;
+  --sc-path: #d8cdb4;
+  --sc-tree: #6fb46a;
+  --sc-treeDark: #3f8a52;
+  --sc-lampLine: #fff6dc;
+  --sc-wood: #b9845a;
+  --sc-woodDark: #7d5539;
+  --sc-shelfBack: #e4d3b6;
+  --sc-desk: #c99668;
+  --sc-deskLeg: #8f6a4a;
+  --sc-cord: #6a6290;
+  --sc-lampShade: #7c6cf0;
+  --sc-pot: #d0744f;
+  --sc-potShade: #a85a3c;
+  --sc-leaf: #5fae6e;
+  --sc-leafDark: #3f8a52;
+  --sc-sofa: #8f6ad6;
+  --sc-sofaDark: #7552bd;
+  --sc-partition: #b9b3cf;
+  --sc-stageWall: #4a3a7a;
+}
+
+.dark .studio {
+  --sc-brick: #4a3036;
+  --sc-mortar: #3b252b;
+  --sc-beam: #17152b;
+  --sc-beamShade: #100f20;
+  --sc-steel: #2c2a4a;
+  --sc-steelDark: #1d1b36;
+  --sc-skyGlass: #1a2150;
+  --sc-slab: #2a2648;
+  --sc-slabEdge: #3d3768;
+  --sc-glass: #5e7bb0;
+  --sc-glassCase: #24314f;
+  --sc-floor: #4f3a2c;
+  --sc-floorLine: #3f2e23;
+  --sc-baseboard: #2e2119;
+  --sc-sky: #0f1433;
+  --sc-skyLow: #1c2452;
+  --sc-cloud: #3a4070;
+  --sc-bldg: #2b1f2c;
+  --sc-bldgTop: #3a2a3a;
+  --sc-bldgWin: #1a1a30;
+  --sc-grass: #1f3a2c;
+  --sc-path: #3a3d5c;
+  --sc-tree: #24503a;
+  --sc-treeDark: #183a2b;
+  --sc-lampLine: #ffe9a8;
+  --sc-wood: #7a5236;
+  --sc-woodDark: #4c311f;
+  --sc-shelfBack: #2e2420;
+  --sc-desk: #7d5a3e;
+  --sc-deskLeg: #4f3a2a;
+  --sc-cord: #3b3560;
+  --sc-lampShade: #5b4fc0;
+  --sc-pot: #9a5539;
+  --sc-potShade: #77412b;
+  --sc-leaf: #3d7a4d;
+  --sc-leafDark: #2b5c3a;
+  --sc-sofa: #5c3f99;
+  --sc-sofaDark: #48307c;
+  --sc-partition: #2a2846;
+  --sc-stageWall: #22163f;
+}
+
+/* Tema değişince renkler ve ışıklar yavaşça geçer. */
+.studio rect,
+.studio polygon {
+  transition:
+    fill 0.9s ease,
+    opacity 0.9s ease;
+}
+
+/* Gündüz/gece öğeleri. !important, animasyonların gizli öğeyi görünür yapmasını engeller. */
+html:not(.dark) .studio .sn,
+.dark .studio .sd {
+  opacity: 0 !important;
+}
+
+/* Bütün dönüşümler şeklin kendi kutusuna göre yapılır. */
+.studio [class*="fx-"],
+.studio [class*="rx-"],
+.studio .walker,
+.studio .par {
+  transform-box: fill-box;
+}
+
+/* ---------------- Fare ile derinlik (parallax) ---------------- */
+
+.studio .par {
+  transition: transform 0.5s ease-out;
+}
+.studio .par-far {
+  transform: translate(calc(var(--px, 0) * -2px), calc(var(--py, 0) * -1px));
+}
+.studio .par-mid {
+  transform: translate(calc(var(--px, 0) * -4px), calc(var(--py, 0) * -2px));
+}
+.studio .par-near {
+  transform: translate(calc(var(--px, 0) * -7px), calc(var(--py, 0) * -3px));
+}
+
+/* ---------------- Sürekli animasyonlar ---------------- */
+
+@keyframes sc-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+@keyframes sc-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sc-flicker {
+  0%,
+  17%,
+  21%,
+  58%,
+  62%,
+  100% {
+    opacity: 1;
+  }
+  19%,
+  60% {
+    opacity: 0.4;
+  }
+}
+@keyframes sc-glow {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes sc-code {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0.3;
+  }
+}
+@keyframes sc-type {
+  0%,
+  49% {
+    transform: translateY(0);
+  }
+  50%,
+  100% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes sc-step {
+  0%,
+  49% {
+    transform: translateY(0);
+  }
+  50%,
+  100% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes sc-hop {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes sc-patrol {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-4px);
+  }
+}
+@keyframes sc-swing {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes sc-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes sc-tail {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-25deg);
+  }
+}
+@keyframes sc-steam {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(-5px);
+    opacity: 0;
+  }
+}
+@keyframes sc-clouds {
+  0% {
+    transform: translateX(-10px);
+  }
+  100% {
+    transform: translateX(14px);
+  }
+}
+@keyframes sc-flash {
+  0%,
+  92%,
+  100% {
+    opacity: 0;
+  }
+  93% {
+    fill-opacity: 0.6;
+    opacity: 1;
+  }
+  96% {
+    opacity: 0;
+  }
+}
+@keyframes sc-spot-l {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(16deg);
+  }
+}
+@keyframes sc-spot-r {
+  0%,
+  100% {
+    transform: rotate(14deg);
+  }
+  50% {
+    transform: rotate(-16deg);
+  }
+}
+
+.studio .fx-twinkle {
+  animation: sc-twinkle 3.2s ease-in-out infinite;
+}
+.studio .fx-twinkle2 {
+  animation: sc-twinkle 4.6s ease-in-out 1.3s infinite;
+}
+.studio .fx-blink {
+  animation: sc-blink 1.1s steps(1) infinite;
+}
+.studio .fx-flicker {
+  animation: sc-flicker 5s linear infinite;
+}
+.studio .fx-glow {
+  animation: sc-glow 3.5s ease-in-out infinite;
+}
+.studio .fx-code {
+  animation: sc-code 2.4s steps(3) infinite;
+}
+.studio .fx-type {
+  animation: sc-type 0.32s steps(1) infinite;
+}
+.studio .fx-legA {
+  animation: sc-step 0.5s steps(1) infinite;
+}
+.studio .fx-legB {
+  animation: sc-step 0.5s steps(1) 0.25s infinite;
+}
+.studio .fx-hop {
+  animation: sc-hop 1.1s steps(3) infinite;
+}
+.studio .fx-patrol {
+  animation: sc-patrol 1.8s steps(4) infinite;
+}
+.studio .fx-swing {
+  transform-origin: top center;
+  animation: sc-swing 3.6s ease-in-out infinite;
+}
+.studio .fx-sway {
+  transform-origin: bottom center;
+  animation: sc-sway 4.2s ease-in-out infinite;
+}
+.studio .fx-tail {
+  transform-origin: right center;
+  animation: sc-tail 1.6s steps(2) infinite;
+}
+.studio .fx-steam {
+  animation: sc-steam 2.4s ease-out infinite;
+}
+.studio .fx-clouds {
+  animation: sc-clouds 40s ease-in-out infinite alternate;
+}
+.studio .fx-flash {
+  animation: sc-flash 11s linear infinite;
+}
+.studio .fx-spotL {
+  transform-origin: top center;
+  animation: sc-spot-l 7s ease-in-out infinite;
+}
+.studio .fx-spotR {
+  transform-origin: top center;
+  animation: sc-spot-r 8s ease-in-out infinite;
+}
+.studio .fx-d1 {
+  animation-delay: -0.4s;
+}
+.studio .fx-d2 {
+  animation-delay: -0.9s;
+}
+.studio .fx-d3 {
+  animation-delay: -1.5s;
+}
+
+/* Dolaşan insanlar: gidiş, dönüşte yüzünü çevirme. */
+@keyframes sc-walk-low {
+  0% {
+    transform: translateX(0) scaleX(1);
+  }
+  47% {
+    transform: translateX(170px) scaleX(1);
+  }
+  50% {
+    transform: translateX(170px) scaleX(-1);
+  }
+  97% {
+    transform: translateX(0) scaleX(-1);
+  }
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+}
+@keyframes sc-walk-low2 {
+  0% {
+    transform: translateX(0) scaleX(-1);
+  }
+  47% {
+    transform: translateX(-150px) scaleX(-1);
+  }
+  50% {
+    transform: translateX(-150px) scaleX(1);
+  }
+  97% {
+    transform: translateX(0) scaleX(1);
+  }
+  100% {
+    transform: translateX(0) scaleX(-1);
+  }
+}
+@keyframes sc-walk-high {
+  0%,
+  6% {
+    transform: translateX(0) scaleX(1);
+  }
+  46% {
+    transform: translateX(82px) scaleX(1);
+  }
+  52% {
+    transform: translateX(82px) scaleX(-1);
+  }
+  94% {
+    transform: translateX(0) scaleX(-1);
+  }
+  100% {
+    transform: translateX(0) scaleX(1);
+  }
+}
+.studio .walker {
+  transform-origin: center;
+  pointer-events: none;
+}
+.studio .walk-low {
+  animation: sc-walk-low 30s linear infinite;
+}
+.studio .walk-low2 {
+  animation: sc-walk-low2 26s linear -9s infinite;
+}
+.studio .walk-high {
+  animation: sc-walk-high 22s linear infinite;
+}
+
+/* ---------------- Bölümlerin üzerine gelince oynayan tepkiler ---------------- */
+
+.studio .zone {
+  cursor: pointer;
+  outline: none;
+}
+.studio .zone-hl {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.studio .zone-outline {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.studio .zone:hover .zone-hl,
+.studio .zone:focus-visible .zone-hl,
+.studio .zone:hover .zone-outline,
+.studio .zone:focus-visible .zone-outline {
+  opacity: 1;
+}
+.studio .zone-chip {
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+.studio:has(.zone[data-zone="archive"]:is(:hover, :focus-visible)) [data-chip="archive"],
+.studio:has(.zone[data-zone="gallery"]:is(:hover, :focus-visible)) [data-chip="gallery"],
+.studio:has(.zone[data-zone="jury"]:is(:hover, :focus-visible)) [data-chip="jury"],
+.studio:has(.zone[data-zone="arcade"]:is(:hover, :focus-visible)) [data-chip="arcade"],
+.studio:has(.zone[data-zone="desks"]:is(:hover, :focus-visible)) [data-chip="desks"],
+.studio:has(.zone[data-zone="program"]:is(:hover, :focus-visible)) [data-chip="program"],
+.studio:has(.zone[data-zone="stage"]:is(:hover, :focus-visible)) [data-chip="stage"] {
+  border-color: #bef264;
+  box-shadow: 0 0 0 1px #bef264, 0 0 14px -2px rgb(190 242 100 / 0.7);
+  transform: translateY(-2px);
+}
+
+@keyframes rx-sparkle {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes rx-chase {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes rx-wiggle {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes rx-confetti {
+  0% {
+    transform: translateY(-6px) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(38px) rotate(180deg);
+    opacity: 0;
+  }
+}
+@keyframes rx-flash {
+  0%,
+  70%,
+  100% {
+    opacity: 0;
+  }
+  75% {
+    fill-opacity: 0.55;
+    opacity: 1;
+  }
+  85% {
+    opacity: 0;
+  }
+}
+
+.studio .rx-sparkle,
+.studio .rx-show,
+.studio .rx-confetti,
+.studio .rx-blink {
+  opacity: 0;
+}
+.studio .rx-chase {
+  opacity: 0.35;
+}
+.studio .rx-pull,
+.studio .rx-raise,
+.studio .rx-perk {
+  transition: transform 0.25s steps(3);
+}
+.studio .rx-grow {
+  transform-origin: bottom center;
+  transition: transform 0.4s steps(4);
+}
+.studio .rx-screen {
+  transition: filter 0.2s ease;
+}
+.studio .rx-show {
+  transition: opacity 0.2s ease;
+}
+
+.studio .zone:is(:hover, :focus-visible) .rx-sparkle {
+  animation: rx-sparkle 0.9s steps(2) infinite;
+}
+.studio .zone:is(:hover, :focus-visible) .rx-d1 {
+  animation-delay: -0.3s;
+}
+.studio .zone:is(:hover, :focus-visible) .rx-d2 {
+  animation-delay: -0.6s;
+}
+.studio .zone:is(:hover, :focus-visible) .rx-pull {
+  transform: translateY(-3px);
+}
+.studio .zone:is(:hover, :focus-visible) .rx-raise {
+  transform: translateY(-5px);
+}
+.studio .zone:is(:hover, :focus-visible) .rx-perk {
+  transform: translateY(-1px);
+}
+.studio .zone:is(:hover, :focus-visible) .rx-blink {
+  animation: sc-blink 0.25s steps(1) infinite;
+}
+.studio .zone:is(:hover, :focus-visible) .rx-chase {
+  animation: rx-chase 0.6s steps(2) infinite;
+}
+.studio .zone:is(:hover, :focus-visible) .rx-screen {
+  filter: brightness(2.2);
+}
+.studio .zone:is(:hover, :focus-visible) .rx-show {
+  opacity: 1;
+}
+.studio .zone:is(:hover, :focus-visible) .rx-grow {
+  transform: scaleY(1.8);
+}
+.studio .zone:is(:hover, :focus-visible) .rx-wiggle {
+  animation: rx-wiggle 0.5s steps(2) infinite;
+}
+.studio .zone:is(:hover, :focus-visible) .rx-swing {
+  animation-duration: 0.9s;
+}
+.studio .zone:is(:hover, :focus-visible) .rx-flash {
+  animation: rx-flash 1.6s linear infinite;
+}
+.studio .zone:is(:hover, :focus-visible) .rx-spot {
+  animation-duration: 2.2s;
+}
+.studio .zone:is(:hover, :focus-visible) .rx-spot .spot {
+  fill-opacity: 0.32;
+}
+.studio .zone:is(:hover, :focus-visible) .rx-bright {
+  animation: none;
+  filter: drop-shadow(0 0 1.5px #ff7fe0);
+}
+.studio .zone:is(:hover, :focus-visible) .rx-confetti {
+  animation: rx-confetti 1.6s linear infinite;
+}
+
+/* Hareket azaltma: sürekli animasyonlar ve yürüyüşler durur; renk ve vurgu değişimleri kalır. */
+@media (prefers-reduced-motion: reduce) {
+  .studio [class*="fx-"],
+  .studio .walker,
+  .studio .zone [class*="rx-"] {
+    animation: none !important;
+  }
+  .studio .par {
+    transform: none;
+  }
+}

@@ -1,0 +1,15 @@
+# Sızan anahtar taraması (CI'daki "security" işi). Varsayılan kurallar kullanılır.
+# Aşağıdaki dosyalar yalnızca yerel geliştirme için örnek/yer tutucu değerler içerir
+# ("change-me", "gamejam_dev" gibi); canlı ortam değerleri depoya hiç girmez.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Yerel geliştirme örnek değerleri"
+paths = [
+  '''^\.env\.example$''',
+  '''^docker-compose\.yml$''',
+  '''^\.github/workflows/ci\.yml$''',
+  '''^prisma/seed\.ts$''',
+  '''^tests/''',
+]
