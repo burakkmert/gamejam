@@ -26,10 +26,17 @@ export function applyHref(f: FeaturedRef | null): string {
   return f.openPhase === "APPLICATION" ? `/etkinlik/${f.slug}/basvuru` : `/etkinlik/${f.slug}`;
 }
 
+/** Jam sürerken takımın oyununu teslim ettiği yer: kendi takım sayfası (takımı yoksa sayfa bunu söyler). */
+export function submitHref(f: FeaturedRef): string {
+  return `/etkinlik/${f.slug}/takim`;
+}
+
 export function mainNav(f: FeaturedRef | null): NavLink[] {
   const links: NavLink[] = [];
   if (f) {
-    links.push({ href: applyHref(f), label: "Oyuna Katıl" });
+    links.push(
+      f.openPhase === "COMPETITION" ? { href: submitHref(f), label: "Oyununu Teslim Et" } : { href: applyHref(f), label: "Oyuna Katıl" },
+    );
     links.push({ href: calendarHref(f), label: "Görev Haritası" });
   }
   links.push({ href: "/oyunlar", label: "Oyun Salonu" });
@@ -60,20 +67,24 @@ export interface StudioZoneLink {
 export function studioZones(f: FeaturedRef | null): StudioZoneLink[] {
   const event = (path = "") => (f ? `/etkinlik/${f.slug}${path}` : "/arsiv");
   const applying = f?.openPhase === "APPLICATION";
+  const competing = f?.openPhase === "COMPETITION";
+  const desks: StudioZoneLink = competing
+    ? { id: "desks", href: submitHref(f), label: "Oyununu Teslim Et", short: "Oyununu Teslim Et", blurb: "Jam sürüyor", icon: "💾", requiresLogin: true }
+    : {
+        id: "desks",
+        href: applying ? applyHref(f) : "/panel",
+        label: applying ? "Oyuna Katıl" : "Oyuncu Paneli",
+        short: applying ? "Oyuna Katıl" : "Oyuncu Paneli",
+        blurb: applying ? "Başvurular açık" : "Takımın ve görevlerin",
+        icon: "💻",
+        requiresLogin: !applying,
+      };
   return [
     { id: "archive", href: "/arsiv", label: "Kayıtlı Oyunlar", short: "Kayıtlı Oyunlar", blurb: "Arşiv: geçmiş jamler", icon: "📚" },
     { id: "gallery", href: f ? event("/galeri") : "/arsiv", label: "Anı Duvarı", short: "Anı Duvarı", blurb: "Galeri ve canlı duvar", icon: "📸" },
     { id: "jury", href: f ? event("/sonuclar") : "/arsiv", label: "Kupa Odası", short: "Kupa Odası", blurb: "Ödüller, jüri, sertifika", icon: "🏆" },
     { id: "arcade", href: "/oyunlar", label: "Oyun Salonu", short: "Oyun Salonu", blurb: "Oyunları tarayıcıda oyna", icon: "🕹️" },
-    {
-      id: "desks",
-      href: applying ? applyHref(f) : "/panel",
-      label: applying ? "Oyuna Katıl" : "Oyuncu Paneli",
-      short: applying ? "Oyuna Katıl" : "Oyuncu Paneli",
-      blurb: applying ? "Başvurular açık" : "Takımın ve görevlerin",
-      icon: "💻",
-      requiresLogin: !applying,
-    },
+    desks,
     { id: "program", href: calendarHref(f), label: "Görev Haritası", short: "Görev Haritası", blurb: "Takvim ve eğitimler", icon: "📅" },
     { id: "stage", href: event(), label: "Ana Sahne", short: "Ana Sahne", blurb: "Etkinlik sayfası, kurallar", icon: "🎤" },
   ];

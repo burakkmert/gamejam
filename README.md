@@ -12,7 +12,7 @@ Platform, bir oyun geliştirme kampının ve game jam'in bütün yaşam döngüs
 Arayüz, katları ve odaları olan etkileşimli bir **oyun stüdyosu** olarak tasarlandı. Her oda bir modüle açılır.
 
 - **Canlı uygulama:** _yayına alındığında eklenecek_
-- **Kaynak kod:** https://github.com/burakkmert/game-jam
+- **Kaynak kod:** https://github.com/burakkmert/gamejam
 
 ## Özellikler
 
@@ -40,7 +40,7 @@ Seçim gerekçeleri ve mimari: [docs/architecture.md](docs/architecture.md).
 Gerekenler: Node.js 22 veya üstü, Docker (PostgreSQL, dosya deposu, e-posta ve virüs tarayıcı için).
 
 ```bash
-git clone https://github.com/burakkmert/game-jam.git
+git clone https://github.com/burakkmert/gamejam.git
 cd game-jam-platform
 cp .env.example .env              # yerel değerler hazır; gizli anahtar içermez
 docker compose up -d              # PostgreSQL, test veritabanı, dosya deposu, Mailpit, ClamAV
