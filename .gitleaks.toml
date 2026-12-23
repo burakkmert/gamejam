@@ -13,3 +13,4 @@ paths = [
   '''^prisma/seed\.ts$''',
   '''^tests/''',
 ]
+regexes = ['''^S3_BUCKET_PRIVATE$''']
