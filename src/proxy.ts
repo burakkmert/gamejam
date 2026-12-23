@@ -52,5 +52,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Next.js'in kendi dosyaları ve herkese açık statik dosyalar hariç bütün istekler.
-  matcher: ["/((?!_next/|brand/|favicon.ico|icon|apple-icon|robots.txt|sitemap.xml).*)"],
+  matcher: ["/((?!_next/|brand/|room/|favicon.ico|icon|apple-icon|robots.txt|sitemap.xml).*)"],
 };
