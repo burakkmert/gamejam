@@ -1,0 +1,8 @@
+# Metin dosyaları her işletim sisteminde LF ile açılır. Windows'ta CRLF'ye çevrilirse
+# yetki matrisi testi (docs/permission-matrix.md ile kod karşılaştırması) boşuna düşer.
+* text=auto eol=lf
+*.woff2 binary
+*.webp binary
+*.png binary
+*.ttf binary
+*.ico binary
