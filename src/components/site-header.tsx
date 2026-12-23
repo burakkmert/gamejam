@@ -13,11 +13,12 @@ import { unreadCount } from "@/modules/notify/service";
 import { BrandLockup } from "./brand-lockup";
 import { CountdownPill } from "./countdown-pill";
 import { MobileMenu } from "./mobile-menu";
+import { NavLinkList, NavLinks } from "./nav-links";
 import { mainNav, studioZones, type FeaturedRef, type NavLink } from "./site-links";
 import { ThemeToggle } from "./theme-toggle";
 
 const navLink =
-  "whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium uppercase tracking-wide text-zinc-600 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-white/5 dark:hover:text-white";
+  "whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-100 dark:hover:bg-white/10 dark:hover:text-white";
 
 const STATIC_NAV: NavLink[] = mainNav(null);
 
@@ -30,14 +31,14 @@ export function SiteHeader() {
           <span className="sr-only min-[420px]:hidden">BAÜN Game Jam ana sayfa</span>
           <BrandLockup />
           <span className="hidden flex-col leading-none min-[420px]:flex">
-            <span className="font-display text-xl font-semibold uppercase leading-none tracking-wide text-zinc-900 dark:text-white">BAÜN Game Jam</span>
-            <span className="mt-0.5 hidden text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500 sm:block dark:text-zinc-400">
+            <span className="font-display text-base leading-none text-zinc-900 dark:text-white">BAÜN Game Jam</span>
+            <span className="mt-1 hidden text-[11px] text-zinc-500 sm:block dark:text-zinc-400">
               Balıkesir Üniversitesi
             </span>
           </span>
         </Link>
 
-        <Suspense fallback={<DesktopNav links={STATIC_NAV} />}>
+        <Suspense fallback={<NavLinkList links={STATIC_NAV} />}>
           <FeaturedNav />
         </Suspense>
 
@@ -66,24 +67,12 @@ async function featuredRef(): Promise<FeaturedRef | null> {
 }
 
 async function FeaturedNav() {
-  return <DesktopNav links={mainNav(await featuredRef())} />;
+  return <NavLinks links={mainNav(await featuredRef())} />;
 }
 
 async function FeaturedMobileNav() {
   const ref = await featuredRef();
   return <MobileMenu links={mainNav(ref)} zones={studioZones(ref)} />;
-}
-
-function DesktopNav({ links }: { links: NavLink[] }) {
-  return (
-    <nav aria-label="Ana menü" className="ml-2 hidden items-center xl:flex">
-      {links.map((l) => (
-        <Link key={l.href} href={l.href} className={navLink}>
-          {l.label}
-        </Link>
-      ))}
-    </nav>
-  );
 }
 
 /** Menü verisi gelene kadar aynı yerde duran (henüz açılmayan) düğme; düzen kaymaz. */
@@ -122,9 +111,9 @@ function SignInLink() {
   return (
     <Link
       href="/giris"
-      className="whitespace-nowrap rounded-md bg-lime-300 px-3 py-1.5 text-sm font-semibold text-zinc-950 shadow-[0_0_18px_-6px_rgba(198,241,53,0.9)] transition-colors hover:bg-lime-200"
+      className="whitespace-nowrap rounded-full border-2 border-neon bg-neon px-3.5 py-1.5 text-sm font-bold text-ink transition-colors [font-stretch:108%] hover:bg-lime-200 dark:bg-transparent dark:text-white dark:hover:bg-neon dark:hover:text-ink"
     >
-      Giriş Yap<span className="hidden sm:inline"> / Kaydol</span>
+      Oyuncu Girişi
     </Link>
   );
 }

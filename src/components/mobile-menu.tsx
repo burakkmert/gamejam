@@ -1,7 +1,7 @@
 "use client";
 
 // Dar ekran menüsü: başlığın altından açılan tam boy panel.
-// Üstte stüdyonun odaları (ana sayfadaki ofisle aynı bölümler), altta sayfa bağlantıları.
+// Üstte odadaki bölümler (ana sayfadaki sahneyle aynı), altta sayfa bağlantıları.
 // Bağlantıya dokununca, Esc ile ya da sayfa değişince kapanır; açıkken arkadaki sayfa kaymaz.
 
 import Link from "next/link";
@@ -65,7 +65,7 @@ export function MobileMenu({ links, zones }: { links: NavLink[]; zones: StudioZo
           className="menu-panel mx-auto flex max-w-lg flex-col gap-6 border-b border-zinc-200/80 bg-[color-mix(in_oklab,var(--background)_94%,transparent)] px-4 pb-8 pt-5 shadow-2xl backdrop-blur-xl sm:px-6 dark:border-white/10"
         >
           <section className="flex flex-col gap-2.5">
-            <h2 className="font-pixel text-xs text-lime-800 dark:text-lime-300">Stüdyonun odaları</h2>
+            <h2 className="font-pixel text-xs text-lime-800 dark:text-lime-300">Oyun odası</h2>
             <ul className="grid grid-cols-2 gap-2">
               {zones.map((z, i) => (
                 <li key={z.id} className={`menu-item ${i === zones.length - 1 && zones.length % 2 ? "col-span-2" : ""}`} style={{ "--i": i } as React.CSSProperties}>
@@ -92,12 +92,12 @@ export function MobileMenu({ links, zones }: { links: NavLink[]; zones: StudioZo
           <section className="flex flex-col gap-1">
             <h2 className="font-pixel text-xs text-lime-800 dark:text-lime-300">Sayfalar</h2>
             <ul className="flex flex-col">
-              {[{ href: "/", label: "Ana sayfa · Stüdyo" }, ...links].map((l, i) => (
+              {[{ href: "/", label: "Ana sayfa" }, ...links].map((l, i) => (
                 <li key={l.href} className="menu-item" style={{ "--i": zones.length + i } as React.CSSProperties}>
                   <Link
                     href={l.href}
                     aria-current={pathname === l.href ? "page" : undefined}
-                    className="flex items-center justify-between rounded-lg px-2 py-3 font-display text-lg font-semibold uppercase tracking-wide text-zinc-800 transition-colors hover:bg-zinc-200/60 aria-[current=page]:text-lime-700 dark:text-zinc-100 dark:hover:bg-white/5 dark:aria-[current=page]:text-lime-300"
+                    className="flex items-center justify-between rounded-lg px-2 py-3 font-display text-base text-zinc-800 transition-colors hover:bg-zinc-200/60 aria-[current=page]:text-lime-700 dark:text-zinc-100 dark:hover:bg-white/5 dark:aria-[current=page]:text-lime-300"
                   >
                     {l.label}
                     <span aria-hidden className="text-zinc-400">

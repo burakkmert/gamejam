@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyHref, calendarHref, mainNav } from "@/components/site-links";
+import { applyHref, calendarHref, mainNav, studioZones } from "@/components/site-links";
 
 const base = { slug: "kamp-2027-bahar", timelineVisible: true } as const;
 
@@ -19,12 +19,30 @@ describe("site bağlantıları", () => {
   it("öne çıkan etkinlik yoksa yalnızca etkinlikten bağımsız bağlantılar kalır", () => {
     expect(mainNav(null).map((l) => l.href)).toEqual(["/oyunlar", "/arsiv"]);
     expect(mainNav({ ...base, openPhase: "APPLICATION" }).map((l) => l.label)).toEqual([
-      "Başvurular",
-      "Takvim",
-      "Oyun Vitrini",
-      "Ödüller",
-      "Galeri",
-      "Arşiv",
+      "Oyuna Katıl",
+      "Görev Haritası",
+      "Oyun Salonu",
+      "Kupa Odası",
+      "Anı Duvarı",
+      "Kayıtlı Oyunlar",
     ]);
+  });
+
+  it("odalar yeni adlarıyla aynı adreslere gider; panel yalnızca başvuru kapalıyken giriş ister", () => {
+    const zones = (openPhase: "APPLICATION" | "COMPETITION") =>
+      studioZones({ ...base, openPhase }).map((z) => [z.id, z.short, z.href, z.requiresLogin ?? false]);
+    const event = "/etkinlik/kamp-2027-bahar";
+    const others = [
+      ["archive", "Kayıtlı Oyunlar", "/arsiv", false],
+      ["gallery", "Anı Duvarı", `${event}/galeri`, false],
+      ["jury", "Kupa Odası", `${event}/sonuclar`, false],
+      ["arcade", "Oyun Salonu", "/oyunlar", false],
+    ];
+    const tail = [
+      ["program", "Görev Haritası", `${event}#timeline`, false],
+      ["stage", "Ana Sahne", event, false],
+    ];
+    expect(zones("APPLICATION")).toEqual([...others, ["desks", "Oyuna Katıl", `${event}/basvuru`, false], ...tail]);
+    expect(zones("COMPETITION")).toEqual([...others, ["desks", "Oyuncu Paneli", "/panel", true], ...tail]);
   });
 });

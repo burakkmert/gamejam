@@ -1,4 +1,4 @@
-// Üst menü, ana sayfadaki hızlı erişim çubuğu ve stüdyo sahnesi aynı bağlantıları kullanır.
+// Üst menü, ana sayfadaki hızlı erişim çubuğu ve oda sahnesi aynı bağlantıları kullanır.
 // Etkinliğe bağlı bağlantılar öne çıkan etkinliğin adresinden üretilir.
 
 import type { EventPhaseType } from "@/generated/prisma/client";
@@ -10,7 +10,7 @@ export interface NavLink {
 
 export interface FeaturedRef {
   slug: string;
-  /** Şu an açık aşama; başvuru açıksa "Başvurular" doğrudan forma gider. */
+  /** Şu an açık aşama; başvuru açıksa "Oyuna Katıl" doğrudan forma gider. */
   openPhase: EventPhaseType | null;
   /** Etkinlik sayfasında takvim bloğu görünüyor mu (düzeni organizatör belirler). */
   timelineVisible: boolean;
@@ -29,15 +29,15 @@ export function applyHref(f: FeaturedRef | null): string {
 export function mainNav(f: FeaturedRef | null): NavLink[] {
   const links: NavLink[] = [];
   if (f) {
-    links.push({ href: applyHref(f), label: "Başvurular" });
-    links.push({ href: calendarHref(f), label: "Takvim" });
+    links.push({ href: applyHref(f), label: "Oyuna Katıl" });
+    links.push({ href: calendarHref(f), label: "Görev Haritası" });
   }
-  links.push({ href: "/oyunlar", label: "Oyun Vitrini" });
+  links.push({ href: "/oyunlar", label: "Oyun Salonu" });
   if (f) {
-    links.push({ href: `/etkinlik/${f.slug}/sonuclar`, label: "Ödüller" });
-    links.push({ href: `/etkinlik/${f.slug}/galeri`, label: "Galeri" });
+    links.push({ href: `/etkinlik/${f.slug}/sonuclar`, label: "Kupa Odası" });
+    links.push({ href: `/etkinlik/${f.slug}/galeri`, label: "Anı Duvarı" });
   }
-  links.push({ href: "/arsiv", label: "Arşiv" });
+  links.push({ href: "/arsiv", label: "Kayıtlı Oyunlar" });
   return links;
 }
 
@@ -61,20 +61,20 @@ export function studioZones(f: FeaturedRef | null): StudioZoneLink[] {
   const event = (path = "") => (f ? `/etkinlik/${f.slug}${path}` : "/arsiv");
   const applying = f?.openPhase === "APPLICATION";
   return [
-    { id: "archive", href: "/arsiv", label: "Etkinlik Arşivi & Geçmiş Jamler", short: "Arşiv", blurb: "Geçmiş jamler, kazananlar", icon: "📚" },
-    { id: "gallery", href: f ? event("/galeri") : "/arsiv", label: "Galeri & Canlı Duvar", short: "Galeri", blurb: "Fotoğraflar, canlı duvar", icon: "📸" },
-    { id: "jury", href: f ? event("/sonuclar") : "/arsiv", label: "Jüri, Ödüller & Sertifikalar", short: "Ödül & Jüri", blurb: "Sonuçlar ve sertifikalar", icon: "🏆" },
-    { id: "arcade", href: "/oyunlar", label: "Oyun Vitrini & HTML5 Oyunlar", short: "Oyun Vitrini", blurb: "Tarayıcıda oyna", icon: "🕹️" },
+    { id: "archive", href: "/arsiv", label: "Kayıtlı Oyunlar", short: "Kayıtlı Oyunlar", blurb: "Arşiv: geçmiş jamler", icon: "📚" },
+    { id: "gallery", href: f ? event("/galeri") : "/arsiv", label: "Anı Duvarı", short: "Anı Duvarı", blurb: "Galeri ve canlı duvar", icon: "📸" },
+    { id: "jury", href: f ? event("/sonuclar") : "/arsiv", label: "Kupa Odası", short: "Kupa Odası", blurb: "Ödüller, jüri, sertifika", icon: "🏆" },
+    { id: "arcade", href: "/oyunlar", label: "Oyun Salonu", short: "Oyun Salonu", blurb: "Oyunları tarayıcıda oyna", icon: "🕹️" },
     {
       id: "desks",
       href: applying ? applyHref(f) : "/panel",
-      label: "Başvuru & Katılımcı Paneli",
-      short: applying ? "Başvuru Formu" : "Katılımcı Paneli",
+      label: applying ? "Oyuna Katıl" : "Oyuncu Paneli",
+      short: applying ? "Oyuna Katıl" : "Oyuncu Paneli",
       blurb: applying ? "Başvurular açık" : "Takımın ve görevlerin",
       icon: "💻",
       requiresLogin: !applying,
     },
-    { id: "program", href: calendarHref(f), label: "Program & Takvim", short: "Takvim & Program", blurb: "Eğitimler ve aşamalar", icon: "📅" },
-    { id: "stage", href: event(), label: f ? "Sahne & Etkinlik Sayfası" : "Etkinlikler", short: "Etkinlik Sayfası", blurb: "Kurallar, sponsorlar", icon: "🎤" },
+    { id: "program", href: calendarHref(f), label: "Görev Haritası", short: "Görev Haritası", blurb: "Takvim ve eğitimler", icon: "📅" },
+    { id: "stage", href: event(), label: "Ana Sahne", short: "Ana Sahne", blurb: "Etkinlik sayfası, kurallar", icon: "🎤" },
   ];
 }

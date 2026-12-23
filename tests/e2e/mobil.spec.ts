@@ -10,7 +10,7 @@ test("menü açılır, yedi odayı içerir ve Esc ile kapanır", async ({ page }
   await button.click();
   const sheet = page.locator(".menu-sheet");
   await expect(sheet).toHaveAttribute("data-open", "true");
-  await expect(sheet.getByRole("link", { name: "Arşiv", exact: true })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Kayıtlı Oyunlar", exact: true })).toBeVisible();
   await expect(sheet.locator("section").first().getByRole("listitem")).toHaveCount(7);
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveAttribute("data-open", "false");
