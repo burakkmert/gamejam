@@ -52,7 +52,12 @@ test("stüdyoda yedi oda var ve klavyeyle gezilebilir", async ({ page }) => {
   const zones = page.locator("a.zone");
   await expect(zones).toHaveCount(7);
   for (const z of await zones.all()) expect(await z.getAttribute("aria-label")).toBeTruthy();
+  // Oda Suspense ile akarak gelir: React kutuyu açana ve kamera ölçülene kadar bölgeler gizlidir.
+  await expect(zones.first()).toBeVisible();
   // Tab ile odaklanılan oda görünür odak çerçevesi alır.
   await zones.first().focus();
   expect(await zones.first().evaluate((el) => el === document.activeElement)).toBe(true);
+  expect(
+    await zones.first().evaluate((el) => el.matches(":focus-visible") && getComputedStyle(el).outlineStyle !== "none"),
+  ).toBe(true);
 });

@@ -26,6 +26,8 @@ test("oda klavyeyle gezilir: eşya paneli Esc ile kapanır, TV menüsünden Bug 
   const errors = collectErrors(page);
   await page.goto("/");
   const gallery = page.locator('a.zone[data-zone="gallery"]');
+  // Oda akarak gelir; bölge görünür olduğunda JS bağlanmış ve kamera hazırdır.
+  await expect(gallery).toBeVisible();
   await gallery.focus();
   await page.keyboard.press("Enter");
   const panel = page.getByRole("complementary", { name: "Anı Duvarı" });
