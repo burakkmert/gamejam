@@ -41,7 +41,7 @@ Gerekenler: Node.js 22 veya üstü, Docker (PostgreSQL, dosya deposu, e-posta ve
 
 ```bash
 git clone https://github.com/burakkmert/gamejam.git
-cd game-jam-platform
+cd gamejam
 cp .env.example .env              # yerel değerler hazır; gizli anahtar içermez
 docker compose up -d              # PostgreSQL, test veritabanı, dosya deposu, Mailpit, ClamAV
 npm install
