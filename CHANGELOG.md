@@ -2,6 +2,15 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## Yayımlanmadı
+
+### Değişenler
+- Oyun odası arayüzünün temeli: Archivo yazı tipi, neon yeşil ve lacivert renkler, açık ve koyu temada yeni üst menü.
+- Menü ve oda adları: Oyuna Katıl, Görev Haritası, Oyun Salonu, Kupa Odası, Anı Duvarı, Kayıtlı Oyunlar. Adresler aynı kaldı.
+
+### Düzeltilenler
+- Yetki matrisi testi Windows'ta satır sonları yüzünden düşüyordu; metin dosyaları artık her sistemde LF ile açılır.
+
 ## 1.0.2 — 2026-12-23
 
 ### Eklenenler
