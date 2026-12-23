@@ -16,6 +16,24 @@
   --viz-grid: #e6e3f3;
   --viz-hover: rgb(139 108 255 / 0.08);
   --viz-surface: #ffffff;
+
+  /* Oyun odasının renkleri (bkz. components/room/room.css). TV ekranı her iki temada koyudur;
+     paneller ve kartlar temaya göre açık ya da koyu zeminlidir. */
+  --oda-zemin: #0d0d18;
+  --oda-panel: #111120;
+  --oda-cizgi: #34345a;
+  --oda-neon: #c6f500;
+  --oda-neon-yazi: #10131a;
+  --oda-mor: #8b6cff;
+  --oda-pembe: #ff5fa8;
+  --oda-mavi: #25b8ff;
+  --oda-turuncu: #ffb02e;
+  --oda-yuzey: rgb(255 255 255 / 0.96);
+  --oda-kart: #f6f5fc;
+  --oda-kenar: #dedbf0;
+  --oda-metin: #1b1b38;
+  --oda-ikincil: #534e75;
+  --oda-cerceve-gece: #3a3a5c;
 }
 
 .dark {
@@ -33,6 +51,12 @@
   --viz-grid: rgb(255 255 255 / 0.08);
   --viz-hover: rgb(152 135 239 / 0.12);
   --viz-surface: #111120;
+
+  --oda-yuzey: rgb(17 17 32 / 0.95);
+  --oda-kart: #1c1c33;
+  --oda-kenar: #34345a;
+  --oda-metin: #ffffff;
+  --oda-ikincil: #d2d2e6;
 }
 
 @theme inline {
