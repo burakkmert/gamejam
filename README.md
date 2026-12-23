@@ -12,7 +12,7 @@ Platform, bir oyun geliştirme kampının ve game jam'in bütün yaşam döngüs
 Arayüz, katları ve odaları olan etkileşimli bir **oyun stüdyosu** olarak tasarlandı. Her oda bir modüle açılır.
 
 - **Canlı uygulama:** _yayına alındığında eklenecek_
-- **Kaynak kod:** https://github.com/burakkmert/game-jam-
+- **Kaynak kod:** https://github.com/burakkmert/game-jam
 
 ## Özellikler
 
