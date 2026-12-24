@@ -12,11 +12,11 @@ export const metadata: Metadata = { title: "Yeni etkinlik" };
 
 export default function NewEventPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-10">
-      <Link href="/yonetim/etkinlikler" className="text-sm text-zinc-500 hover:underline">
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 sm:px-6 py-10">
+      <Link href="/yonetim/etkinlikler" className="w-fit text-sm font-bold underline-offset-4 hover:underline">
         ← Etkinlikler
       </Link>
-      <h1 className="text-2xl font-semibold">Yeni etkinlik</h1>
+      <h1 className="font-display text-2xl sm:text-3xl">Yeni etkinlik</h1>
       <Suspense fallback={<Loading />}>
         <Content />
       </Suspense>

@@ -37,7 +37,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           <Stat label="Atanmamış takım" value={unassigned.length} tone={unassigned.length > 0 && spaces.length > 0 ? "warn" : undefined} />
         </dl>
         {spaces.length > 0 && shortfall > 0 && (
-          <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-400/40 dark:bg-amber-500/10 dark:text-amber-200">
+          <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 dark:border-amber-400/40 dark:bg-amber-500/10 dark:text-amber-200">
             Toplam kapasite {shortfall} kişi eksik; bütün takımları yerleştirmek için salon ekleyin ya da kapasiteyi artırın.
           </p>
         )}
@@ -47,7 +47,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         ) : (
           <ul className="grid gap-4 lg:grid-cols-2">
             {spaces.map((s) => (
-              <li key={s.id} className="flex flex-col gap-3 rounded-md border border-zinc-200 p-4 dark:border-zinc-800">
+              <li key={s.id} className="gj-kart flex flex-col gap-3 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="font-medium">{s.name}</p>
@@ -112,7 +112,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
       {teams.length > 0 && spaces.length > 0 && (
         <Section title="Takım atamaları" description="Takımı başka bir salona taşımak ya da salondan çıkarmak için seçip kaydedin. Kapasiteyi aşan atama reddedilir.">
-          <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+          <ul className="divide-y divide-[var(--oda-kenar)]">
             {teams.map((t) => (
               <li key={t.id} className="flex flex-wrap items-end justify-between gap-3 py-3">
                 <p className="text-sm">
@@ -163,7 +163,7 @@ function Stat({ label, value, tone }: { label: string; value: string | number; t
   return (
     <div className={`rounded-md border p-3 ${tone === "warn" ? "border-amber-300 dark:border-amber-400/40" : "border-zinc-200 dark:border-zinc-800"}`}>
       <dt className="text-xs text-zinc-500">{label}</dt>
-      <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+      <dd className="text-lg font-extrabold tabular-nums">{value}</dd>
     </div>
   );
 }

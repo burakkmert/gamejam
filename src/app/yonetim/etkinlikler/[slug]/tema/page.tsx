@@ -90,7 +90,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
       </Section>
 
       <Section title="Sürüm geçmişi">
-        <ul className="divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+        <ul className="gj-kart divide-y divide-[var(--oda-kenar)] overflow-hidden">
           {versions.map((v) => {
             const active = v.id === event.activeThemeId;
             return (
@@ -104,7 +104,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                   </span>
                 </div>
                 {active ? (
-                  <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-900">Yayında</span>
+                  <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-900">Yayında</span>
                 ) : (
                   canEdit && (
                     <ActionForm action={publishThemeAction.bind(null, event.id, v.id)} className="flex items-center gap-2">

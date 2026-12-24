@@ -88,7 +88,7 @@ async function Content({
         {total === 0 ? (
           <p className="text-sm text-zinc-500">Henüz belge yok.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-900">
+          <ul className="flex flex-col divide-y divide-[var(--oda-kenar)]">
             {certificates.map((c) => (
               <li key={c.id} className="flex flex-col gap-2 py-2 text-sm">
                 <div className="flex flex-wrap items-center gap-3">
@@ -134,7 +134,7 @@ async function Content({
       <Section title="Şablonlar" description="Metinde {{ad}}, {{etkinlik}} ve ödül belgesinde {{odul}} kullanılabilir. Arka plan PNG ya da JPG (A4 yatay) olabilir.">
         <div className="flex flex-col gap-4">
           {templates.map((t) => (
-            <details key={t.type} className="rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
+            <details key={t.type} className="gj-kart p-3">
               <summary className="cursor-pointer text-sm font-medium">{CERTIFICATE_TYPE_LABELS[t.type]}</summary>
               <ActionForm action={saveCertificateTemplateAction.bind(null, event.id, t.type)} className="mt-3 grid gap-3 sm:grid-cols-2">
                 <Field name="title" label="Başlık" defaultValue={t.title} disabled={!editable} />

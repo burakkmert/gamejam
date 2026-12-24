@@ -51,10 +51,10 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           <Total label={report.net < 0 ? "Bütçe açığı" : "Kalan bütçe"} value={report.net} tone={report.net < 0 ? "rose" : "violet"} />
         </dl>
         <div className="flex flex-wrap gap-2">
-          <a href={`${base}/butce/disa-aktar`} className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
+          <a href={`${base}/butce/disa-aktar`} className="gj-dugme-cizgi text-sm">
             CSV indir
           </a>
-          <a href={`${base}/butce/pdf`} className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
+          <a href={`${base}/butce/pdf`} className="gj-dugme-cizgi text-sm">
             PDF indir
           </a>
         </div>
@@ -93,13 +93,13 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         ) : (
           <ul className="flex flex-col gap-4">
             {sponsors.map((s) => (
-              <li key={s.id} className="flex flex-col gap-3 rounded-md border border-zinc-200 p-4 dark:border-zinc-800">
+              <li key={s.id} className="gj-kart flex flex-col gap-3 p-4">
                 <div className="flex items-center gap-3">
                   {s.logoFileId ? (
                     // eslint-disable-next-line @next/next/no-img-element -- dosyalar kendi uç noktamızdan, boyutları değişken
                     <img src={fileUrl(s.logoFileId)} alt={`${s.name} logosu`} className="h-10 w-auto max-w-32 rounded bg-white object-contain p-1" />
                   ) : (
-                    <span className="flex h-10 w-10 items-center justify-center rounded bg-zinc-100 text-xs text-zinc-500 dark:bg-zinc-800">logo</span>
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-100 text-xs text-zinc-500 dark:bg-zinc-800 font-bold">logo</span>
                   )}
                   <div>
                     <p className="font-medium">{s.name}</p>
@@ -146,7 +146,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         {items.length === 0 ? (
           <p className="text-sm text-zinc-500">Henüz kalem yok.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-zinc-500">
                 <tr>
@@ -159,7 +159,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                   {editable && <th className="py-1" />}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+              <tbody className="divide-y divide-[var(--oda-kenar)]">
                 {items.map((i) => (
                   <tr key={i.id}>
                     <td className="py-1.5 pr-3 tabular-nums">{i.occurredOn.toISOString().slice(0, 10)}</td>
@@ -218,7 +218,7 @@ function Total({ label, value, tone }: { label: string; value: number; tone: "em
     violet: "text-violet-700 dark:text-violet-300",
   }[tone];
   return (
-    <div className="rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-800">
+    <div className="gj-kart px-4 py-3">
       <dt className="text-xs text-zinc-500">{label}</dt>
       <dd className={`text-2xl font-semibold tabular-nums ${color}`}>{formatMoney(value)}</dd>
     </div>
@@ -232,27 +232,29 @@ function Lines({ title, lines, total }: { title: string; lines: CostLine[]; tota
       {lines.length === 0 ? (
         <p className="text-sm text-zinc-500">Kalem yok.</p>
       ) : (
-        <table className="w-full text-left text-sm">
-          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-            {lines.map((l) => (
-              <tr key={l.category}>
-                <td className="py-1.5 pr-3">
-                  {l.category}
-                  {l.automatic && (
-                    <span className="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-medium text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
-                      otomatik
-                    </span>
-                  )}
-                </td>
-                <td className="py-1.5 text-right tabular-nums">{formatMoney(l.amount)}</td>
+        <div className="overflow-x-auto" tabIndex={0}>
+          <table className="w-full text-left text-sm">
+            <tbody className="divide-y divide-[var(--oda-kenar)]">
+              {lines.map((l) => (
+                <tr key={l.category}>
+                  <td className="py-1.5 pr-3">
+                    {l.category}
+                    {l.automatic && (
+                      <span className="ml-2 rounded-full bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
+                        otomatik
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-1.5 text-right tabular-nums">{formatMoney(l.amount)}</td>
+                </tr>
+              ))}
+              <tr className="font-medium">
+                <td className="py-1.5 pr-3">Toplam</td>
+                <td className="py-1.5 text-right tabular-nums">{formatMoney(total)}</td>
               </tr>
-            ))}
-            <tr className="font-medium">
-              <td className="py-1.5 pr-3">Toplam</td>
-              <td className="py-1.5 text-right tabular-nums">{formatMoney(total)}</td>
-            </tr>
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

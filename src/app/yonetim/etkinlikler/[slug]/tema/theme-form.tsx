@@ -49,19 +49,19 @@ export function ThemeForm({
       />
 
       {warnings.length > 0 && (
-        <ul role="alert" className="list-disc rounded-md border border-amber-300 bg-amber-50 py-2 pr-3 pl-8 text-sm text-amber-900">
+        <ul role="alert" className="list-disc rounded-2xl border-2 border-amber-300 bg-amber-50 py-2.5 pr-3 pl-8 text-sm text-amber-900">
           {warnings.map((w) => (
             <li key={w}>{w}</li>
           ))}
         </ul>
       )}
 
-      <div className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+      <div className="gj-kart p-4">
         <p className="mb-3 text-xs text-zinc-500">Ön izleme</p>
         {valid && (
           <div className="flex flex-wrap items-center gap-3">
             <span
-              className="rounded-md px-4 py-2 text-lg font-semibold"
+              className="rounded-md px-4 py-2 text-lg font-extrabold"
               style={{ backgroundColor: primary, color: readableTextOn(primary), fontFamily: fontStack(font) }}
             >
               Oyun Geliştirme Kampı
@@ -82,7 +82,7 @@ export function ThemeForm({
           {HOME_BLOCK_IDS.map((id) => {
             const position = initial.homeLayout.indexOf(id);
             return (
-              <label key={id} className="flex items-center justify-between gap-3 rounded-md border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-800">
+              <label key={id} className="gj-kart flex items-center justify-between gap-3 px-3 py-2 text-sm">
                 {HOME_BLOCKS[id]}
                 <input
                   type="number"
@@ -91,7 +91,7 @@ export function ThemeForm({
                   max={99}
                   defaultValue={position === -1 ? 0 : position + 1}
                   disabled={disabled}
-                  className="w-16 rounded-md border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900"
+                  className="gj-girdi w-16"
                 />
               </label>
             );
@@ -147,7 +147,7 @@ function ColorInput({
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
           pattern="#[0-9A-Fa-f]{6}"
-          className="w-32 rounded-md border border-zinc-300 px-3 py-2 font-mono text-sm dark:border-zinc-700 dark:bg-zinc-900"
+          className="gj-girdi w-32 font-mono text-sm"
         />
       </div>
     </div>

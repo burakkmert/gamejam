@@ -59,42 +59,44 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
             key={category}
             title={`${CATEGORY_LABELS[category]} (${occupied}/${quotas[category].main} kontenjan dolu)`}
           >
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs text-zinc-500">
-                <tr>
-                  <th className="py-1 pr-3">#</th>
-                  <th className="py-1 pr-3">Ad</th>
-                  <th className="py-1 pr-3">Puan</th>
-                  <th className="py-1 pr-3">Durum</th>
-                  <th className="py-1 pr-3">Plan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-                {list.map((r, i) => {
-                  const p = planById.get(r.application.id);
-                  return (
-                    <tr key={r.application.id}>
-                      <td className="py-1 pr-3 text-zinc-500">{r.score.reviewCount > 0 ? i + 1 : "—"}</td>
-                      <td className="py-1 pr-3">
-                        <Link href={`/yonetim/etkinlikler/${slug}/basvurular/${r.application.id}`} className="hover:underline">
-                          {r.application.fullName}
-                        </Link>
-                        {r.score.needsDiscussion && <span className="ml-1 rounded bg-red-100 px-1 text-xs text-red-800">tartışılacak</span>}
-                      </td>
-                      <td className="py-1 pr-3 tabular-nums">{r.score.reviewCount > 0 ? r.score.total.toFixed(1) : "puanlanmadı"}</td>
-                      <td className="py-1 pr-3">
-                        {APPLICATION_STATUS_LABELS[r.application.status]}
-                        {r.application.status === "RESERVE" && r.application.selectionRank ? ` (${r.application.selectionRank}.)` : ""}
-                        {r.application.status === "ACCEPTED" && r.application.inviteExpiresAt && (
-                          <span className="block text-xs text-zinc-500">Son: {formatDateTime(r.application.inviteExpiresAt)}</span>
-                        )}
-                      </td>
-                      <td className="py-1 pr-3">{p ? DECISION_LABELS[p.decision] : ""}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div className="overflow-x-auto" tabIndex={0}>
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs text-zinc-500">
+                  <tr>
+                    <th className="py-1 pr-3">#</th>
+                    <th className="py-1 pr-3">Ad</th>
+                    <th className="py-1 pr-3">Puan</th>
+                    <th className="py-1 pr-3">Durum</th>
+                    <th className="py-1 pr-3">Plan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--oda-kenar)]">
+                  {list.map((r, i) => {
+                    const p = planById.get(r.application.id);
+                    return (
+                      <tr key={r.application.id}>
+                        <td className="py-1 pr-3 text-zinc-500">{r.score.reviewCount > 0 ? i + 1 : "—"}</td>
+                        <td className="py-1 pr-3">
+                          <Link href={`/yonetim/etkinlikler/${slug}/basvurular/${r.application.id}`} className="hover:underline">
+                            {r.application.fullName}
+                          </Link>
+                          {r.score.needsDiscussion && <span className="ml-1 rounded-full bg-red-100 px-1 text-xs text-red-800 font-bold">tartışılacak</span>}
+                        </td>
+                        <td className="py-1 pr-3 tabular-nums">{r.score.reviewCount > 0 ? r.score.total.toFixed(1) : "puanlanmadı"}</td>
+                        <td className="py-1 pr-3">
+                          {APPLICATION_STATUS_LABELS[r.application.status]}
+                          {r.application.status === "RESERVE" && r.application.selectionRank ? ` (${r.application.selectionRank}.)` : ""}
+                          {r.application.status === "ACCEPTED" && r.application.inviteExpiresAt && (
+                            <span className="block text-xs text-zinc-500">Son: {formatDateTime(r.application.inviteExpiresAt)}</span>
+                          )}
+                        </td>
+                        <td className="py-1 pr-3">{p ? DECISION_LABELS[p.decision] : ""}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </Section>
         );
       })}

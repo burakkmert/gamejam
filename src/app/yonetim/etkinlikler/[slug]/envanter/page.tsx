@@ -48,7 +48,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         ) : (
           <ul className="flex flex-col gap-3">
             {items.map((item) => (
-              <li key={item.id} className="flex flex-col gap-3 rounded-md border border-zinc-200 p-4 dark:border-zinc-800">
+              <li key={item.id} className="gj-kart flex flex-col gap-3 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-medium">
@@ -78,48 +78,50 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                   )}
                 </div>
                 {item.assignments.length > 0 && (
-                  <table className="w-full text-left text-sm">
-                    <thead className="text-xs text-zinc-500">
-                      <tr>
-                        <th className="py-1 pr-3">Takım</th>
-                        <th className="py-1 pr-3">Adet</th>
-                        <th className="py-1 pr-3">Verildi</th>
-                        <th className="py-1 pr-3">İade</th>
-                        <th className="py-1 pr-3">Not</th>
-                        {editable && <th className="py-1" />}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-                      {item.assignments.map((a) => (
-                        <tr key={a.id}>
-                          <td className="py-1.5 pr-3">{a.team.name}</td>
-                          <td className="py-1.5 pr-3 tabular-nums">{a.quantity}</td>
-                          <td className="py-1.5 pr-3 text-zinc-600 dark:text-zinc-400">
-                            {formatDateTime(a.assignedAt)} · {a.assignedBy.name}
-                          </td>
-                          <td className="py-1.5 pr-3">
-                            {a.returnedAt ? (
-                              <span className="text-zinc-500">{formatDateTime(a.returnedAt)}</span>
-                            ) : (
-                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">takımda</span>
-                            )}
-                          </td>
-                          <td className="py-1.5 pr-3 text-zinc-500">{a.note}</td>
-                          {editable && (
-                            <td className="py-1.5 text-right">
-                              {!a.returnedAt && (
-                                <ActionForm action={returnEquipmentAction.bind(null, event.id, a.id)} className="inline-flex">
-                                  <SubmitButton variant="secondary" pendingText="Alınıyor…">
-                                    İade al
-                                  </SubmitButton>
-                                </ActionForm>
+                  <div className="overflow-x-auto" tabIndex={0}>
+                    <table className="w-full text-left text-sm">
+                      <thead className="text-xs text-zinc-500">
+                        <tr>
+                          <th className="py-1 pr-3">Takım</th>
+                          <th className="py-1 pr-3">Adet</th>
+                          <th className="py-1 pr-3">Verildi</th>
+                          <th className="py-1 pr-3">İade</th>
+                          <th className="py-1 pr-3">Not</th>
+                          {editable && <th className="py-1" />}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--oda-kenar)]">
+                        {item.assignments.map((a) => (
+                          <tr key={a.id}>
+                            <td className="py-1.5 pr-3">{a.team.name}</td>
+                            <td className="py-1.5 pr-3 tabular-nums">{a.quantity}</td>
+                            <td className="py-1.5 pr-3 text-zinc-600 dark:text-zinc-400">
+                              {formatDateTime(a.assignedAt)} · {a.assignedBy.name}
+                            </td>
+                            <td className="py-1.5 pr-3">
+                              {a.returnedAt ? (
+                                <span className="text-zinc-500">{formatDateTime(a.returnedAt)}</span>
+                              ) : (
+                                <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900 font-bold">takımda</span>
                               )}
                             </td>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                            <td className="py-1.5 pr-3 text-zinc-500">{a.note}</td>
+                            {editable && (
+                              <td className="py-1.5 text-right">
+                                {!a.returnedAt && (
+                                  <ActionForm action={returnEquipmentAction.bind(null, event.id, a.id)} className="inline-flex">
+                                    <SubmitButton variant="secondary" pendingText="Alınıyor…">
+                                      İade al
+                                    </SubmitButton>
+                                  </ActionForm>
+                                )}
+                              </td>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </li>
             ))}

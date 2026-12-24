@@ -27,10 +27,10 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         {queue.length === 0 ? (
           <p className="text-sm text-zinc-500">Bekleyen bildirim yok.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-900">
+          <ul className="flex flex-col divide-y divide-[var(--oda-kenar)]">
             {queue.map((r) => (
               <li key={r.id} className="flex flex-wrap items-start gap-4 py-3 text-sm">
-                <Link href={`/etkinlik/${slug}/galeri/${r.post.id}`} className="shrink-0">
+                <Link href={`/etkinlik/${slug}/galeri/${r.post.id}`} className="shrink-0" aria-label={`Paylaşımı aç: ${r.post.caption || r.post.author.name}`}>
                   {r.post.kind === "IMAGE" ? (
                     // eslint-disable-next-line @next/next/no-img-element -- erişim kontrollü adres
                     <img src={`/api/galeri/${r.post.id}/kucuk`} alt="" className="h-20 w-20 rounded object-cover" />

@@ -12,11 +12,11 @@ export const metadata: Metadata = { title: "Fakülte ve bölümler" };
 
 export default function CatalogPage() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-10">
-      <Link href="/panel" className="text-sm text-zinc-500 hover:underline">
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 sm:px-6 py-10">
+      <Link href="/panel" className="w-fit text-sm font-bold underline-offset-4 hover:underline">
         ← Panel
       </Link>
-      <h1 className="text-2xl font-semibold">Fakülte ve bölümler</h1>
+      <h1 className="font-display text-2xl sm:text-3xl">Fakülte ve bölümler</h1>
       <Suspense fallback={<Loading />}>
         <Content />
       </Suspense>
@@ -40,7 +40,7 @@ async function Content() {
           {faculties.map((f) => (
             <div key={f.id}>
               <p className="font-medium">{f.name}</p>
-              <ul className="mt-1 divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+              <ul className="gj-kart mt-1 divide-y divide-[var(--oda-kenar)] overflow-hidden">
                 {f.departments.map((d) => (
                   <li key={d.id} className={`flex items-center justify-between gap-3 px-3 py-2 text-sm ${d.isActive ? "" : "opacity-60"}`}>
                     {d.name}
