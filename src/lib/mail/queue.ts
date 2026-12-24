@@ -10,6 +10,7 @@ import { prisma } from "@/lib/db";
 import { INVITE_MAIL_KIND } from "@/modules/accounts/invite-rules";
 import { prepareInviteMail } from "@/modules/accounts/invite-send";
 import type { EmailStatus, Prisma } from "@/generated/prisma/client";
+import { DEMO_ADDRESS_NOT_SENT, isDemoAddress } from "./demo-address";
 import type { Mailer } from "./mailer";
 import { MAX_EMAIL_ATTEMPTS, processEmailQueue, type QueuedEmail, type QueueStore } from "./queue-core";
 
@@ -54,6 +55,9 @@ export const prismaQueueStore: QueueStore = {
     // Davet bağlantısı kuyrukta saklanmaz; gönderim anında üretilir (modules/accounts/invite-send.ts).
     if (row.kind === INVITE_MAIL_KIND) return prepareInviteMail(row, appUrl());
     return Promise.resolve({ text: row.text, html: row.html });
+  },
+  skipReason(row) {
+    return isDemoAddress(row.to, appUrl()) ? DEMO_ADDRESS_NOT_SENT : null;
   },
   async markFailed(id, attempts, error, retryAt) {
     // Bu arada başka bir işlem e-postayı devraldıysa onun sonucunun üzerine yazılmaz.
