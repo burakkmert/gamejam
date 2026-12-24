@@ -46,9 +46,9 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           <p className="text-sm">
             Durum:{" "}
             {revealed ? (
-              <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs text-emerald-900">Açıklandı</span>
+              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-900 font-bold">Açıklandı</span>
             ) : (
-              <span className="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Gizli</span>
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900 font-bold">Gizli</span>
             )}{" "}
             · Açıklanma: {formatDateTime(theme.revealAt)}
             {theme.notifiedAt ? ` · Bildirim: ${formatDateTime(theme.notifiedAt)}` : ""} · Son değiştiren: {theme.updatedBy.name}
@@ -101,47 +101,49 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         {board.length === 0 ? (
           <p className="text-sm text-zinc-500">Henüz takım kurulmadı.</p>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-zinc-500">
-              <tr>
-                <th className="py-1 pr-3">Takım</th>
-                <th className="py-1 pr-3">Üye</th>
-                <th className="py-1 pr-3">Görevler (yapılacak / yapılıyor / bitti)</th>
-                <th className="py-1 pr-3">Devlog</th>
-                <th className="py-1 pr-3">GitHub</th>
-                <th className="py-1 pr-3">Açık talep</th>
-                <th className="py-1 pr-3">Teslim</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-              {board.map((t) => (
-                <tr key={t.id}>
-                  <td className="py-1 pr-3">
-                    <Link href={`/etkinlik/${slug}/takim/${t.id}`} className="hover:underline">
-                      {t.name}
-                    </Link>
-                  </td>
-                  <td className="py-1 pr-3">{t.members}</td>
-                  <td className="py-1 pr-3 tabular-nums">
-                    {t.tasks.todo} / {t.tasks.doing} / {t.tasks.done}
-                  </td>
-                  <td className="py-1 pr-3">
-                    {t.devlogs}
-                    {t.lastDevlogAt ? <span className="text-xs text-zinc-500"> (son: {formatDateTime(t.lastDevlogAt)})</span> : ""}
-                  </td>
-                  <td className="py-1 pr-3">{t.githubUrl ? "Var" : "—"}</td>
-                  <td className="py-1 pr-3">{t.openTickets || "—"}</td>
-                  <td className="py-1 pr-3">
-                    {t.game && t.game.versions > 0 ? (
-                      `${GAME_STATUS_LABELS[t.game.status]} · ${t.game.versions} sürüm`
-                    ) : (
-                      <span className="rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">Teslim yok</span>
-                    )}
-                  </td>
+          <div className="overflow-x-auto" tabIndex={0}>
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs text-zinc-500">
+                <tr>
+                  <th className="py-1 pr-3">Takım</th>
+                  <th className="py-1 pr-3">Üye</th>
+                  <th className="py-1 pr-3">Görevler (yapılacak / yapılıyor / bitti)</th>
+                  <th className="py-1 pr-3">Devlog</th>
+                  <th className="py-1 pr-3">GitHub</th>
+                  <th className="py-1 pr-3">Açık talep</th>
+                  <th className="py-1 pr-3">Teslim</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-[var(--oda-kenar)]">
+                {board.map((t) => (
+                  <tr key={t.id}>
+                    <td className="py-1 pr-3">
+                      <Link href={`/etkinlik/${slug}/takim/${t.id}`} className="hover:underline">
+                        {t.name}
+                      </Link>
+                    </td>
+                    <td className="py-1 pr-3">{t.members}</td>
+                    <td className="py-1 pr-3 tabular-nums">
+                      {t.tasks.todo} / {t.tasks.doing} / {t.tasks.done}
+                    </td>
+                    <td className="py-1 pr-3">
+                      {t.devlogs}
+                      {t.lastDevlogAt ? <span className="text-xs text-zinc-500"> (son: {formatDateTime(t.lastDevlogAt)})</span> : ""}
+                    </td>
+                    <td className="py-1 pr-3">{t.githubUrl ? "Var" : "—"}</td>
+                    <td className="py-1 pr-3">{t.openTickets || "—"}</td>
+                    <td className="py-1 pr-3">
+                      {t.game && t.game.versions > 0 ? (
+                        `${GAME_STATUS_LABELS[t.game.status]} · ${t.game.versions} sürüm`
+                      ) : (
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800 font-bold">Teslim yok</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         <Link href={`/etkinlik/${slug}/destek`} className="text-sm underline">
           Destek taleplerine git →

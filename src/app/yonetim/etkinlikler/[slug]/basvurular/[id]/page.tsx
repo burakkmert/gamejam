@@ -51,7 +51,7 @@ async function Content({ params }: { params: Promise<{ slug: string; id: string 
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href={`/yonetim/etkinlikler/${slug}/basvurular`} className="text-sm text-zinc-500 hover:underline">
+      <Link href={`/yonetim/etkinlikler/${slug}/basvurular`} className="w-fit text-sm font-bold underline-offset-4 hover:underline">
         ← Başvurular
       </Link>
 
@@ -154,38 +154,40 @@ async function Content({ params }: { params: Promise<{ slug: string; id: string 
           row.score.needsDiscussion ? " · Puanlar arasında fark eşiği aşıldı: tartışılacak" : ""
         }`}
       >
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-zinc-500">
-            <tr>
-              <th className="py-1 pr-3">Organizatör</th>
-              {RUBRIC_KEYS.map((k) => (
-                <th key={k} className="py-1 pr-3">{CRITERION_LABELS[k]}</th>
-              ))}
-              <th className="py-1 pr-3">Puan</th>
-            </tr>
-          </thead>
-          <tbody>
-            {a.reviews.map((r) => (
-              <tr key={r.id} className="align-top">
-                <td className="py-1 pr-3">
-                  {r.reviewer.name}
-                  {r.privateNote && <p className="text-xs text-zinc-500">Not: {r.privateNote}</p>}
-                  {r.githubOverride !== null && (
-                    <p className="text-xs text-zinc-500">
-                      GitHub {r.githubOverride} — {r.githubOverrideReason}
-                    </p>
-                  )}
-                </td>
+        <div className="overflow-x-auto" tabIndex={0}>
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-zinc-500">
+              <tr>
+                <th className="py-1 pr-3">Organizatör</th>
                 {RUBRIC_KEYS.map((k) => (
-                  <td key={k} className="py-1 pr-3">{r[k]}</td>
+                  <th key={k} className="py-1 pr-3">{CRITERION_LABELS[k]}</th>
                 ))}
-                <td className="py-1 pr-3 font-medium">
-                  {row.score.perReviewer.find((p) => p.reviewerId === r.reviewerId)?.score.toFixed(1)}
-                </td>
+                <th className="py-1 pr-3">Puan</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {a.reviews.map((r) => (
+                <tr key={r.id} className="align-top">
+                  <td className="py-1 pr-3">
+                    {r.reviewer.name}
+                    {r.privateNote && <p className="text-xs text-zinc-500">Not: {r.privateNote}</p>}
+                    {r.githubOverride !== null && (
+                      <p className="text-xs text-zinc-500">
+                        GitHub {r.githubOverride} — {r.githubOverrideReason}
+                      </p>
+                    )}
+                  </td>
+                  {RUBRIC_KEYS.map((k) => (
+                    <td key={k} className="py-1 pr-3">{r[k]}</td>
+                  ))}
+                  <td className="py-1 pr-3 font-medium">
+                    {row.score.perReviewer.find((p) => p.reviewerId === r.reviewerId)?.score.toFixed(1)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <p className="text-xs text-zinc-500">
           Ağırlıklar ({CATEGORY_LABELS[a.category]}):{" "}
           {Object.entries(weights)

@@ -30,7 +30,7 @@ async function Content({ params }: { params: Promise<{ slug: string; sessionId: 
 
   return (
     <div className="flex flex-col gap-6">
-      <Link href={`/yonetim/etkinlikler/${slug}/egitimler`} className="text-sm text-zinc-500 hover:underline">
+      <Link href={`/yonetim/etkinlikler/${slug}/egitimler`} className="w-fit text-sm font-bold underline-offset-4 hover:underline">
         ← Eğitimler
       </Link>
       <Section title={session.title}>

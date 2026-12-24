@@ -26,32 +26,34 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         title="Devam durumu"
         description={`Eşik %${Math.round(threshold * 100)} (Ayarlar sekmesinden değiştirilir). Biten oturum: ${held}/${sessions.length}. "Var" ve "geç" katılım sayılır, mazeretli oturumlar hesaba katılmaz. "Gerekli": eşiğe ulaşmak için kalan ${upcoming} oturumdan en az kaçına katılması gerektiği. Eşiğin altına düşen ya da artık ulaşamayacak katılımcıya otomatik uyarı gider.`}
       >
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-zinc-500">
-            <tr>
-              <th className="py-1 pr-3">Katılımcı</th>
-              <th className="py-1 pr-3">Katıldığı</th>
-              <th className="py-1 pr-3">Mazeretli</th>
-              <th className="py-1 pr-3">Oran</th>
-              <th className="py-1 pr-3">Gerekli</th>
-              <th className="py-1 pr-3">Durum</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-            {rows.map((r) => (
-              <tr key={r.user.id}>
-                <td className="py-1 pr-3">{r.user.name}</td>
-                <td className="py-1 pr-3">{r.summary.attended}/{r.summary.held}</td>
-                <td className="py-1 pr-3">{r.summary.excused}</td>
-                <td className="py-1 pr-3 tabular-nums">%{Math.round(r.summary.rate * 100)}</td>
-                <td className="py-1 pr-3 tabular-nums">{r.risk.minNeeded === null || r.risk.upcoming === 0 ? "—" : `${r.risk.minNeeded}/${r.risk.upcoming}`}</td>
-                <td className="py-1 pr-3">
-                  <RiskBadge level={r.risk.level} />
-                </td>
+        <div className="overflow-x-auto" tabIndex={0}>
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-zinc-500">
+              <tr>
+                <th className="py-1 pr-3">Katılımcı</th>
+                <th className="py-1 pr-3">Katıldığı</th>
+                <th className="py-1 pr-3">Mazeretli</th>
+                <th className="py-1 pr-3">Oran</th>
+                <th className="py-1 pr-3">Gerekli</th>
+                <th className="py-1 pr-3">Durum</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-[var(--oda-kenar)]">
+              {rows.map((r) => (
+                <tr key={r.user.id}>
+                  <td className="py-1 pr-3">{r.user.name}</td>
+                  <td className="py-1 pr-3">{r.summary.attended}/{r.summary.held}</td>
+                  <td className="py-1 pr-3">{r.summary.excused}</td>
+                  <td className="py-1 pr-3 tabular-nums">%{Math.round(r.summary.rate * 100)}</td>
+                  <td className="py-1 pr-3 tabular-nums">{r.risk.minNeeded === null || r.risk.upcoming === 0 ? "—" : `${r.risk.minNeeded}/${r.risk.upcoming}`}</td>
+                  <td className="py-1 pr-3">
+                    <RiskBadge level={r.risk.level} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {rows.length === 0 && <p className="text-sm text-zinc-500">Bu etkinlikte henüz katılımcı yok.</p>}
       </Section>
 

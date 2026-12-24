@@ -32,7 +32,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         {sponsors.length === 0 ? (
           <p className="text-sm text-zinc-500">Henüz sponsor eklenmedi.</p>
         ) : (
-          <ul className="divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+          <ul className="gj-kart divide-y divide-[var(--oda-kenar)] overflow-hidden">
             {sponsors.map((s) => (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                 <div>
@@ -66,7 +66,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         {faqs.length === 0 ? (
           <p className="text-sm text-zinc-500">Henüz soru eklenmedi.</p>
         ) : (
-          <ul className="divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+          <ul className="gj-kart divide-y divide-[var(--oda-kenar)] overflow-hidden">
             {faqs.map((f) => (
               <li key={f.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3 text-sm">
                 <div className="max-w-prose">

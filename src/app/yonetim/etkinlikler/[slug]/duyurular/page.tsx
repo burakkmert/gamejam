@@ -51,7 +51,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         {announcements.length === 0 ? (
           <p className="text-sm text-zinc-500">Henüz duyuru yok.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-900">
+          <ul className="flex flex-col divide-y divide-[var(--oda-kenar)]">
             {announcements.map((a) => (
               <li key={a.id} className="flex flex-col gap-1 py-3 text-sm">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -84,7 +84,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
       >
         <div className="flex flex-col gap-4">
           {templates.map((t) => (
-            <details key={t.key} className="rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
+            <details key={t.key} className="gj-kart p-3">
               <summary className="cursor-pointer text-sm font-medium">
                 {t.label} {t.customized && <span className="text-xs text-zinc-500">(özelleştirildi)</span>}
               </summary>

@@ -68,7 +68,7 @@ async function Content({
     const sp = new URLSearchParams(Object.entries({ ...f, sayfa: String(p) }).filter(([, v]) => v) as [string, string][]);
     return `?${sp.toString()}`;
   };
-  const selectClass = "rounded-md border border-zinc-300 px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900";
+  const selectClass = "gj-girdi text-sm";
 
   return (
     <Section title={`Başvurular (${filtered.length}/${rows.length})`} description="Puanlar her organizatörün bağımsız puanının ortalaması ve bonuslardır.">
@@ -105,7 +105,7 @@ async function Content({
           ))}
         </select>
         <input name="minGpa" defaultValue={f.minGpa} placeholder="En az ortalama" className={`${selectClass} w-32`} aria-label="En az not ortalaması" />
-        <button type="submit" className="rounded-md bg-zinc-900 px-3 py-1.5 text-white dark:bg-zinc-100 dark:text-zinc-900">
+        <button type="submit" className="gj-dugme text-sm">
           Filtrele
         </button>
         <a href={`/yonetim/etkinlikler/${slug}/basvurular/disa-aktar`} className="ml-auto text-sm font-medium underline">
@@ -113,9 +113,9 @@ async function Content({
         </a>
       </form>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0}>
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-zinc-200 text-xs text-zinc-500 dark:border-zinc-800">
+          <thead className="border-b text-xs text-zinc-500 border-[var(--oda-kenar)]">
             <tr>
               <th className="py-2 pr-3">Ad</th>
               <th className="py-2 pr-3">Kategori</th>
@@ -126,7 +126,7 @@ async function Content({
               <th className="py-2 pr-3">Durum</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+          <tbody className="divide-y divide-[var(--oda-kenar)]">
             {visible.map((r) => {
               const mine = r.application.reviews.some((rv) => rv.reviewerId === actor.userId);
               return (
@@ -136,10 +136,10 @@ async function Content({
                       {r.application.fullName}
                     </Link>
                     <div className="flex flex-wrap gap-1 text-xs">
-                      {r.score.needsDiscussion && <span className="rounded bg-red-100 px-1 text-red-800">tartışılacak</span>}
-                      {r.previouslyRejected && <span className="rounded bg-sky-100 px-1 text-sky-900">önceki ret</span>}
-                      {r.score.githubPending && <span className="rounded bg-zinc-100 px-1 text-zinc-700">GitHub bekliyor</span>}
-                      {r.application.studentVerifiedAt && <span className="rounded bg-emerald-100 px-1 text-emerald-900">öğrenci onaylı</span>}
+                      {r.score.needsDiscussion && <span className="rounded-full bg-red-100 px-1 text-red-800">tartışılacak</span>}
+                      {r.previouslyRejected && <span className="rounded-full bg-sky-100 px-1 text-sky-900">önceki ret</span>}
+                      {r.score.githubPending && <span className="rounded-full bg-zinc-100 px-1 text-zinc-700">GitHub bekliyor</span>}
+                      {r.application.studentVerifiedAt && <span className="rounded-full bg-emerald-100 px-1 text-emerald-900">öğrenci onaylı</span>}
                     </div>
                   </td>
                   <td className="py-2 pr-3">{CATEGORY_LABELS[r.application.category]}</td>

@@ -54,7 +54,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           {COLUMNS.map((status) => {
             const list = tasks.filter((t) => t.status === status);
             return (
-              <div key={status} className={`flex flex-col gap-3 rounded-lg border border-t-4 border-zinc-200 p-3 dark:border-zinc-800 ${COLUMN_STYLES[status]}`}>
+              <div key={status} className={`gj-kart flex flex-col gap-3 border-t-4 p-3 ${COLUMN_STYLES[status]}`}>
                 <h3 className="text-sm font-medium">
                   {TASK_STATUS_LABELS[status]} <span className="text-zinc-500">({list.length})</span>
                 </h3>
@@ -62,13 +62,13 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                 {list.map((t) => {
                   const late = isOverdue(t, now);
                   return (
-                    <article key={t.id} className="flex flex-col gap-2 rounded-md border border-zinc-200 bg-white/60 p-3 text-sm dark:border-zinc-800 dark:bg-white/5">
+                    <article key={t.id} className="gj-kart flex flex-col gap-2 p-3 text-sm">
                       <p className="font-medium">{t.title}</p>
                       {t.description && <p className="whitespace-pre-line text-xs text-zinc-600 dark:text-zinc-400">{t.description}</p>}
                       <p className="text-xs text-zinc-500">
                         {t.assignee ? t.assignee.name : "Sorumlu yok"}
                         {t.dueAt && (
-                          <span className={late ? " font-medium text-rose-700 dark:text-rose-300" : ""}>
+                          <span className={late ? "font-medium text-rose-700 dark:text-rose-300" : ""}>
                             {" "}
                             · son tarih {dateLabel(t.dueAt)}
                             {late && " (gecikti)"}

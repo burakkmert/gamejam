@@ -56,42 +56,44 @@ async function Content({
       title="E-posta gönderim durumu"
       description={`Başarısız ve gönderimi yarım kalan e-postalar otomatik olarak yeniden denenir (en fazla 5 kez). ${failed} başarısız e-posta var.`}
     >
-      <table className="w-full text-left text-sm">
-        <thead className="text-xs text-zinc-500">
-          <tr>
-            <th className="py-1 pr-3">Alıcı / konu</th>
-            <th className="py-1 pr-3">Durum</th>
-            <th className="py-1 pr-3">Deneme</th>
-            <th className="py-1 pr-3" />
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-          {emails.map((e) => (
-            <tr key={e.id} className="align-top">
-              <td className="py-2 pr-3">
-                <p>{e.to}</p>
-                <p className="text-xs text-zinc-500">
-                  {e.subject} · {formatDateTime(e.createdAt)}
-                </p>
-                {e.lastError && <p className="text-xs text-red-700">Hata: {e.lastError}</p>}
-              </td>
-              <td className="py-2 pr-3">
-                <span className={`rounded px-2 py-0.5 text-xs ${STATUS[e.status].cls}`}>{STATUS[e.status].label}</span>
-              </td>
-              <td className="py-2 pr-3">{e.attempts}</td>
-              <td className="py-2 pr-3">
-                {canResend && canResendEmail(e) && (
-                  <ActionForm action={resendEmailAction.bind(null, event.id, e.id)} className="flex">
-                    <SubmitButton variant="secondary" pendingText="…">
-                      Yeniden gönder
-                    </SubmitButton>
-                  </ActionForm>
-                )}
-              </td>
+      <div className="overflow-x-auto" tabIndex={0}>
+        <table className="w-full text-left text-sm">
+          <thead className="text-xs text-zinc-500">
+            <tr>
+              <th className="py-1 pr-3">Alıcı / konu</th>
+              <th className="py-1 pr-3">Durum</th>
+              <th className="py-1 pr-3">Deneme</th>
+              <th className="py-1 pr-3" />
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-[var(--oda-kenar)]">
+            {emails.map((e) => (
+              <tr key={e.id} className="align-top">
+                <td className="py-2 pr-3">
+                  <p>{e.to}</p>
+                  <p className="text-xs text-zinc-500">
+                    {e.subject} · {formatDateTime(e.createdAt)}
+                  </p>
+                  {e.lastError && <p className="text-xs text-red-700">Hata: {e.lastError}</p>}
+                </td>
+                <td className="py-2 pr-3">
+                  <span className={`rounded px-2 py-0.5 text-xs ${STATUS[e.status].cls}`}>{STATUS[e.status].label}</span>
+                </td>
+                <td className="py-2 pr-3">{e.attempts}</td>
+                <td className="py-2 pr-3">
+                  {canResend && canResendEmail(e) && (
+                    <ActionForm action={resendEmailAction.bind(null, event.id, e.id)} className="flex">
+                      <SubmitButton variant="secondary" pendingText="…">
+                        Yeniden gönder
+                      </SubmitButton>
+                    </ActionForm>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <Pager page={win.current} pages={win.pages} prevHref={pageHref(path, query, win.current - 1)} nextHref={pageHref(path, query, win.current + 1)} />
       {emails.length === 0 && <p className="text-sm text-zinc-500">Bu etkinlik için henüz e-posta yok.</p>}
     </Section>

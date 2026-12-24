@@ -60,31 +60,33 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         title={`Eksik girdisi olanlar (${missing.length}/${rows.length})`}
         description="Gizlilik gereği girdilerin içeriği organizatöre gösterilmez; yalnızca sayılar görünür."
       >
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-zinc-500">
-            <tr>
-              <th className="py-1 pr-3">Katılımcı</th>
-              <th className="py-1 pr-3">E-posta</th>
-              <th className="py-1 pr-3">Tamamlanan</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-            {rows.map((r) => (
-              <tr key={r.user.id}>
-                <td className="py-1 pr-3">{r.user.name}</td>
-                <td className="py-1 pr-3">{r.user.email}</td>
-                <td className="py-1 pr-3">
-                  {r.filled}/{r.required}
-                  {r.missing > 0 ? (
-                    <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">{r.missing} eksik</span>
-                  ) : (
-                    <span className="ml-2 rounded bg-emerald-100 px-2 py-0.5 text-xs text-emerald-900">Tamam</span>
-                  )}
-                </td>
+        <div className="overflow-x-auto" tabIndex={0}>
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-zinc-500">
+              <tr>
+                <th className="py-1 pr-3">Katılımcı</th>
+                <th className="py-1 pr-3">E-posta</th>
+                <th className="py-1 pr-3">Tamamlanan</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-[var(--oda-kenar)]">
+              {rows.map((r) => (
+                <tr key={r.user.id}>
+                  <td className="py-1 pr-3">{r.user.name}</td>
+                  <td className="py-1 pr-3">{r.user.email}</td>
+                  <td className="py-1 pr-3">
+                    {r.filled}/{r.required}
+                    {r.missing > 0 ? (
+                      <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-900 font-bold">{r.missing} eksik</span>
+                    ) : (
+                      <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-900 font-bold">Tamam</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {rows.length === 0 && <p className="text-sm text-zinc-500">Bu etkinlikte henüz katılımcı yok.</p>}
       </Section>
     </div>

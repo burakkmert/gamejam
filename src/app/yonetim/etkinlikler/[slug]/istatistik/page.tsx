@@ -43,10 +43,10 @@ async function Content({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-zinc-600 dark:text-zinc-400">Sayılar anlıktır; yalnızca toplamlar gösterilir, kişisel veri yoktur.</p>
         <div className="flex gap-2">
-          <a href={`${base}/istatistik/disa-aktar`} className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
+          <a href={`${base}/istatistik/disa-aktar`} className="gj-dugme-cizgi text-sm">
             CSV indir
           </a>
-          <a href={`${base}/istatistik/pdf`} className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
+          <a href={`${base}/istatistik/pdf`} className="gj-dugme-cizgi text-sm">
             PDF indir
           </a>
         </div>
@@ -205,7 +205,7 @@ async function Content({
 
 function Tile({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "bad" }) {
   return (
-    <div className="rounded-lg border border-zinc-200 px-4 py-3 dark:border-zinc-800">
+    <div className="gj-kart px-4 py-3">
       <dt className="text-xs text-zinc-500">{label}</dt>
       <dd className={`text-2xl font-semibold tabular-nums ${tone === "bad" ? "text-rose-700 dark:text-rose-300" : ""}`}>{value}</dd>
       {hint && <dd className="text-xs text-zinc-500">{hint}</dd>}
@@ -248,7 +248,7 @@ function DataTable({
   highlight?: number;
 }) {
   const table = (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0}>
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="text-xs text-zinc-500">
@@ -260,7 +260,7 @@ function DataTable({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
+        <tbody className="divide-y divide-[var(--oda-kenar)]">
           {rows.map((r, ri) => (
             <tr key={ri} className={ri === highlight ? "bg-violet-50 font-medium dark:bg-violet-500/10" : undefined}>
               {r.map((c, ci) => (

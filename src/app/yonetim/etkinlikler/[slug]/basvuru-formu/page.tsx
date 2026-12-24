@@ -49,7 +49,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         {fields.length === 0 ? (
           <p className="text-sm text-zinc-500">Henüz ek soru yok.</p>
         ) : (
-          <ul className="divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+          <ul className="gj-kart divide-y divide-[var(--oda-kenar)] overflow-hidden">
             {fields.map((f) => (
               <li key={f.id} className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm ${f.isActive ? "" : "opacity-60"}`}>
                 <div>

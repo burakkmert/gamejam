@@ -23,7 +23,7 @@ function TeamList({ teams }: { teams: GeneratedTeam[] }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {teams.map((t) => (
-        <div key={t.name} className="rounded-md border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+        <div key={t.name} className="gj-kart p-3 text-sm">
           <p className="font-medium">
             {t.name} <span className="text-xs text-zinc-500">({t.members.length} kişi)</span>
           </p>
@@ -130,7 +130,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         <Section title={`Takımlar (${teams.length})`} description="Kurulmuş takımlar. Değişiklikler gerekçeyle kaydedilir.">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {teams.map((t) => (
-              <div key={t.id} className="rounded-md border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+              <div key={t.id} className="gj-kart p-3 text-sm">
                 <Link href={`/etkinlik/${slug}/takim/${t.id}`} className="font-medium hover:underline">
                   {t.name}
                 </Link>{" "}
@@ -147,7 +147,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           </div>
 
           {editable && (
-            <div className="grid gap-6 border-t border-zinc-200 pt-4 lg:grid-cols-3 dark:border-zinc-800">
+            <div className="grid gap-6 border-t pt-4 lg:grid-cols-3 border-[var(--oda-kenar)]">
               <ActionForm action={moveMemberAction.bind(null, event.id)} resetOnSuccess>
                 <p className="text-sm font-medium">Üye taşı</p>
                 <Select name="userId" label="Kişi" options={[{ value: "", label: "Seçin" }, ...memberOptions]} />

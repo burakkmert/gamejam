@@ -34,64 +34,66 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         {rows.length === 0 ? (
           <p className="text-sm text-zinc-500">Henüz takım yok.</p>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-zinc-500">
-              <tr>
-                <th className="py-1 pr-3">Takım</th>
-                <th className="py-1 pr-3">Oyun</th>
-                <th className="py-1 pr-3">Sürüm</th>
-                <th className="py-1 pr-3">Son teslim</th>
-                <th className="py-1 pr-3">Jüriye giden</th>
-                <th className="py-1 pr-3">Durum</th>
-                <th className="py-1 pr-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-              {rows.map((r) => (
-                <tr key={r.team.id}>
-                  <td className="py-1 pr-3">{r.team.name}</td>
-                  <td className="py-1 pr-3">
-                    {r.game ? (
-                      <Link href={`/etkinlik/${slug}/takim/${r.team.id}/oyun`} className="underline">
-                        {r.game.title}
-                      </Link>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="py-1 pr-3">{r.versionCount}</td>
-                  <td className="py-1 pr-3">{r.lastSubmittedAt ? formatDateTime(r.lastSubmittedAt) : "—"}</td>
-                  <td className="py-1 pr-3">
-                    {r.final ? `Sürüm ${r.final.number}${r.game?.finalVersionId ? " (kesin)" : " (son)"}` : "—"}
-                  </td>
-                  <td className="py-1 pr-3">
-                    {r.versionCount === 0 || !r.game ? (
-                      <span className="rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">Teslim yok</span>
-                    ) : (
-                      GAME_STATUS_LABELS[r.game.status]
-                    )}
-                  </td>
-                  <td className="py-1 pr-3">
-                    {r.game?.status === "PUBLISHED" ? (
-                      <Link href={`/oyunlar/${r.game.slug}`} className="underline">
-                        Oyun sayfası
-                      </Link>
-                    ) : (
-                      canPublish &&
-                      r.game &&
-                      r.versionCount > 0 && (
-                        <ActionForm action={publishGameAction.bind(null, event.id, r.game.id)}>
-                          <SubmitButton variant="secondary" pendingText="Yayınlanıyor…">
-                            Yayınla
-                          </SubmitButton>
-                        </ActionForm>
-                      )
-                    )}
-                  </td>
+          <div className="overflow-x-auto" tabIndex={0}>
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs text-zinc-500">
+                <tr>
+                  <th className="py-1 pr-3">Takım</th>
+                  <th className="py-1 pr-3">Oyun</th>
+                  <th className="py-1 pr-3">Sürüm</th>
+                  <th className="py-1 pr-3">Son teslim</th>
+                  <th className="py-1 pr-3">Jüriye giden</th>
+                  <th className="py-1 pr-3">Durum</th>
+                  <th className="py-1 pr-3" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-[var(--oda-kenar)]">
+                {rows.map((r) => (
+                  <tr key={r.team.id}>
+                    <td className="py-1 pr-3">{r.team.name}</td>
+                    <td className="py-1 pr-3">
+                      {r.game ? (
+                        <Link href={`/etkinlik/${slug}/takim/${r.team.id}/oyun`} className="underline">
+                          {r.game.title}
+                        </Link>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td className="py-1 pr-3">{r.versionCount}</td>
+                    <td className="py-1 pr-3">{r.lastSubmittedAt ? formatDateTime(r.lastSubmittedAt) : "—"}</td>
+                    <td className="py-1 pr-3">
+                      {r.final ? `Sürüm ${r.final.number}${r.game?.finalVersionId ? " (kesin)" : " (son)"}` : "—"}
+                    </td>
+                    <td className="py-1 pr-3">
+                      {r.versionCount === 0 || !r.game ? (
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800 font-bold">Teslim yok</span>
+                      ) : (
+                        GAME_STATUS_LABELS[r.game.status]
+                      )}
+                    </td>
+                    <td className="py-1 pr-3">
+                      {r.game?.status === "PUBLISHED" ? (
+                        <Link href={`/oyunlar/${r.game.slug}`} className="underline">
+                          Oyun sayfası
+                        </Link>
+                      ) : (
+                        canPublish &&
+                        r.game &&
+                        r.versionCount > 0 && (
+                          <ActionForm action={publishGameAction.bind(null, event.id, r.game.id)}>
+                            <SubmitButton variant="secondary" pendingText="Yayınlanıyor…">
+                              Yayınla
+                            </SubmitButton>
+                          </ActionForm>
+                        )
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </Section>
       <Section title={`Teslim etmeyen takımlar (${missing.length})`}>
