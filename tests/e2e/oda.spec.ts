@@ -177,3 +177,11 @@ test.describe("menüdeki Ana Sayfa kaseti", () => {
     await expectHome(page);
   });
 });
+
+test("giriş sayfasında kayıt bağlantısı 'Kayıt ol' der", async ({ page }) => {
+  await page.goto("/giris");
+  const link = page.getByRole("link", { name: "Kayıt ol", exact: true });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "/kayit");
+  await expect(page.getByText("Öğrenci kaydı")).toHaveCount(0);
+});
