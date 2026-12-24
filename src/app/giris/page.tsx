@@ -20,7 +20,7 @@ export default function LoginPage() {
           Şifremi unuttum
         </Link>
         <Link href="/kayit" className="font-bold text-zinc-900 underline-offset-4 hover:underline dark:text-white">
-          Öğrenci kaydı
+          Kayıt ol
         </Link>
       </div>
     </AuthShell>

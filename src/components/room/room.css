@@ -542,22 +542,6 @@
   font-weight: 550;
   max-width: 1500px;
 }
-.oda-geri {
-  position: absolute;
-  right: 90px;
-  top: 76px;
-  z-index: 3;
-  height: 84px;
-  padding: 0 40px;
-  border-radius: 42px;
-  border: 4px solid #fff;
-  background: #0d0d18cc;
-  color: #fff;
-  font: inherit;
-  font-size: 36px;
-  font-weight: 700;
-  cursor: pointer;
-}
 .oda-cta {
   display: inline-flex;
   align-items: center;
@@ -886,6 +870,37 @@
   color: var(--oda-neon-yazi);
 }
 
+/* --- "Odaya dön": TV ve eşya yakınlaşmalarında (oyun yüklenirken de) tek geri düğmesi. Sahnenin dışında,
+   ekranın sağ üst köşesinde sabit durur; kamera nereye bakarsa baksın ve telefonda sayfa kaysa da görünür. */
+.oda-don {
+  position: fixed;
+  top: calc(var(--kb-yuk) + 34px);
+  right: 34px;
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  border: 2px solid var(--oda-kenar);
+  background: var(--oda-yuzey);
+  color: var(--oda-metin);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 30px -14px #0009;
+  backdrop-filter: blur(12px);
+  touch-action: manipulation;
+}
+.oda-don:hover {
+  border-color: var(--oda-neon);
+}
+.oda-don:focus-visible {
+  outline: 3px solid var(--oda-neon);
+  outline-offset: 2px;
+}
+
 /* --- eşya paneli: geniş ekranda odanın yanında, telefonda odanın altında */
 .oda-panel {
   position: absolute;
@@ -922,25 +937,13 @@
   font-weight: 850;
   font-stretch: 125%;
   line-height: 1.05;
-  padding-right: 100px;
+  padding-right: 150px;
 }
 .oda-panel > p {
   font-size: 16px;
   line-height: 1.5;
   color: var(--oda-ikincil);
   margin: 10px 0 18px;
-}
-.oda-x {
-  position: absolute;
-  right: 20px;
-  top: 20px;
-  height: 44px;
-  padding: 0 18px;
-  border-radius: 22px;
-  border: 2px solid var(--oda-kenar);
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
 }
 .oda-btn {
   display: inline-flex;

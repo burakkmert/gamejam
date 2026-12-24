@@ -1,12 +1,14 @@
 "use client";
 
 // Geniş ekrandaki menü: konsola takılan kasetler (console-bar.css).
-// Bulunulan sayfanın kaseti yuvaya oturur ve ışığı yanar. İlk kaset her zaman ana sayfadır.
+// Bulunulan sayfanın kaseti yuvaya oturur ve ışığı yanar. İlk kaset her zaman ana sayfadır;
+// ana sayfadayken ona basınca oda başlangıç görünümüne döner.
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CASSETTES, CassetteArt, cassetteFor } from "./cassettes";
 import type { NavLink } from "./site-links";
+import { goToRoomStart } from "./studio/room-return";
 
 const HOME: NavLink = { href: "/", label: "Ana Sayfa" };
 
@@ -28,7 +30,12 @@ export function NavLinkList({ links, current }: { links: NavLink[]; current?: st
           const id = cassetteFor(l.label);
           return (
             <li key={`${l.href}-${l.label}`} className="kb-yuva" style={{ "--renk": CASSETTES[id].color } as React.CSSProperties}>
-              <Link className="kb-kaset" href={l.href} aria-current={i === active ? "page" : undefined}>
+              <Link
+                className="kb-kaset"
+                href={l.href}
+                aria-current={i === active ? "page" : undefined}
+                onClick={l === HOME ? goToRoomStart : undefined}
+              >
                 <CassetteArt id={id} />
                 {l.label}
               </Link>

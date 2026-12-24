@@ -1,7 +1,7 @@
 // E2E yardımcıları. Demo hesaplar ve şifre örnek veriden gelir (npm run db:seed, DEMO_PASSWORD).
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 
 export const PASSWORD = process.env.DEMO_PASSWORD ?? "GameJam-Demo-2027";
 
@@ -83,4 +83,21 @@ export async function mailLink(request: APIRequestContext, email: string, subjec
   const match = new RegExp(`https?://\\S+${path.replace(/[?]/g, "\\?")}\\S*`).exec(text);
   expect(match, `e-postada ${path} bağlantısı yok`).not.toBeNull();
   return match![0];
+}
+
+/** Düğme ekranın içinde ve üstünü başka bir şey örtmüyor (tıklanabilir). */
+export async function expectOnScreen(page: Page, button: Locator) {
+  await expect(button).toBeVisible();
+  const box = (await button.boundingBox())!;
+  const view = page.viewportSize()!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(view.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(view.height);
+  const hit = await button.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!top && el.contains(top);
+  });
+  expect(hit).toBe(true);
 }

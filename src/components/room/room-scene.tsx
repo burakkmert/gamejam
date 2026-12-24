@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { StudioZoneId, StudioZoneLink } from "@/components/site-links";
-import { RETURN_KEY } from "@/components/studio/room-return";
+import { RETURN_KEY, ROOM_START_EVENT } from "@/components/studio/room-return";
 import type { BugHunt } from "./bug-hunt";
 import { cameraFor, isObjectZone, OBJECTS, tvTransform, WALK_ORDER, type Camera, type CameraTarget, type ObjectZone } from "./geometry";
 import { createSynth, readSoundPref, saveSoundPref, SOUND_KEY, type Synth } from "./sound";
@@ -164,6 +164,7 @@ export function RoomScene({ data }: { data: RoomData }) {
   const [pins, setPins] = useState<{ key: number; src: string; x: number; y: number; r: number }[]>([]);
   const [gameReady, setGameReady] = useState(false);
   const [gameOver, setGameOver] = useState<{ score: number; best: number } | null>(null);
+  const [inView, setInView] = useState(true);
   const remaining = useRemaining(data.countdown);
 
   const viewRef = useRef<HTMLDivElement>(null);
@@ -178,6 +179,7 @@ export function RoomScene({ data }: { data: RoomData }) {
   const zoneLinks = useRef<Map<string, HTMLAnchorElement>>(new Map());
   const lastZone = useRef<HTMLElement | null>(null);
   const keyRef = useRef<(k: Key) => void>(() => {});
+  const startRef = useRef<() => void>(() => {});
   const poseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const bubbleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pinKey = useRef(0);
@@ -192,7 +194,10 @@ export function RoomScene({ data }: { data: RoomData }) {
     if (tv) e.painter = createTvPainter(tv);
     if (room) e.fx = createRoomFx(room, window.matchMedia(motionQuery).matches);
     const font = getComputedStyle(document.body).fontFamily;
-    const io = new IntersectionObserver(([en]) => (e.visible = en.isIntersecting));
+    const io = new IntersectionObserver(([en]) => {
+      e.visible = en.isIntersecting;
+      setInView(en.isIntersecting);
+    });
     if (rootRef.current) io.observe(rootRef.current);
     let held = "";
     let last = performance.now();
@@ -451,8 +456,10 @@ export function RoomScene({ data }: { data: RoomData }) {
     mood(item, effects);
   }
 
+  /** Eşyadan, TV'den ya da oyun yüklenirken odaya dönüş. Bekleyen zamanlayıcılar (oyun sayfasına geçiş dahil) iptal olur. */
   function home() {
     if (place.kind === "home") return;
+    clearLater();
     if (eng.current) eng.current.game = null;
     setGameReady(false);
     setGameOver(null);
@@ -462,6 +469,20 @@ export function RoomScene({ data }: { data: RoomData }) {
     mood(sel, false);
     const back = lastZone.current;
     if (back) requestAnimationFrame(() => back.focus({ preventScroll: true }));
+  }
+
+  /** Menüdeki "Ana Sayfa": oda ilk açıldığı görünüme döner (kamera odada, TV menüsünde ilk satır). */
+  function start() {
+    clearLater();
+    if (eng.current) eng.current.game = null;
+    setGameReady(false);
+    setGameOver(null);
+    setPose("idle", 0);
+    setBubble((b) => ({ ...b, on: false }));
+    lastZone.current = null;
+    setPlace({ kind: "home" });
+    setSel("stage");
+    mood("stage", false);
   }
 
   function visit(id: ObjectZone, from?: HTMLElement | null) {
@@ -540,11 +561,11 @@ export function RoomScene({ data }: { data: RoomData }) {
 
   function key(k: Key) {
     wake();
+    if (k === "back") return home();
     if (place.kind === "boot") {
       router.push(`/oyunlar/${place.game.slug}`);
       return;
     }
-    if (k === "back") return home();
     const d = k === "up" || k === "left" ? -1 : 1;
     const vertical = k === "up" || k === "down";
     if (place.kind === "tv") {
@@ -590,7 +611,13 @@ export function RoomScene({ data }: { data: RoomData }) {
   }
   useEffect(() => {
     keyRef.current = key;
+    startRef.current = start;
   });
+  useEffect(() => {
+    const on = () => startRef.current();
+    window.addEventListener(ROOM_START_EVENT, on);
+    return () => window.removeEventListener(ROOM_START_EVENT, on);
+  }, []);
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -607,10 +634,10 @@ export function RoomScene({ data }: { data: RoomData }) {
     key(k);
   }
 
-  // Panel ya da TV ekranı açılınca odak oraya geçer (klavyeyle gelen kaybolmasın).
+  // Panel ya da TV ekranı açılınca (oyun yüklenirken de) odak oraya geçer (klavyeyle gelen kaybolmasın, Esc çalışsın).
   const placeId = place.kind === "object" ? place.id : place.kind === "tv" ? place.item : place.kind;
   useEffect(() => {
-    if (placeId === "home" || placeId === "boot") return;
+    if (placeId === "home") return;
     if (isObjectZone(placeId)) panelRef.current?.focus({ preventScroll: true });
     else screenRef.current?.focus({ preventScroll: true });
   }, [placeId]);
@@ -949,15 +976,9 @@ export function RoomScene({ data }: { data: RoomData }) {
       );
     }
     if (place.kind !== "tv") return null;
-    const back = (
-      <button type="button" className="oda-geri" onClick={home}>
-        ○ Geri
-      </button>
-    );
     if (place.item === "bug") {
       return (
         <>
-          {back}
           {!gameReady && <p className="oda-sub">Yükleniyor…</p>}
           {gameOver && (
             <div className="oda-msg" role="status">
@@ -985,7 +1006,6 @@ export function RoomScene({ data }: { data: RoomData }) {
       if (deskPhase === "COMPETITION")
         return (
           <>
-            {back}
             <h2>Oyununu teslim et</h2>
             <p className="oda-sub">Süre dolmadan oyununu kasete yükle, jüriye gitsin.</p>
             {remaining !== null && <div className="oda-koca">{clock(remaining)}</div>}
@@ -997,7 +1017,6 @@ export function RoomScene({ data }: { data: RoomData }) {
       if (deskPhase === "APPLICATION")
         return (
           <>
-            {back}
             <h2>Oyuna Katıl</h2>
             <p className="oda-sub">{data.event?.quota ? `${data.event.quota} kişilik kontenjan var. Önce e-postanı doğrula, sonra karakterini yarat.` : "Önce e-postanı doğrula, sonra karakterini yarat."}</p>
             {countdownBlock}
@@ -1008,7 +1027,6 @@ export function RoomScene({ data }: { data: RoomData }) {
         );
       return (
         <>
-          {back}
           <h2>{desks.label}</h2>
           <p className="oda-sub">{data.staffDesk ? `${desks.blurb}: rolünün işi seni bekliyor.` : "Takımın, görevlerin ve belgelerin seni bekliyor."}</p>
           <Link href={desks.href} className="oda-cta">
@@ -1021,7 +1039,6 @@ export function RoomScene({ data }: { data: RoomData }) {
     if (!data.event)
       return (
         <>
-          {back}
           <h2>Ana Sahne</h2>
           <p className="oda-sub">Şu an yayında bir etkinlik yok. Geçmiş jamlerin kasetleri rafta.</p>
           <Link href="/arsiv" className="oda-cta">
@@ -1032,7 +1049,6 @@ export function RoomScene({ data }: { data: RoomData }) {
     if (phase === "COMPETITION")
       return (
         <>
-          {back}
           <h2>Jam başladı!</h2>
           <p className="oda-sub">{data.staffDesk ? "Takımlar süre dolmadan oyunlarını teslim ediyor." : "Süre dolmadan oyununu teslim et."}</p>
           {remaining !== null && <div className="oda-koca">{clock(remaining)}</div>}
@@ -1050,7 +1066,6 @@ export function RoomScene({ data }: { data: RoomData }) {
       const top = data.awards?.current ? data.awards.items[0] : null;
       return (
         <>
-          {back}
           <h2>Ve kazanan…</h2>
           {top ? (
             <div className="oda-kaz">
@@ -1075,7 +1090,6 @@ export function RoomScene({ data }: { data: RoomData }) {
     }
     return (
       <>
-        {back}
         <h2>{data.event.name}</h2>
         <p className="oda-sub">{data.event.status}</p>
         {countdownBlock}
@@ -1107,7 +1121,8 @@ export function RoomScene({ data }: { data: RoomData }) {
       onKeyDown={onKeyDown}
       onPointerDown={() => wake()}
       onClickCapture={(e) => {
-        if (place.kind === "boot") {
+        // Yüklenirken odaya tıklamak oyunu hemen açar; "Odaya dön" düğmesi bunun dışındadır.
+        if (place.kind === "boot" && !(e.target as Element).closest(".oda-don")) {
           e.preventDefault();
           e.stopPropagation();
           router.push(`/oyunlar/${place.game.slug}`);
@@ -1321,6 +1336,13 @@ export function RoomScene({ data }: { data: RoomData }) {
         </button>
       </div>
 
+      {/* Tek geri düğmesi: sahnenin (kameranın) dışında, ekranın sabit köşesinde; TV, eşya ve oyun yüklenirken. */}
+      {place.kind !== "home" && inView && (
+        <button type="button" className="oda-don" onClick={home}>
+          <span aria-hidden>←</span> Odaya dön
+        </button>
+      )}
+
       {panelOpen && (
         <aside
           ref={panelRef}
@@ -1329,9 +1351,6 @@ export function RoomScene({ data }: { data: RoomData }) {
           aria-labelledby={headingId}
           key={place.id}
         >
-          <button type="button" className="oda-x" onClick={home}>
-            Geri
-          </button>
           <h2 id={headingId}>{zone(place.id).label}</h2>
           {panelBody(place.id)}
         </aside>
