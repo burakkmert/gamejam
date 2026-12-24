@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import type { Prisma } from "@/generated/prisma/client";
 import { audit } from "@/lib/audit";
+import { backgroundMode } from "@/lib/background";
 import type { EventActor } from "@/lib/authz/permissions";
 import { prisma } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
@@ -47,9 +48,12 @@ export async function refreshGithubProfile(username: string, eventId?: string): 
   });
 }
 
-/** Cevabı geciktirmeden, eksik ya da eskimiş GitHub özetlerini arka planda yeniler. */
+/**
+ * Cevabı geciktirmeden, eksik ya da eskimiş GitHub özetlerini arka planda yeniler.
+ * BACKGROUND_JOBS="cron" ise burada bir şey yapılmaz; zamanlanmış iş refreshStaleGithubProfiles ile yeniler.
+ */
 export function refreshGithubAfterResponse(usernames: string[], eventId: string): void {
-  if (usernames.length === 0) return;
+  if (usernames.length === 0 || backgroundMode() === "cron") return;
   after(async () => {
     const fresh = await prisma.githubProfile.findMany({
       where: { username: { in: usernames }, status: { not: "unavailable" }, fetchedAt: { gt: new Date(Date.now() - GITHUB_CACHE_TTL_MS) } },
@@ -64,6 +68,46 @@ export function refreshGithubAfterResponse(usernames: string[], eventId: string)
       }
     }
   });
+}
+
+/** GitHub'a ulaşılamayan özet zamanlanmış işte en erken bu süre sonra yeniden denenir (API sınırı için). */
+export const GITHUB_UNAVAILABLE_RETRY_MS = 60 * 60 * 1000;
+
+/**
+ * Zamanlanmış iş (BACKGROUND_JOBS="cron"): yayındaki etkinliklerin başvurularındaki GitHub hesaplarından
+ * özeti hiç çekilmemiş ya da eskimiş olanları yeniler. Bir çalıştırmada en fazla `limit` hesap.
+ */
+export async function refreshStaleGithubProfiles(now: Date = new Date(), limit = 20): Promise<number> {
+  const applications = await prisma.application.findMany({
+    where: { githubUrl: { not: null }, event: { status: "PUBLISHED" } },
+    select: { githubUrl: true, eventId: true },
+    orderBy: { submittedAt: "asc" },
+  });
+  const eventOf = new Map<string, string>();
+  for (const a of applications) {
+    const username = githubUsernameOf(a.githubUrl);
+    if (username && !eventOf.has(username)) eventOf.set(username, a.eventId);
+  }
+  if (eventOf.size === 0) return 0;
+  const known = await prisma.githubProfile.findMany({
+    where: { username: { in: [...eventOf.keys()] } },
+    select: { username: true, status: true, fetchedAt: true },
+  });
+  const fresh = new Set(
+    known
+      .filter((p) => p.fetchedAt.getTime() > now.getTime() - (p.status === "unavailable" ? GITHUB_UNAVAILABLE_RETRY_MS : GITHUB_CACHE_TTL_MS))
+      .map((p) => p.username),
+  );
+  let refreshed = 0;
+  for (const [username, eventId] of [...eventOf].filter(([u]) => !fresh.has(u)).slice(0, limit)) {
+    try {
+      await refreshGithubProfile(username, eventId);
+      refreshed++;
+    } catch (err) {
+      console.error("GitHub özeti alınamadı:", username, err);
+    }
+  }
+  return refreshed;
 }
 
 /** Bir etkinliğin bütün başvurularını puanlarıyla birlikte yükler. */

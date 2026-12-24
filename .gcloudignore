@@ -1,0 +1,12 @@
+# gcloud builds submit ile Cloud Build'e gönderilmeyecek dosyalar. Gizli değerler (.env*) hiçbir zaman gitmez.
+.gcloudignore
+.git
+.gitignore
+.env*
+node_modules
+.next
+reports
+test-results
+cache
+coverage
+*.tsbuildinfo

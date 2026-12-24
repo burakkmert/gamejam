@@ -1,0 +1,27 @@
+# Google Cloud Build: imajı derler ve Artifact Registry'ye gönderir (docs/deployment.md).
+#   gcloud builds submit --config cloudbuild.yaml \
+#     --substitutions=_APP_URL=https://gamejam-xxxx.europe-west1.run.app,_TAG=$(git rev-parse --short HEAD)
+# scripts/gcp-yayin.sh bu dosyayı kullanır. Aynı imaj iki Cloud Run servisinde (gamejam, gamejam-oyun) çalışır.
+# APP_URL sayfalara gömülebildiği için derleme argümanıdır; gizli değerler imaja girmez, servis
+# ortam değişkeniyle verilir.
+
+substitutions:
+  _APP_URL: "http://localhost:3000"
+  _TAG: "elle"
+
+steps:
+  - id: derle
+    name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --build-arg
+      - APP_URL=${_APP_URL}
+      - -t
+      - europe-west1-docker.pkg.dev/$PROJECT_ID/gamejam/site:${_TAG}
+      - .
+
+images:
+  - europe-west1-docker.pkg.dev/$PROJECT_ID/gamejam/site:${_TAG}
+
+options:
+  logging: CLOUD_LOGGING_ONLY

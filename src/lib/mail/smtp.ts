@@ -1,8 +1,11 @@
 // SMTP ile e-posta gönderimi. Yerelde Mailpit'e (http://localhost:8025) gider;
 // canlı ortamda SMTP_USER / SMTP_PASS ile gerçek bir sunucu kullanılır.
+// Canlıda (APP_URL https) demo adreslerine (gamejam.local) hiçbir yoldan gönderilmez (bkz. demo-address.ts).
 
 import nodemailer from "nodemailer";
+import { appUrl } from "@/lib/app-url";
 import { env } from "@/lib/env";
+import { DEMO_ADDRESS_NOT_SENT, isDemoAddress } from "./demo-address";
 import type { Mailer } from "./mailer";
 
 const transport = nodemailer.createTransport({
@@ -14,6 +17,7 @@ const transport = nodemailer.createTransport({
 
 export const smtpMailer: Mailer = {
   async send(message) {
+    if (isDemoAddress(message.to, appUrl())) throw new Error(DEMO_ADDRESS_NOT_SENT);
     await transport.sendMail({ from: env.MAIL_FROM, ...message });
   },
 };

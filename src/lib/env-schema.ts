@@ -6,6 +6,8 @@ export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_URL: z.url(),
   DATABASE_URL: z.string().min(1),
+  /** Veritabanı bağlantı havuzunun üst sınırı; boşsa sürücünün varsayılanı (10). */
+  DB_POOL_MAX: z.union([z.literal(""), z.coerce.number().int().positive()]).optional(),
   S3_ENDPOINT: z.url(),
   S3_REGION: z.string().min(1),
   S3_ACCESS_KEY: z.string().min(1),
@@ -21,6 +23,11 @@ export const envSchema = z.object({
   GITHUB_TOKEN: z.string().optional(),
   /** Zamanlanmış işleri (e-posta kuyruğu, süresi dolan davetler) tetikleyen gizli anahtar. */
   CRON_SECRET: z.string().optional(),
+  /**
+   * Arka plan işlerinin yeri: boşsa cevaptan hemen sonra (after()); "cron" ise yalnızca zamanlanmış işte
+   * (Cloud Run gibi cevaptan sonra işlemci vermeyen ortamlar için; bkz. lib/background.ts).
+   */
+  BACKGROUND_JOBS: z.union([z.literal(""), z.literal("cron")]).optional(),
   /** QR yoklama token'larını imzalayan gizli anahtar; canlıda en az 32 karakter olmalı. */
   QR_SECRET: z.string().optional(),
   /** HTML5 oyunların açıldığı kova; boşsa "gamejam-games". */

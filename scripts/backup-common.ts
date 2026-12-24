@@ -2,6 +2,7 @@
 
 import { execFileSync } from "node:child_process";
 import { S3Client } from "@aws-sdk/client-s3";
+import { s3ClientConfig } from "../src/lib/storage/s3-config";
 
 /** Prisma bağlantı adresindeki uygulamaya özel parametreleri atar (pg_dump yalnızca libpq parametrelerini tanır). */
 export function pgUrl(raw: string | undefined): string {
@@ -13,18 +14,9 @@ export function pgUrl(raw: string | undefined): string {
   return url.toString();
 }
 
+/** Uygulamayla aynı S3 ayarı: yol içeren uç nokta, sağlama toplamı yalnızca gerektiğinde (lib/storage/s3-config.ts). */
 export function s3Client(): S3Client {
-  const need = (n: string) => {
-    const v = process.env[n];
-    if (!v) throw new Error(`${n} ortam değişkeni tanımlı değil.`);
-    return v;
-  };
-  return new S3Client({
-    endpoint: need("S3_ENDPOINT"),
-    region: need("S3_REGION"),
-    credentials: { accessKeyId: need("S3_ACCESS_KEY"), secretAccessKey: need("S3_SECRET_KEY") },
-    forcePathStyle: true,
-  });
+  return new S3Client(s3ClientConfig());
 }
 
 export function backupBuckets(): string[] {

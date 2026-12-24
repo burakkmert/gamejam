@@ -10,6 +10,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { FileBucket } from "@/generated/prisma/client";
+import { s3ClientConfig } from "./s3-config";
 
 /** Özel dosyalar için verilen bağlantının geçerlilik süresi (saniye). */
 export const SIGNED_URL_TTL_SECONDS = 5 * 60;
@@ -21,10 +22,6 @@ function config() {
     return value;
   };
   return {
-    endpoint: required("S3_ENDPOINT"),
-    region: required("S3_REGION"),
-    accessKeyId: required("S3_ACCESS_KEY"),
-    secretAccessKey: required("S3_SECRET_KEY"),
     buckets: { PUBLIC: required("S3_BUCKET_PUBLIC"), PRIVATE: required("S3_BUCKET_PRIVATE") },
     /** HTML5 oyunların açıldığı ayrı kova; uygulamanın dosyalarıyla karışmaz. */
     games: process.env.S3_BUCKET_GAMES || "gamejam-games",
@@ -35,14 +32,8 @@ let client: S3Client | null = null;
 
 function s3() {
   if (!client) {
-    const c = config();
-    client = new S3Client({
-      endpoint: c.endpoint,
-      region: c.region,
-      credentials: { accessKeyId: c.accessKeyId, secretAccessKey: c.secretAccessKey },
-      // RustFS ve MinIO gibi servisler adresi "endpoint/bucket/anahtar" biçiminde ister.
-      forcePathStyle: true,
-    });
+    // Uç nokta, kimlik bilgileri, yol biçimi ve sağlama toplamı ayarı: lib/storage/s3-config.ts.
+    client = new S3Client(s3ClientConfig());
   }
   return client;
 }

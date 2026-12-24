@@ -16,6 +16,7 @@ import { putObject } from "../src/lib/storage/s3";
 import { strToU8, zipSync } from "fflate";
 import { extractHtml5Game } from "../src/modules/games/extract";
 import { generateTeams, seededRng, type Candidate } from "../src/modules/teams/rules";
+import { DEFAULT_DEMO_PASSWORD, seedBlocker } from "./seed-guard";
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -81,7 +82,7 @@ type DemoKey = (typeof demoUsers)[number]["key"];
 
 async function seedUsers(): Promise<Record<DemoKey, string>> {
   // Demo şifresi .env içindeki DEMO_PASSWORD'den okunur; yoksa yerel geliştirme için varsayılan kullanılır.
-  const password = process.env.DEMO_PASSWORD ?? "GameJam-Demo-2027";
+  const password = process.env.DEMO_PASSWORD || DEFAULT_DEMO_PASSWORD;
   const passwordHash = await hashPassword(password);
 
   const ids = {} as Record<DemoKey, string>;
@@ -332,7 +333,7 @@ async function seedApplications(users: Record<DemoKey, string>) {
   }
 
   const departments = await prisma.department.findMany({ orderBy: { name: "asc" } });
-  const passwordHash = await hashPassword(process.env.DEMO_PASSWORD ?? "GameJam-Demo-2027");
+  const passwordHash = await hashPassword(process.env.DEMO_PASSWORD || DEFAULT_DEMO_PASSWORD);
   const pastEvent = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2025" } });
 
   for (const a of demoApplicants) {
@@ -577,7 +578,7 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
   // Demo katılımcının devamı %67; eşik %60 olduğu için "eşiğe yakın" görünür ama takıma girer.
   await prisma.eventSettings.update({ where: { eventId: event.id }, data: { ...settings, attendanceThreshold: 0.6 } });
 
-  const passwordHash = await hashPassword(process.env.DEMO_PASSWORD ?? "GameJam-Demo-2027");
+  const passwordHash = await hashPassword(process.env.DEMO_PASSWORD || DEFAULT_DEMO_PASSWORD);
   const departments = await prisma.department.findMany({ orderBy: { name: "asc" } });
   const sessions = await prisma.trainingSession.findMany({
     where: { eventId: event.id, endsAt: { lt: new Date() } },
@@ -1176,6 +1177,13 @@ async function seedWorkspaces() {
 }
 
 async function main() {
+  // Yerel olmayan veritabanına bilinen şifreyle hiçbir şey yazılmaz (prisma/seed-guard.ts).
+  const blocker = seedBlocker(process.env);
+  if (blocker) {
+    console.error(`Örnek veri yazılmadı: ${blocker}`);
+    process.exitCode = 1;
+    return;
+  }
   await seedFaculties();
   const users = await seedUsers();
   await seedEvents(users);

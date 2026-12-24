@@ -49,7 +49,15 @@ export interface QueueStore {
    * kuyruğa yazılmaz, burada üretilir). null dönerse e-posta gönderilmez ve başarısız sayılır.
    */
   prepare?(row: QueueRow): Promise<{ text: string; html: string | null } | null>;
+  /**
+   * E-posta hiç gönderilmeyecekse nedeni (ör. canlıda demo adresi). E-posta "başarısız" olarak bu nedenle
+   * kaydedilir ve kendiliğinden yeniden denenmez.
+   */
+  skipReason?(row: QueueRow): string | null;
 }
+
+/** Kendiliğinden yeniden denenmeyecek e-postanın sıra zamanı (organizatör elle yeniden gönderebilir). */
+export const NEVER_RETRY = new Date("9999-12-31T00:00:00Z");
 
 /** prepare() e-postayı göndermemeye karar verdiğinde kayda yazılan neden. */
 export const NOT_SENDABLE = "E-posta artık gönderilmiyor (ör. davet edilen hesap etkinleşmiş).";
@@ -74,6 +82,12 @@ export async function processEmailQueue(
     const claimedAt = options.now ?? new Date();
     if (!(await store.claim(email, new Date(claimedAt.getTime() + SENDING_TIMEOUT_MS)))) continue;
     const attempts = email.attempts + 1;
+    const skip = store.skipReason?.(email) ?? null;
+    if (skip) {
+      await store.markFailed(email.id, attempts, skip, NEVER_RETRY);
+      failed++;
+      continue;
+    }
     try {
       const body = store.prepare ? await store.prepare(email) : { text: email.text, html: email.html };
       if (!body) throw new Error(NOT_SENDABLE);

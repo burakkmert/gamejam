@@ -3,6 +3,7 @@ import { ActionForm, SubmitButton } from "@/components/form";
 import { Pager } from "@/components/pager";
 import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
+import { DEMO_ADDRESS_NOT_SENT } from "@/lib/mail/demo-address";
 import { canResendEmail } from "@/lib/mail/queue";
 import { PAGE_PARAM, pageHref, pageWindow, parsePage } from "@/lib/pagination";
 import { loadManagedEvent } from "@/modules/events/guard";
@@ -74,7 +75,11 @@ async function Content({
                   <p className="text-xs text-zinc-500">
                     {e.subject} · {formatDateTime(e.createdAt)}
                   </p>
-                  {e.lastError && <p className="text-xs text-red-700">Hata: {e.lastError}</p>}
+                  {e.lastError === DEMO_ADDRESS_NOT_SENT ? (
+                    <p className="text-xs text-zinc-600 dark:text-zinc-400">Neden: {e.lastError}</p>
+                  ) : (
+                    e.lastError && <p className="text-xs text-red-700">Hata: {e.lastError}</p>
+                  )}
                 </td>
                 <td className="py-2 pr-3">
                   <span className={`rounded px-2 py-0.5 text-xs ${STATUS[e.status].cls}`}>{STATUS[e.status].label}</span>
