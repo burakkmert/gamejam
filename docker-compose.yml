@@ -1,5 +1,8 @@
 name: gamejam
 
+# Bilgisayardaki dış portlar .env'den değiştirilebilir (başka bir proje aynı portu kullanıyorsa).
+# Değişken yoksa varsayılanlar geçerlidir; uygulamanın DATABASE_URL ve SMTP_PORT değerleri bunlara uymalıdır.
+
 services:
   db:
     image: postgres:17-alpine
@@ -9,7 +12,7 @@ services:
       POSTGRES_PASSWORD: gamejam_dev
       POSTGRES_DB: gamejam
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -25,7 +28,7 @@ services:
       POSTGRES_PASSWORD: gamejam_dev
       POSTGRES_DB: gamejam_test
     ports:
-      - "5433:5432"
+      - "${DB_TEST_PORT:-5433}:5432"
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
@@ -69,8 +72,8 @@ services:
     image: axllent/mailpit:latest
     restart: unless-stopped
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "${MAIL_SMTP_PORT:-1025}:1025"
+      - "${MAIL_UI_PORT:-8025}:8025"
 
 volumes:
   db-data:
