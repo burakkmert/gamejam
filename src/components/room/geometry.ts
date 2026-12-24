@@ -90,7 +90,7 @@ export function cameraFor(target: CameraTarget, w: number, h: number, tall: bool
         ? [1880, 480, 3270, 1300]
         : [1330, 440, 3330, 1500]
       : tall
-        ? [1080, 380, 3290, 1640]
+        ? [1080, 200, 3290, 1640]
         : [700, 60, 3960, 1800];
   let ax = 0;
   let aw = w;

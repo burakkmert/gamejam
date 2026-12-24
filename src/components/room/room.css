@@ -9,7 +9,7 @@
 }
 .oda-view {
   position: relative;
-  height: clamp(440px, calc(100svh - 64px), 1000px);
+  height: clamp(440px, calc(100svh - var(--kb-yuk)), 1000px);
   overflow: hidden;
   background: var(--oda-zemin);
   isolation: isolate;
@@ -263,6 +263,109 @@
   padding: 18px 28px;
 }
 
+/* --- TV'nin üstünde duran geri sayım saati. Ölçüler oda pikselidir; TV gibi iki temada da koyudur. */
+.oda-saat {
+  --saat: #c6f500;
+  position: absolute;
+  left: 2578px;
+  top: 474px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 52px;
+  padding: 24px 50px 26px;
+  border: 8px solid var(--saat);
+  border-radius: 40px;
+  background: #0d0d18;
+  box-shadow: 0 0 70px color-mix(in srgb, var(--saat) 45%, transparent), inset 0 10px 34px #000;
+  color: #d2d2e6;
+  font-size: 42px;
+  font-weight: 650;
+  font-stretch: 112%;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  transform: translate(-50%, -100%) rotate(-0.88deg);
+  transform-origin: 50% 100%;
+  transition: opacity 0.3s;
+}
+.oda-saat[data-asama="COMPETITION"] {
+  --saat: #ff6b7d;
+}
+.oda-saat[data-asama="RESULTS"] {
+  --saat: #ffb02e;
+}
+/* TV'nin çerçevesine oturan iki ayak. */
+.oda-saat::before,
+.oda-saat::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 18%;
+  width: 90px;
+  height: 26px;
+  border-radius: 0 0 8px 8px;
+  background: #2c2c49;
+}
+.oda-saat::after {
+  left: auto;
+  right: 18%;
+}
+.oda-saat em {
+  width: min-content;
+  min-width: 270px;
+  color: #fff;
+  font-size: 46px;
+  font-style: normal;
+  font-weight: 750;
+  line-height: 1.12;
+  text-align: left;
+  white-space: normal;
+}
+.oda-saat span {
+  display: grid;
+  gap: 10px;
+  min-width: 170px;
+}
+.oda-saat b {
+  color: var(--saat);
+  font-size: 122px;
+  font-weight: 880;
+  font-stretch: 118%;
+  line-height: 0.86;
+  font-variant-numeric: tabular-nums;
+}
+/* TV ekranı büyüyünce saat kadrajda yarım kalmasın diye söner. */
+.oda-saat.gizli {
+  opacity: 0;
+}
+/* Telefonda oda küçük çizilir: yazı üstte, rakamlar ve birimler yan yana ve daha iri. */
+@media (max-aspect-ratio: 11/10) {
+  .oda-saat {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px 44px;
+    width: 1240px;
+    padding: 16px 30px 20px;
+    font-size: 66px;
+  }
+  .oda-saat em {
+    width: 100%;
+    font-size: 66px;
+    line-height: 1;
+    text-align: center;
+  }
+  .oda-saat span {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    min-width: 0;
+  }
+  .oda-saat b {
+    font-size: 134px;
+  }
+}
+
 /* --- TV: 1920x1080 içerik, matrix3d ile eğik ekrana oturur. Ekran her temada koyudur. */
 .oda-tv {
   position: absolute;
@@ -412,15 +515,6 @@
     opacity: 0;
   }
 }
-.oda-sure b {
-  display: block;
-  font-size: 112px;
-  font-weight: 900;
-  color: #ff8080;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -3px;
-}
-
 /* TV'de açılan ekran */
 .oda-ekran {
   position: absolute;
