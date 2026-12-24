@@ -42,8 +42,10 @@ ve geri yükleme CI'da her gönderimde tatbik edilir ([backup.md](backup.md)).
 - başkasının transkriptine ve yetkisiz etkinliğe erişim (KT-06, KT-07), başkasının ücreti (KT-18);
 - başvuru ve galeri akışları, odaya giriş ve dönüş, takvim dosyası, telefonda menü ve taşma kontrolü;
 - role göre ekranlar, ekip kaydı ve onayı, davetle hesap açma (e-posta Mailpit'ten okunur);
-- kişisel e-postayla öğrenci kaydı: ayar kapalıyken seçeneğin çıkmaması, doğrulamanın yalnızca kişisel adrese gitmesi,
-  genel çakışma mesajı, transkriptle başvuru, doğrulanmadan kabulün reddedilmesi ve organizatörün doğrulaması;
+- doğrulama mailine ulaşamayan kişi: kayıt formunda ve ayarlarda kişisel e-posta seçeneğinin olmaması, kayıttan sonra
+  doğrulama ekranı, "Tekrar gönder", kayıt oturumunda şifresiz / girişte şifreyle kişisel adrese geçiş, eski bağlantının
+  geçersiz olması, girişin kişisel adresle yapılması, genel çakışma mesajı, ekip kaydında aynı ekran, transkriptle başvuru,
+  doğrulanmadan kabulün reddedilmesi ve organizatörün doğrulaması;
 - kritik işlem onay penceresi (klavye, Esc, odak dönüşü), etkinlik temasının alt sayfalarda görünmesi;
 - yükleme ilerlemesi (ağ yavaşlatılarak gerçek yüzdeler) ve 12 MB'lık dosyanın bozulmadan saklanması;
 - güvenlik başlıkları ve sağlık kontrolü ucu.
