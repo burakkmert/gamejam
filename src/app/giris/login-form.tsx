@@ -11,13 +11,16 @@ export function LoginForm() {
   return (
     <form action={formAction} className="flex flex-col gap-4" noValidate>
       {state.message && (
-        <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p
+          role="alert"
+          className="rounded-2xl border-2 border-red-300 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-800 dark:border-red-400/50 dark:bg-red-950/50 dark:text-red-200"
+        >
           {state.message}
         </p>
       )}
 
       <div className="flex flex-col gap-1">
-        <label htmlFor="email" className="text-sm font-medium">
+        <label htmlFor="email" className="text-sm font-bold">
           E-posta
         </label>
         <input
@@ -29,17 +32,17 @@ export function LoginForm() {
           defaultValue={state.email}
           aria-invalid={Boolean(state.fieldErrors?.email)}
           aria-describedby={state.fieldErrors?.email ? "email-error" : undefined}
-          className="rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+          className="gj-girdi"
         />
         {state.fieldErrors?.email && (
-          <p id="email-error" className="text-sm text-red-700">
+          <p id="email-error" className="text-sm text-red-700 dark:text-red-300">
             {state.fieldErrors.email[0]}
           </p>
         )}
       </div>
 
       <div className="flex flex-col gap-1">
-        <label htmlFor="password" className="text-sm font-medium">
+        <label htmlFor="password" className="text-sm font-bold">
           Şifre
         </label>
         <input
@@ -50,10 +53,10 @@ export function LoginForm() {
           required
           aria-invalid={Boolean(state.fieldErrors?.password)}
           aria-describedby={state.fieldErrors?.password ? "password-error" : undefined}
-          className="rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+          className="gj-girdi"
         />
         {state.fieldErrors?.password && (
-          <p id="password-error" className="text-sm text-red-700">
+          <p id="password-error" className="text-sm text-red-700 dark:text-red-300">
             {state.fieldErrors.password[0]}
           </p>
         )}
@@ -62,7 +65,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md bg-lime-300 px-4 py-2 font-semibold text-zinc-950 shadow-[0_0_22px_-8px_rgba(198,241,53,0.9)] transition-colors hover:bg-lime-200 disabled:opacity-60"
+        className="gj-dugme"
       >
         {pending ? "Giriş yapılıyor…" : "Giriş yap"}
       </button>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { RoomPageHead } from "@/components/room/page-head";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { requireUser } from "@/lib/auth/server";
 import { prisma } from "@/lib/db";
@@ -10,7 +11,7 @@ import { ATTENDANCE_RISK_LABELS } from "@/modules/trainings/rules";
 import { myAttendance } from "@/modules/trainings/service";
 import { logoutAction, resendVerificationAction } from "./actions";
 
-export const metadata: Metadata = { title: "Panel" };
+export const metadata: Metadata = { title: "Oyuncu Paneli" };
 
 const ROLE_LABELS: Record<string, string> = {
   ORGANIZER: "Organizatör",
@@ -29,7 +30,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 export default function PanelPage() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-6 py-12">
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-4 py-10 sm:px-6">
       <Suspense fallback={<p className="text-zinc-500">Yükleniyor…</p>}>
         <PanelContent />
       </Suspense>
@@ -52,43 +53,28 @@ async function PanelContent() {
 
   return (
     <>
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">Merhaba, {user.name}</h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">{user.email}</p>
-          {user.isSystemAdmin && (
-            <p className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
-              Sistem yöneticisi
-            </p>
-          )}
-        </div>
+      <RoomPageHead zone="desks" title={`Merhaba, ${user.name}`} lead={user.email}>
+        {user.isSystemAdmin && (
+          <p className="w-fit rounded-full bg-amber-100 px-3 py-0.5 text-xs font-bold text-amber-900">Sistem yöneticisi</p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/panel/profil"
-            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
-          >
+          <Link href="/panel/profil" className="gj-dugme-cizgi text-sm">
             Profilim
           </Link>
-          <Link
-            href="/sifre-degistir"
-            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
-          >
+          <Link href="/sifre-degistir" className="gj-dugme-cizgi text-sm">
             Şifre değiştir
           </Link>
           <form action={logoutAction}>
-            <button
-              type="submit"
-              className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
-            >
+            <button type="submit" className="gj-dugme-cizgi text-sm">
               Çıkış yap
             </button>
           </form>
         </div>
-      </header>
+      </RoomPageHead>
 
 
       {!account.emailVerifiedAt && (
-        <div className="flex flex-col gap-2 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="flex flex-col gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <p>E-posta adresiniz henüz doğrulanmadı. Etkinliklere başvurmak için e-postanızdaki bağlantıyı açın.</p>
           <ActionForm action={resendVerificationAction}>
             <SubmitButton variant="secondary" pendingText="Gönderiliyor…">
@@ -100,7 +86,7 @@ async function PanelContent() {
 
       {attendance.length > 0 && (
         <section className="flex flex-col gap-3" aria-labelledby="devam-baslik">
-          <h2 id="devam-baslik" className="text-lg font-medium">
+          <h2 id="devam-baslik" className="text-xl font-extrabold">
             Devam durumum
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2">
@@ -111,16 +97,16 @@ async function PanelContent() {
               return (
                 <li
                   key={a.event.slug}
-                  className={`flex flex-col gap-2 rounded-xl border p-4 ${
+                  className={`flex flex-col gap-2 rounded-[20px] border-2 p-4 ${
                     warn
                       ? "border-red-300 bg-red-50 dark:border-red-400/40 dark:bg-red-500/10"
                       : a.risk.level === "near"
                         ? "border-amber-300 bg-amber-50 dark:border-amber-400/40 dark:bg-amber-500/10"
-                        : "border-zinc-200 bg-white/70 dark:border-white/10 dark:bg-white/5"
+                        : "border-[var(--oda-kenar)] bg-[var(--oda-sayfa-kart)]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <Link href={`/etkinlik/${a.event.slug}/program`} className="font-medium hover:underline">
+                    <Link href={`/etkinlik/${a.event.slug}/program`} className="font-bold hover:underline">
                       {a.event.name}
                     </Link>
                     <span className="text-xs font-semibold">{ATTENDANCE_RISK_LABELS[a.risk.level]}</span>
@@ -150,14 +136,14 @@ async function PanelContent() {
 
       {applications.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-medium">Başvurularım</h2>
-          <ul className="divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+          <h2 className="text-xl font-extrabold">Başvurularım</h2>
+          <ul className="gj-kart divide-y-2 divide-[var(--oda-kenar)] overflow-hidden">
             {applications.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <Link href={`/etkinlik/${a.event.slug}/basvuru`} className="font-medium hover:underline">
+                <Link href={`/etkinlik/${a.event.slug}/basvuru`} className="font-bold hover:underline">
                   {a.event.name}
                 </Link>
-                <span className="text-sm">{APPLICATION_STATUS_LABELS[a.status]}</span>
+                <span className="gj-cip text-sm">{APPLICATION_STATUS_LABELS[a.status]}</span>
               </li>
             ))}
           </ul>
@@ -167,7 +153,7 @@ async function PanelContent() {
       {(user.isSystemAdmin || roles.some((r) => r.role === "ORGANIZER")) && (
         <Link
           href="/yonetim/etkinlikler"
-          className="self-start rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
+          className="gj-dugme self-start text-sm"
         >
           Etkinlik yönetimi →
         </Link>
@@ -184,15 +170,15 @@ async function PanelContent() {
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">Etkinliklerdeki rolleriniz</h2>
+        <h2 className="text-xl font-extrabold">Etkinliklerdeki rolleriniz</h2>
         {roles.length === 0 ? (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">Henüz bir etkinlikte rolünüz yok.</p>
         ) : (
-          <ul className="divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+          <ul className="gj-kart divide-y-2 divide-[var(--oda-kenar)] overflow-hidden">
             {roles.map((r) => (
-              <li key={r.id} className="flex items-center justify-between gap-4 px-4 py-3">
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-4 px-4 py-3">
                 <div>
-                  <Link href={`/etkinlik/${r.event.slug}`} className="font-medium hover:underline">
+                  <Link href={`/etkinlik/${r.event.slug}`} className="font-bold hover:underline">
                     {r.event.name}
                   </Link>
                   <p className="text-xs text-zinc-500">{STATUS_LABELS[r.event.status] ?? r.event.status}</p>
@@ -200,7 +186,7 @@ async function PanelContent() {
                 <div className="flex flex-wrap items-center justify-end gap-3">
                   {["PARTICIPANT", "INSTRUCTOR", "ASSISTANT_INSTRUCTOR"].includes(r.role) && (
                     <Link href={`/etkinlik/${r.event.slug}/program`} className="text-sm underline">
-                      Eğitim programı
+                      Görev Haritası
                     </Link>
                   )}
                   {["INSTRUCTOR", "ASSISTANT_INSTRUCTOR"].includes(r.role) && (
@@ -235,15 +221,15 @@ async function PanelContent() {
                   )}
                   {r.role !== "APPLICANT" && (
                     <Link href={`/etkinlik/${r.event.slug}/sonuclar`} className="text-sm underline">
-                      Sonuçlar
+                      Kupa Odası
                     </Link>
                   )}
                   {r.role !== "APPLICANT" && (
                     <Link href={`/etkinlik/${r.event.slug}/galeri`} className="text-sm underline">
-                      Galeri
+                      Anı Duvarı
                     </Link>
                   )}
-                  <span className="rounded bg-zinc-100 px-2 py-0.5 text-sm dark:bg-zinc-800">
+                  <span className="gj-cip text-sm">
                     {ROLE_LABELS[r.role] ?? r.role}
                   </span>
                 </div>
