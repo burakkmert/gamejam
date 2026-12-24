@@ -2,42 +2,28 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CountUp } from "@/components/rooms/count-up";
-import { RoomBackdrop } from "@/components/rooms/room-backdrop";
-import { RoomExit } from "@/components/rooms/room-exit";
+import { RoomPageHead } from "@/components/room/page-head";
+import "@/components/rooms/rooms.css";
 import { fileUrl } from "@/lib/storage/files";
 import { archiveShelfTotals, archiveYears, latestWinners, listArchivedEvents } from "@/modules/archive/queries";
 import { readableTextOn } from "@/modules/events/theme";
 
-export const metadata: Metadata = { title: "Etkinlik arşivi" };
+export const metadata: Metadata = { title: "Kayıtlı Oyunlar: arşiv" };
 
-// Ana sayfadaki stüdyonun asma katındaki arşiv kütüphanesinin içi: arka planda hareketli piksel oda,
-// önde cam paneller. Arka plan yalnızca süstür; bütün içerik ve gezinme önündeki katmandadır.
+// Odadaki kaset rafı: "Kayıtlı Oyunlar". Raf ve kart hareketleri rooms.css'tedir; paneller odanın yüzey dilini kullanır.
 
-const glass =
-  "rounded-2xl border border-zinc-200/80 bg-white/75 shadow-[0_20px_60px_-30px_rgba(20,20,40,0.5)] backdrop-blur-md dark:border-white/10 dark:bg-zinc-950/60";
+const glass = "gj-yuzey";
 
 export default function ArchivePage({ searchParams }: PageProps<"/arsiv">) {
   return (
     <>
-      <RoomBackdrop room="archive" />
-      <main className="room-content mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-          <header className={`${glass} flex flex-col gap-2 px-5 py-4`}>
-            <RoomExit
-              zone="archive"
-              className="mb-1 inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white"
-            />
-            <p className="font-pixel inline-flex w-fit items-center gap-2 rounded-full border border-lime-500/40 bg-lime-300/15 px-3 py-1 text-xs text-lime-800 dark:border-lime-300/30 dark:text-lime-200">
-              <span aria-hidden className="size-1.5 rounded-full bg-lime-500 dark:bg-lime-300" />
-              Asma kat · Arşiv kütüphanesi
-            </p>
-            <h1 className="font-display text-4xl font-semibold uppercase leading-none tracking-wide text-zinc-900 sm:text-5xl dark:text-white">
-              Etkinlik <span className="text-lime-700 dark:text-lime-300">arşivi</span>
-            </h1>
-            <p className="max-w-xl text-zinc-700 dark:text-zinc-300">
-              Tamamlanan her etkinlik kendi temasıyla burada saklanır: oyunlar, kazananlar, fotoğraflar ve istatistikler.
-            </p>
-          </header>
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
+        <div className="grid items-end gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+          <RoomPageHead
+            zone="archive"
+            title="Kayıtlı Oyunlar"
+            lead="Arşiv: tamamlanan her etkinlik kendi temasıyla burada saklanır; oyunlar, kazananlar, fotoğraflar ve istatistikler."
+          />
           <Suspense fallback={<div className={`${glass} min-h-32`} />}>
             <ShelfTotals />
           </Suspense>
@@ -63,10 +49,10 @@ async function ShelfTotals() {
       {items.map((item, i) => (
         <div
           key={item.label}
-          className="flex flex-col gap-0.5 px-5 py-3 [&:nth-child(-n+2)]:border-b [&:nth-child(odd)]:border-r border-zinc-200/70 dark:border-white/10"
+          className="flex flex-col gap-0.5 border-[var(--oda-kenar)] px-5 py-3 [&:nth-child(-n+2)]:border-b-2 [&:nth-child(odd)]:border-r-2"
         >
-          <dt className="font-pixel text-xs text-zinc-600 dark:text-zinc-400">{item.label}</dt>
-          <dd className="font-display text-3xl font-semibold leading-none text-zinc-900 dark:text-lime-300">
+          <dt className="text-xs font-bold text-zinc-600 dark:text-zinc-400">{item.label}</dt>
+          <dd className="font-display text-3xl leading-none text-zinc-900 dark:text-lime-300">
             <CountUp value={item.value} delay={500 + i * 120} />
           </dd>
         </div>
@@ -138,39 +124,6 @@ function YearShelf({ years, current, q }: { years: number[]; current?: number; q
   );
 }
 
-// Kupa: 12×12 piksel, özgün çizim. o: kontur, g: altın, d: koyu altın, w: parlama.
-const TROPHY = [
-  "..oooooooo..",
-  "oogwgggggdoo",
-  "o.gwgggggd.o",
-  "o.gggggggd.o",
-  ".oggggggddo.",
-  "..oggggddo..",
-  "...oggddo...",
-  "....oggo....",
-  "....oddo....",
-  "...oggggo...",
-  "..oddddddo..",
-  "..oooooooo..",
-];
-const TROPHY_INK: Record<string, string> = {
-  o: "#3b2a10",
-  g: "#f5c542",
-  d: "#c9932a",
-  w: "#fff7d6",
-};
-
-function PixelTrophy({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 12 12" shapeRendering="crispEdges" aria-hidden className={className}>
-      {TROPHY.flatMap((row, y) =>
-        [...row].map((c, x) => (c === "." ? null : <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={TROPHY_INK[c]} />)),
-      )}
-      <rect className="trophy-shine" x={4} y={1} width={1} height={4} fill="#fffbe8" />
-    </svg>
-  );
-}
-
 const PODIUM = [
   {
     rank: 2,
@@ -196,12 +149,13 @@ async function WinnersCard() {
         style={{ backgroundColor: color }}
       />
       <div className="flex items-center gap-4">
-        <PixelTrophy className="size-20 shrink-0 drop-shadow-[0_0_18px_rgba(245,197,66,0.45)] sm:size-24" />
+        {/* eslint-disable-next-line @next/next/no-img-element -- odadaki kupa görseli, süs */}
+        <img src="/room/kupa.webp" alt="" className="h-24 w-auto shrink-0 drop-shadow-[0_0_18px_rgba(245,197,66,0.45)] sm:h-28" />
         <div className="flex flex-col gap-1">
-          <p className="text-xs text-lime-800 dark:text-lime-300">
-            <span className="font-pixel">Kupa rafı</span> · <span className="font-semibold tabular-nums">{event.year}</span>
+          <p className="text-xs font-bold text-zinc-600 dark:text-lime-300">
+            <span>Kupa rafı</span> · <span className="font-semibold tabular-nums">{event.year}</span>
           </p>
-          <h2 id="sampiyonlar" className="font-display text-2xl font-semibold uppercase leading-tight tracking-wide">
+          <h2 id="sampiyonlar" className="font-display text-2xl leading-tight">
             Son şampiyonlar
           </h2>
           <Link href={`/arsiv/${event.slug}`} className="text-sm text-zinc-700 hover:underline dark:text-zinc-300">
@@ -238,7 +192,7 @@ async function WinnersCard() {
             {others.map((a) => (
               <li
                 key={a.name}
-                className="flex items-center gap-3 rounded-xl border border-zinc-200/80 bg-white/60 px-3 py-2.5 dark:border-white/10 dark:bg-white/5"
+                className="gj-kart flex items-center gap-3 px-3 py-2.5"
               >
                 <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-amber-300/25 text-lg">
                   {a.kind === "PUBLIC_VOTE" ? "♥" : "★"}
@@ -268,24 +222,20 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
   const year = /^\d{4}$/.test(yearText) ? Number(yearText) : undefined;
   const [years, events] = await Promise.all([archiveYears(), listArchivedEvents({ year, q: q || undefined })]);
 
-  const field =
-    "rounded-lg border border-zinc-300 bg-white/80 px-3 py-2 text-sm text-zinc-900 dark:border-white/15 dark:bg-zinc-900/70 dark:text-zinc-100";
+  const field = "gj-girdi text-sm";
 
   return (
     <>
       <div className={`${glass} flex flex-col gap-4 p-4`}>
         <form method="get" role="search" className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-48 flex-1 flex-col gap-1">
-            <label htmlFor="q" className="text-sm font-medium">
+            <label htmlFor="q" className="text-sm font-bold">
               Ara
             </label>
             <input id="q" name="q" defaultValue={q} placeholder="Etkinlik adı ya da açıklama" className={field} />
           </div>
           {year && <input type="hidden" name="yil" value={year} />}
-          <button
-            type="submit"
-            className="rounded-lg bg-lime-300 px-5 py-2 text-sm font-semibold text-zinc-950 shadow-[0_0_22px_-8px_rgba(198,241,53,0.9)] transition-colors hover:bg-lime-200"
-          >
+          <button type="submit" className="gj-dugme text-sm">
             Rafta ara
           </button>
         </form>
@@ -294,8 +244,8 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
 
       {!q && !year && <WinnersCard />}
 
-      <h2 className="font-display flex items-center gap-3 text-lg font-semibold uppercase tracking-wider text-zinc-800 dark:text-zinc-200">
-        <span aria-hidden className="h-px w-8 bg-lime-500 dark:bg-lime-300" />
+      <h2 className="font-display flex items-center gap-3 text-xl text-zinc-900 dark:text-white">
+        <span aria-hidden className="h-1 w-8 rounded-full bg-mor dark:bg-lime-300" />
         {year ? `${year} rafı` : "Raftaki etkinlikler"}
         <span className="rounded-full bg-zinc-900/5 px-2 py-0.5 font-sans text-xs tabular-nums dark:bg-white/10">{events.length}</span>
       </h2>
@@ -333,7 +283,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
                     )}
                     <span className="flex flex-1 flex-col gap-1 p-4">
                       <span className="flex items-center justify-between gap-2">
-                        <span className="font-display text-xl font-semibold uppercase tracking-wide">{e.name}</span>
+                        <span className="font-display text-xl">{e.name}</span>
                         <span className="rounded bg-zinc-900/5 px-2 py-0.5 text-xs font-medium tabular-nums text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
                           {e.year}
                         </span>
@@ -354,7 +304,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
                           </span>
                         ))}
                       </span>
-                      <span className="mt-auto pt-2 text-sm font-medium text-lime-800 group-hover:underline dark:text-lime-300">
+                      <span className="mt-auto pt-2 text-sm font-bold text-zinc-900 group-hover:underline dark:text-lime-300">
                         Arşiv sayfasını aç →
                       </span>
                     </span>

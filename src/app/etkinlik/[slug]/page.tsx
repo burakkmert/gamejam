@@ -3,6 +3,7 @@
 
 import { notFound } from "next/navigation";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
+import { RoomTrail } from "@/components/room/page-head";
 import { getCurrentSession } from "@/lib/auth/server";
 import { can } from "@/lib/authz/permissions";
 import { getEventActor } from "@/lib/authz/server";
@@ -148,11 +149,8 @@ async function EventHome({
               if (!phase) return null;
               const isActive = active === type;
               return (
-                <li
-                  key={type}
-                  className={`rounded-md border px-4 py-3 ${isActive ? "border-[var(--primary)] border-2" : "border-zinc-200 dark:border-zinc-800"}`}
-                >
-                  <p className="font-medium">{PHASE_LABELS[type]}</p>
+                <li key={type} className={`gj-kart px-4 py-3 ${isActive ? "!border-[var(--primary)]" : ""}`}>
+                  <p className="font-bold">{PHASE_LABELS[type]}</p>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">
                     {formatDate(phase.startsAt)} – {formatDate(phase.endsAt)}
                   </p>
@@ -181,7 +179,7 @@ async function EventHome({
         <Block title="Sponsorlar">
           <ul className="flex flex-wrap gap-3">
             {sponsors.map((s) => (
-              <li key={s.id} className="flex items-center gap-3 rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800">
+              <li key={s.id} className="gj-kart flex items-center gap-3 px-4 py-3">
                 {s.logoFileId && (
                   // eslint-disable-next-line @next/next/no-img-element -- dosya erişim kontrollü adresten gelir
                   <img src={fileUrl(s.logoFileId)} alt="" className="h-10 w-auto max-w-28 rounded bg-white object-contain p-1" />
@@ -206,8 +204,8 @@ async function EventHome({
         <Block title="Sık sorulan sorular">
           <div className="flex flex-col gap-2">
             {faqs.map((f) => (
-              <details key={f.id} className="rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800">
-                <summary className="cursor-pointer font-medium">{f.question}</summary>
+              <details key={f.id} className="gj-kart px-4 py-3">
+                <summary className="cursor-pointer font-bold">{f.question}</summary>
                 <p className="mt-2 whitespace-pre-line text-zinc-700 dark:text-zinc-300">{f.answer}</p>
               </details>
             ))}
@@ -221,14 +219,15 @@ async function EventHome({
     : style;
 
   return (
-    <main style={pageStyle} className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-10">
+    <main style={pageStyle} className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
+      <RoomTrail zone="stage" />
       {preview && (
-        <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
           Ön izleme: bu görünüm{event.status === "DRAFT" ? " ve etkinlik" : ""} henüz ziyaretçilere açık değil.
         </p>
       )}
       {event.status === "ARCHIVED" && (
-        <p className="rounded-md border border-zinc-300 bg-zinc-50 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <p className="gj-kart px-4 py-2.5 text-sm">
           Bu etkinlik tamamlandı ve arşivlendi.
         </p>
       )}
@@ -259,8 +258,8 @@ function PeopleList({ people }: { people: { id: string; name: string; note?: str
   return (
     <ul className="flex flex-wrap gap-3">
       {people.map((p) => (
-        <li key={p.id} className="rounded-md border border-zinc-200 px-4 py-2 dark:border-zinc-800">
-          <p className="font-medium">{p.name}</p>
+        <li key={p.id} className="gj-kart px-4 py-2">
+          <p className="font-bold">{p.name}</p>
           {p.note && <p className="text-xs text-zinc-500">{p.note}</p>}
         </li>
       ))}

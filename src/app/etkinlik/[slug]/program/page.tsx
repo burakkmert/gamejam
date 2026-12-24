@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { RoomPageHead } from "@/components/room/page-head";
 import type { AttendanceStatus } from "@/generated/prisma/client";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
@@ -9,7 +10,7 @@ import { localDayKey, localTime, MONTH_NAMES, monthGrid, monthsSpanned, WEEKDAY_
 import { attendanceRisk, attendanceRiskMessage, dayKey, summarizeAttendance } from "@/modules/trainings/rules";
 import { listSessions } from "@/modules/trainings/service";
 
-export const metadata: Metadata = { title: "Eğitim programı" };
+export const metadata: Metadata = { title: "Görev Haritası: eğitim programı" };
 
 const MY_STATUS: Record<AttendanceStatus, string> = {
   PRESENT: "Katıldınız",
@@ -20,7 +21,7 @@ const MY_STATUS: Record<AttendanceStatus, string> = {
 
 export default function ProgramPage({ params, searchParams }: PageProps<"/etkinlik/[slug]/program">) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-10 sm:px-6">
       <Suspense fallback={<p className="text-sm text-zinc-500">Yükleniyor…</p>}>
         <Content params={params} searchParams={searchParams} />
       </Suspense>
@@ -65,16 +66,15 @@ async function Content({
 
   return (
     <>
-      <div>
-        <Link href={`/etkinlik/${slug}`} className="text-sm text-zinc-500 hover:underline">
+      <RoomPageHead zone="program" title="Görev Haritası" lead="Eğitim programı: kamp oturumları, takvim ve devam durumun.">
+        <Link href={`/etkinlik/${slug}`} className="w-fit text-sm font-bold underline-offset-4 hover:underline">
           ← {event.name}
         </Link>
-        <h1 className="text-2xl font-semibold">Eğitim programı</h1>
-      </div>
+      </RoomPageHead>
 
       {summary && risk && (
         <div
-          className={`rounded-md border px-4 py-3 text-sm ${
+          className={`rounded-2xl border-2 px-4 py-3 text-sm ${
             risk.level === "below" || risk.level === "lost"
               ? "border-red-300 bg-red-50 text-red-900 dark:border-red-400/40 dark:bg-red-500/10 dark:text-red-100"
               : risk.level === "near"
@@ -91,7 +91,7 @@ async function Content({
 
       {sessions.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label="Görünüm" className="inline-flex rounded-lg border border-zinc-300 p-0.5 text-sm dark:border-zinc-700">
+          <nav aria-label="Görünüm" className="inline-flex gap-1 rounded-full border-2 border-[var(--oda-kenar)] p-1 text-sm">
             {(
               [
                 [false, "Liste", `/etkinlik/${slug}/program`],
@@ -103,7 +103,7 @@ async function Content({
                 href={href}
                 scroll={false}
                 aria-current={calendarView === isCal ? "page" : undefined}
-                className="rounded-md px-3 py-1 aria-[current=page]:bg-lime-300 aria-[current=page]:font-semibold aria-[current=page]:text-zinc-950"
+                className="rounded-full px-4 py-1.5 font-bold aria-[current=page]:bg-lime-300 aria-[current=page]:text-ink"
               >
                 {label}
               </Link>
@@ -111,7 +111,7 @@ async function Content({
           </nav>
           <a
             href={`/etkinlik/${slug}/program/takvim.ics`}
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-white/5"
+            className="gj-dugme-cizgi text-sm"
           >
             <svg viewBox="0 0 16 16" className="size-4" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.5">
               <rect x="2" y="3" width="12" height="11" rx="1.5" />
@@ -131,15 +131,15 @@ async function Content({
       {/* Takvim görünümünde liste yalnızca telefonda kalır (ızgara dar ekrana sığmaz). */}
       {[...days.entries()].map(([key, list]) => (
         <section key={key} className={`flex flex-col gap-2 ${calendarView ? "sm:hidden" : ""}`}>
-          <h2 className="text-sm font-semibold text-zinc-500">{formatDate(list[0].startsAt)}</h2>
-          <ul className="divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+          <h2 className="text-sm font-bold text-zinc-600 dark:text-zinc-400">{formatDate(list[0].startsAt)}</h2>
+          <ul className="gj-kart divide-y-2 divide-[var(--oda-kenar)] overflow-hidden">
             {list.map((s) => {
               const live = s.startsAt <= now && now <= s.endsAt;
               const record = myRecords.find((r) => r.sessionId === s.id);
               return (
                 <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div>
-                    <Link href={`/etkinlik/${slug}/program/${s.id}`} className="font-medium hover:underline">
+                    <Link href={`/etkinlik/${slug}/program/${s.id}`} className="font-bold hover:underline">
                       {s.title}
                     </Link>
                     <p className="text-xs text-zinc-500">
@@ -191,10 +191,10 @@ function MonthCalendars({
     <div className="hidden flex-col gap-8 sm:flex">
       {monthsSpanned(sessions.map((s) => s.startsAt)).map(({ year, month, key }) => (
         <section key={key} aria-labelledby={`ay-${key}`} className="flex flex-col gap-2">
-          <h2 id={`ay-${key}`} className="font-display text-lg font-semibold uppercase tracking-wide">
+          <h2 id={`ay-${key}`} className="font-display text-xl">
             {MONTH_NAMES[month - 1]} {year}
           </h2>
-          <div className="overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800">
+          <div className="gj-kart overflow-hidden">
             <div className="grid grid-cols-7 border-b border-zinc-200 bg-zinc-50 text-center text-xs font-medium text-zinc-600 dark:border-zinc-800 dark:bg-white/5 dark:text-zinc-400">
               {WEEKDAY_SHORT.map((d) => (
                 <div key={d} className="py-1.5">
