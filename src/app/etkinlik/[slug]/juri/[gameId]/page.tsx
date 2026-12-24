@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm, Field, SubmitButton, TextArea } from "@/components/form";
+import { AdminHead } from "@/app/yonetim/etkinlikler/ui";
 import { GamePlayer } from "@/components/game-player";
 import { formatDateTime } from "@/lib/datetime";
 import { NotFoundError } from "@/lib/errors";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Oyun değerlendirme" };
 
 export default function EvaluatePage({ params }: PageProps<"/etkinlik/[slug]/juri/[gameId]">) {
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 sm:px-6 py-10">
       <Suspense fallback={<p className="text-sm text-zinc-500">Yükleniyor…</p>}>
         <Content params={params} />
       </Suspense>
@@ -36,25 +36,23 @@ async function Content({ params }: { params: Promise<{ slug: string; gameId: str
 
   return (
     <>
-      <div>
-        <Link href={`/etkinlik/${slug}/juri`} className="text-sm text-zinc-500 hover:underline">
-          ← Atanan oyunlar
-        </Link>
-        <h1 className="mt-2 text-2xl font-semibold">{game.title}</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {game.team.name} · {final ? `Sürüm ${final.number} (${formatDateTime(final.createdAt)})` : "Sürüm yok"}
-        </p>
-      </div>
+      <AdminHead
+        back={{ href: `/etkinlik/${slug}/juri`, label: "Atanan oyunlar" }}
+        title={game.title}
+        lead={`${game.team.name} · ${final ? `Sürüm ${final.number} (${formatDateTime(final.createdAt)})` : "Sürüm yok"}`}
+      />
 
       {final?.kind === "HTML5" ? (
-        <GamePlayer versionId={final.id} entryPath={final.entryPath ?? "index.html"} title={game.title} />
+        <div className="gj-kart overflow-hidden p-2">
+          <GamePlayer versionId={final.id} entryPath={final.entryPath ?? "index.html"} title={game.title} />
+        </div>
       ) : final?.linkUrl ? (
-        <a href={final.linkUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-sm underline">
+        <a href={final.linkUrl} target="_blank" rel="noopener noreferrer nofollow" className="gj-dugme-cizgi w-fit text-sm">
           Oyunu indir / oyna
         </a>
       ) : null}
 
-      <section className="flex flex-col gap-2 text-sm">
+      <section className="gj-kart flex flex-col gap-2 p-4 text-sm sm:p-5">
         <p className="whitespace-pre-line">{game.description}</p>
         {game.howToPlay && <p className="whitespace-pre-line text-zinc-600 dark:text-zinc-400">Nasıl oynanır: {game.howToPlay}</p>}
         {game.githubUrl && (
@@ -64,14 +62,14 @@ async function Content({ params }: { params: Promise<{ slug: string; gameId: str
         )}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
-        <h2 className="text-lg font-medium">Puanlarınız</h2>
+      <section className="gj-kart flex flex-col gap-3 p-5">
+        <h2 className="text-lg font-extrabold">Puanlarınız</h2>
         {submitted && (
-          <p className="rounded-md border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+          <p className="rounded-2xl border-2 border-sky-300 bg-sky-50 px-4 py-2.5 text-sm text-sky-900">
             {evaluation?.submittedAt ? formatDateTime(evaluation.submittedAt) : ""} tarihinde onayladınız. Onaylanan değerlendirme değiştirilemez.
           </p>
         )}
-        {!state.open && <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{state.message}</p>}
+        {!state.open && <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">{state.message}</p>}
         {criteria.length === 0 ? (
           <p className="text-sm text-zinc-500">Organizatör henüz kriterleri belirlemedi.</p>
         ) : (
