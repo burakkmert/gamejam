@@ -23,7 +23,7 @@ test("organizatör giriş yapar, panelini görür ve çıkış yapar", async ({ 
   await login(page, ACCOUNTS.organizer);
   await page.goto("/panel");
   await expect(page.locator("h1:visible").first()).toBeVisible();
-  await expect(page.getByText("Demo Organizatör").first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Merhaba, Demo Organizatör" })).toBeVisible();
   // Çıkış bir form gönderimidir; oturum silinip yönlendirme bitmeden sonraki sayfaya geçilmez.
   await Promise.all([page.waitForURL((url) => url.pathname !== "/panel"), page.getByRole("button", { name: /çıkış/i }).first().click()]);
   await page.goto("/panel");
