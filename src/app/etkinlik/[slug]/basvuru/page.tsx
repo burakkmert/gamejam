@@ -127,7 +127,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
       {ctx.editable && (
         <CharacterCardForm required={requiredNames} categoryLabels={categoryLabels}>
-          <ActionForm action={submitApplicationAction.bind(null, event.id)} className="gj-kart flex flex-col gap-6 p-5 sm:p-6">
+          <ActionForm action={submitApplicationAction.bind(null, event.id)} upload={{ islem: "basvuru", args: [event.id] }} className="gj-kart flex flex-col gap-6 p-5 sm:p-6">
             <fieldset className="flex min-w-0 flex-col gap-4">
               <legend className="mb-2 text-lg font-extrabold">Kişisel bilgiler</legend>
               <Field name="fullName" label="Ad soyad" defaultValue={existing?.fullName ?? session.user.name} />

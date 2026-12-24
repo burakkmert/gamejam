@@ -78,7 +78,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           </div>
         )}
         {canEdit && (
-          <ActionForm action={saveThemeImagesAction.bind(null, event.id)} resetOnSuccess>
+          <ActionForm action={saveThemeImagesAction.bind(null, event.id)} upload={{ islem: "tema-gorselleri", args: [event.id] }} resetOnSuccess>
             <div className="grid gap-4 sm:grid-cols-3">
               {THEME_IMAGE_FIELDS.map((f) => (
                 <FileField key={f.name} name={f.name} label={f.label} accept="image/png,image/jpeg,image/webp" />

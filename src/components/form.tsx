@@ -6,13 +6,17 @@
 // alan hatalarını içindeki <Field>, <TextArea>, <Select> bileşenlerine iletir.
 // Böylece sunucu bileşeni olan sayfalar ayrı bir istemci dosyası yazmadan form kurabilir.
 
-import { createContext, useActionState, useContext, useId, useRef, type ReactNode } from "react";
+import { createContext, useActionState, useContext, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { useRouter } from "next/navigation";
 import type { FormAction, FormState } from "@/lib/form-state";
+import { uploadPercent, uploadUrl, type UploadTarget } from "@/lib/upload-progress";
 
 export type { FormState } from "@/lib/form-state";
 
 const FieldErrorsContext = createContext<FormState["fieldErrors"]>(undefined);
+/** İlerlemeli yükleme sürerken düğmeler "gönderiliyor" durumunda kalır. */
+const UploadingContext = createContext(false);
 
 const inputClass = "gj-girdi disabled:opacity-60";
 
@@ -34,24 +38,79 @@ export function ActionForm({
   children,
   className = "flex flex-col gap-4",
   resetOnSuccess = false,
+  upload,
 }: {
   action: FormAction;
   children: ReactNode;
   className?: string;
   /** Başarılı gönderimden sonra alanları temizle (ör. listeye yeni kayıt eklerken). */
   resetOnSuccess?: boolean;
+  /**
+   * Dosya yüklenen formlar: JavaScript açıkken form /api/yukleme adresine gönderilir ve yükleme yüzdesi
+   * gösterilir. Aynı server action çalışır. JavaScript kapalıyken form `action` ile bugünkü gibi gider.
+   */
+  upload?: UploadTarget;
 }) {
-  const [state, formAction] = useActionState(action, {});
+  const [actionState, formAction] = useActionState(action, {});
+  const [uploadState, setUploadState] = useState<{ state: FormState; round: number }>({ state: {}, round: 0 });
+  const [percent, setPercent] = useState<number | null>(null);
+  const router = useRouter();
+  const state = upload ? uploadState.state : actionState;
+
+  function sendWithProgress(event: FormEvent<HTMLFormElement>) {
+    if (!upload) return;
+    event.preventDefault();
+    if (percent !== null) return; // süren yükleme bitmeden ikinci gönderim yok
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const data = new FormData(event.currentTarget, submitter);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", uploadUrl(upload));
+    xhr.responseType = "json";
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) setPercent(uploadPercent(e.loaded, e.total) ?? 0);
+    };
+    const finish = (next: FormState) => {
+      setPercent(null);
+      setUploadState((s) => ({ state: next, round: s.round + 1 }));
+      if (next.done) router.refresh();
+    };
+    xhr.onload = () => {
+      const body = xhr.response as FormState | null;
+      finish(body && typeof body === "object" ? body : { message: `Yükleme başarısız oldu (HTTP ${xhr.status}).` });
+    };
+    xhr.onerror = () => finish({ message: "Bağlantı koptu; dosya yüklenemedi. Lütfen tekrar deneyin." });
+    xhr.onabort = () => finish({ message: "Yükleme durduruldu." });
+    setPercent(0);
+    xhr.send(data);
+  }
+
+  const resetKey = resetOnSuccess && state.done ? `${JSON.stringify(state)}#${uploadState.round}` : "form";
   return (
-    <form action={formAction} className={className} noValidate>
+    <form action={formAction} onSubmit={upload ? sendWithProgress : undefined} className={className} noValidate>
       <FormAlert message={state.message} tone={state.done ? "success" : "error"} />
-      <FieldErrorsContext.Provider value={state.fieldErrors}>
-        {/* Başarıdan sonra key değişince form yeniden çizilir ve alanlar temizlenir. */}
-        <div key={resetOnSuccess && state.done ? JSON.stringify(state) : "form"} className="contents">
-          {children}
-        </div>
-      </FieldErrorsContext.Provider>
+      <UploadingContext.Provider value={percent !== null}>
+        <FieldErrorsContext.Provider value={state.fieldErrors}>
+          {/* Başarıdan sonra key değişince form yeniden çizilir ve alanlar temizlenir. */}
+          <div key={resetKey} className="contents">
+            {children}
+          </div>
+        </FieldErrorsContext.Provider>
+      </UploadingContext.Provider>
+      {percent !== null && <UploadProgress percent={percent} />}
     </form>
+  );
+}
+
+/** Gerçek yükleme olayından gelen yüzde. %100'den sonra sunucu dosyayı denetler ve kaydeder. */
+function UploadProgress({ percent }: { percent: number }) {
+  const label = percent < 100 ? `Yükleniyor: %${percent}` : "Yüklendi, işleniyor…";
+  return (
+    <div className="flex flex-col gap-1 sm:col-span-2" data-yukleme-ilerlemesi>
+      <progress className="gj-ilerleme" max={100} value={percent} aria-label="Yükleme ilerlemesi" aria-valuetext={label} />
+      <p className="text-xs font-bold tabular-nums" aria-live="polite">
+        {label}
+      </p>
+    </div>
   );
 }
 
@@ -308,7 +367,9 @@ const BUTTON_STYLES = {
 } as const;
 
 export function SubmitButton({ children, pendingText = "Kaydediliyor…", variant = "primary", name, value, confirm, confirmTitle }: SubmitButtonProps) {
-  const { pending } = useFormStatus();
+  const { pending: submitting } = useFormStatus();
+  const uploading = useContext(UploadingContext);
+  const pending = submitting || uploading;
   const className = `self-start text-sm ${BUTTON_STYLES[variant]}`;
   const label = pending ? pendingText : children;
   if (confirm) {

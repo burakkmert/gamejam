@@ -111,7 +111,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                   </div>
                 </div>
                 {editable && (
-                  <ActionForm action={updateSponsorFinanceAction.bind(null, event.id, s.id)}>
+                  <ActionForm action={updateSponsorFinanceAction.bind(null, event.id, s.id)} upload={{ islem: "sponsor", args: [event.id, s.id] }}>
                     <div className="grid gap-3 sm:grid-cols-4">
                       <Select
                         name="contribution"

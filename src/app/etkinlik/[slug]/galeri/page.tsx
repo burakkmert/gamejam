@@ -84,7 +84,7 @@ async function Content({
       {canPost && (
         <details className="gj-kart p-4">
           <summary className="cursor-pointer text-sm font-bold">Fotoğraf ya da video paylaş</summary>
-          <ActionForm action={uploadAction.bind(null, event.id)} className="mt-3 grid gap-3 sm:grid-cols-2" resetOnSuccess>
+          <ActionForm action={uploadAction.bind(null, event.id)} upload={{ islem: "galeri", args: [event.id] }} className="mt-3 grid gap-3 sm:grid-cols-2" resetOnSuccess>
             <FileField name="file" label="Dosya" accept="image/png,image/jpeg,image/webp,video/mp4" hint="Görsel en fazla 5 MB, MP4 video en fazla 25 MB." />
             <Field name="caption" label="Açıklama" />
             <Select

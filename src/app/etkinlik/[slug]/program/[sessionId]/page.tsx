@@ -97,7 +97,7 @@ async function Content({ params }: { params: Promise<{ slug: string; sessionId: 
           </ul>
         )}
         {canDo("trainings.materials.upload") && (
-          <ActionForm action={addMaterialAction.bind(null, event.id, session.id)} resetOnSuccess>
+          <ActionForm action={addMaterialAction.bind(null, event.id, session.id)} upload={{ islem: "materyal", args: [event.id, session.id] }} resetOnSuccess>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field name="title" label="Başlık" />
               <Field name="url" label="Bağlantı (video, depo)" type="url" required={false} />

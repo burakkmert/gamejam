@@ -136,7 +136,7 @@ async function Content({
           {templates.map((t) => (
             <details key={t.type} className="gj-kart p-3">
               <summary className="cursor-pointer text-sm font-medium">{CERTIFICATE_TYPE_LABELS[t.type]}</summary>
-              <ActionForm action={saveCertificateTemplateAction.bind(null, event.id, t.type)} className="mt-3 grid gap-3 sm:grid-cols-2">
+              <ActionForm action={saveCertificateTemplateAction.bind(null, event.id, t.type)} upload={{ islem: "belge-sablonu", args: [event.id, t.type] }} className="mt-3 grid gap-3 sm:grid-cols-2">
                 <Field name="title" label="Başlık" defaultValue={t.title} disabled={!editable} />
                 <FileField name="background" label={t.backgroundFileId ? "Arka planı değiştir" : "Arka plan (isteğe bağlı)"} accept="image/png,image/jpeg" />
                 <div className="sm:col-span-2">

@@ -152,7 +152,7 @@ async function Content({
           <section className="gj-kart flex flex-col gap-3 p-5">
             <h2 className="text-xl font-extrabold">HTML5 sürümü yükle</h2>
             <p className="text-xs text-zinc-500">Kökünde index.html olan zip (en fazla 25 MB). Her yükleme yeni bir sürüm oluşturur.</p>
-            <ActionForm action={uploadHtml5Action.bind(null, event.id, team.id)} resetOnSuccess>
+            <ActionForm action={uploadHtml5Action.bind(null, event.id, team.id)} upload={{ islem: "oyun-surumu", args: [event.id, team.id] }} resetOnSuccess>
               <FileField name="zip" label="Oyun zip'i" accept=".zip,application/zip" />
               <Field name="note" label="Sürüm notu" />
               <SubmitButton pendingText="Yükleniyor…">Yükle</SubmitButton>
@@ -185,7 +185,7 @@ async function Content({
           </div>
         )}
         {canSubmit ? (
-          <ActionForm action={saveGameAction.bind(null, event.id, team.id)} className="grid gap-3 sm:grid-cols-2">
+          <ActionForm action={saveGameAction.bind(null, event.id, team.id)} upload={{ islem: "oyun-bilgisi", args: [event.id, team.id] }} className="grid gap-3 sm:grid-cols-2">
             <Field name="title" label="Oyun adı" defaultValue={game?.title ?? ""} />
             <Field name="genre" label="Tür" defaultValue={game?.genre ?? ""} />
             <div className="sm:col-span-2">

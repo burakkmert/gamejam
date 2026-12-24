@@ -234,6 +234,25 @@ body {
   .gj-onay::backdrop {
     background: rgb(13 13 24 / 0.6);
   }
+  /* Yükleme ilerlemesi (components/form.tsx). */
+  .gj-ilerleme {
+    width: 100%;
+    height: 12px;
+    appearance: none;
+    border: 2px solid var(--oda-girdi-kenar);
+    border-radius: 999px;
+    background: var(--oda-girdi);
+    overflow: hidden;
+  }
+  .gj-ilerleme::-webkit-progress-bar {
+    background: var(--oda-girdi);
+  }
+  .gj-ilerleme::-webkit-progress-value {
+    background: var(--oda-mor);
+  }
+  .gj-ilerleme::-moz-progress-bar {
+    background: var(--oda-mor);
+  }
   .gj-dugme.gj-dugme-tehlike {
     background: #b91c1c;
     color: #ffffff;

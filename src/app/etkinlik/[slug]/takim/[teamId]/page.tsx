@@ -231,7 +231,7 @@ async function Content({ params }: { params: Promise<{ slug: string; teamId: str
 
       {canEdit && (
         <Box title="Takım profili">
-          <ActionForm action={updateTeamAction.bind(null, event.id, team.id)} className="grid gap-3 sm:grid-cols-2">
+          <ActionForm action={updateTeamAction.bind(null, event.id, team.id)} upload={{ islem: "takim", args: [event.id, team.id] }} className="grid gap-3 sm:grid-cols-2">
             <Field name="name" label="Takım adı" defaultValue={team.name} />
             <Field name="githubUrl" label="GitHub deposu" defaultValue={team.githubUrl ?? ""} hint="https://github.com/kullanici/depo" />
             <FileField name="logo" label="Logo (isteğe bağlı)" accept="image/png,image/jpeg,image/webp" hint="PNG, JPG ya da WEBP." />
