@@ -39,7 +39,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/davet">["se
           <SubmitButton pendingText="Kaydediliyor…">Katılıyorum</SubmitButton>
         </ActionForm>
         <ActionForm action={respondAction.bind(null, token, false)}>
-          <SubmitButton variant="danger" pendingText="Kaydediliyor…">
+          <SubmitButton variant="danger" pendingText="Kaydediliyor…" confirm="Daveti reddedersiniz; yeriniz sıradaki yedek adaya verilir. Bu karar geri alınamaz.">
             Katılamıyorum
           </SubmitButton>
         </ActionForm>

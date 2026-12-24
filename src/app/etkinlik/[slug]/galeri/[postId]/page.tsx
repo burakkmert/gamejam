@@ -132,7 +132,7 @@ async function Content({ params }: { params: Promise<{ slug: string; postId: str
           <summary className="cursor-pointer text-zinc-500">Uygunsuz içerik bildir</summary>
           <ActionForm action={reportAction.bind(null, event.id, post.id)} className="mt-2 flex flex-wrap items-end gap-2" resetOnSuccess>
             <Field name="reason" label="Neden?" />
-            <SubmitButton variant="danger">Bildir</SubmitButton>
+            <SubmitButton variant="danger" confirm="Gönderi uygunsuz içerik olarak yöneticilere bildirilir.">Bildir</SubmitButton>
           </ActionForm>
         </details>
       )}

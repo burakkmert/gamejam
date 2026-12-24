@@ -6,7 +6,7 @@
 // alan hatalarını içindeki <Field>, <TextArea>, <Select> bileşenlerine iletir.
 // Böylece sunucu bileşeni olan sayfalar ayrı bir istemci dosyası yazmadan form kurabilir.
 
-import { createContext, useActionState, useContext, type ReactNode } from "react";
+import { createContext, useActionState, useContext, useId, useRef, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormAction, FormState } from "@/lib/form-state";
 
@@ -284,35 +284,119 @@ export function Checkbox({
   );
 }
 
-export function SubmitButton({
-  children,
-  pendingText = "Kaydediliyor…",
-  variant = "primary",
-  name,
-  value,
-}: {
+type SubmitButtonBase = {
   children: ReactNode;
   pendingText?: string;
-  variant?: "primary" | "secondary" | "danger";
   /** Aynı formda birden fazla düğme varsa hangisine basıldığını bildirir. */
   name?: string;
   value?: string;
-}) {
+  /** Onay penceresinin başlığı; boşsa "Emin misiniz?". */
+  confirmTitle?: string;
+};
+
+/**
+ * Geri dönüşsüz işlemlerde `confirm` verilir: basınca ne olacağını anlatan metin.
+ * `variant="danger"` olan her düğmede zorunludur (tür denetimi bunu sağlar).
+ */
+export type SubmitButtonProps = SubmitButtonBase &
+  ({ variant?: "primary" | "secondary"; confirm?: string } | { variant: "danger"; confirm: string });
+
+const BUTTON_STYLES = {
+  primary: "gj-dugme",
+  secondary: "gj-dugme-cizgi",
+  danger: "gj-dugme-cizgi !border-red-400 text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/40",
+} as const;
+
+export function SubmitButton({ children, pendingText = "Kaydediliyor…", variant = "primary", name, value, confirm, confirmTitle }: SubmitButtonProps) {
   const { pending } = useFormStatus();
-  const styles = {
-    primary: "gj-dugme",
-    secondary: "gj-dugme-cizgi",
-    danger: "gj-dugme-cizgi !border-red-400 text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/40",
-  }[variant];
+  const className = `self-start text-sm ${BUTTON_STYLES[variant]}`;
+  const label = pending ? pendingText : children;
+  if (confirm) {
+    return (
+      <ConfirmSubmit name={name} value={value} disabled={pending} className={className} title={confirmTitle} message={confirm} danger={variant === "danger"}>
+        {label}
+      </ConfirmSubmit>
+    );
+  }
   return (
-    <button
-      type="submit"
-      name={name}
-      value={value}
-      disabled={pending}
-      className={`self-start text-sm ${styles}`}
-    >
-      {pending ? pendingText : children}
+    <button type="submit" name={name} value={value} disabled={pending} className={className}>
+      {label}
     </button>
+  );
+}
+
+/**
+ * Onaylı gönderim. Düğme yine bir submit düğmesidir: JavaScript kapalıyken form bugünkü gibi doğrudan gönderilir.
+ * JavaScript açıkken tıklama (ve formdaki Enter) gönderimi durdurur, modal <dialog> açılır.
+ * "Evet" aynı name/value ile formu gönderir; "Vazgeç" ve Esc pencereyi kapatır, odak düğmeye döner.
+ */
+function ConfirmSubmit({
+  children,
+  name,
+  value,
+  disabled,
+  className,
+  title = "Emin misiniz?",
+  message,
+  danger,
+}: {
+  children: ReactNode;
+  name?: string;
+  value?: string;
+  disabled: boolean;
+  className: string;
+  title?: string;
+  message: string;
+  danger: boolean;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="submit"
+        name={name}
+        value={value}
+        disabled={disabled}
+        aria-haspopup="dialog"
+        className={className}
+        onClick={(e) => {
+          e.preventDefault();
+          dialogRef.current?.showModal();
+        }}
+      >
+        {children}
+      </button>
+      <dialog
+        ref={dialogRef}
+        className="gj-onay"
+        aria-labelledby={`${id}-baslik`}
+        aria-describedby={`${id}-metin`}
+        onClose={() => triggerRef.current?.focus()}
+      >
+        <h2 id={`${id}-baslik`} className="text-lg font-extrabold">
+          {title}
+        </h2>
+        <p id={`${id}-metin`} className="text-sm">
+          {message}
+        </p>
+        <div className="flex flex-wrap justify-end gap-3">
+          <button type="button" autoFocus className="gj-dugme-cizgi text-sm" onClick={() => dialogRef.current?.close()}>
+            Vazgeç
+          </button>
+          <button
+            type="submit"
+            name={name}
+            value={value}
+            className={`text-sm ${danger ? "gj-dugme gj-dugme-tehlike" : "gj-dugme"}`}
+            onClick={() => dialogRef.current?.close()}
+          >
+            Evet
+          </button>
+        </div>
+      </dialog>
+    </>
   );
 }

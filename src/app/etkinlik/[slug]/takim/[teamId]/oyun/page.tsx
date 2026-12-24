@@ -140,7 +140,9 @@ async function Content({
         {canSubmit && versions.length > 0 && (
           <ActionForm action={finalizeAction.bind(null, event.id, team.id)} className="flex flex-wrap items-end gap-3">
             <Select name="versionId" label="Jüriye gidecek sürüm" options={versions.map((v) => ({ value: v.id, label: `Sürüm ${v.number}` }))} />
-            <SubmitButton pendingText="Kesinleştiriliyor…">Kesinleştir ve kilitle</SubmitButton>
+            <SubmitButton pendingText="Kesinleştiriliyor…" confirm="Seçtiğiniz sürüm jüriye gider; oyun ve bütün sürümleri kilitlenir, sonra değiştirilemez.">
+              Kesinleştir ve kilitle
+            </SubmitButton>
           </ActionForm>
         )}
       </section>

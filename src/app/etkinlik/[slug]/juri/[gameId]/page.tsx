@@ -93,7 +93,7 @@ async function Content({ params }: { params: Promise<{ slug: string; gameId: str
                 <SubmitButton name="intent" value="draft" variant="secondary" pendingText="Kaydediliyor…">
                   Taslak kaydet
                 </SubmitButton>
-                <SubmitButton name="intent" value="submit" pendingText="Onaylanıyor…">
+                <SubmitButton name="intent" value="submit" pendingText="Onaylanıyor…" confirm="Puanlarınız ve geri bildiriminiz kesinleşir; onaydan sonra değiştirilemez.">
                   Onayla (değiştirilemez)
                 </SubmitButton>
               </div>

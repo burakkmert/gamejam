@@ -43,7 +43,9 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
             <p className="text-sm">
               Karar bekleyen {pending} başvuru için plan hazır. Uyguladığınızda adaylara sonuç e-postası gider.
             </p>
-            <SubmitButton pendingText="Uygulanıyor…">Sıralamaya göre sonuçları uygula</SubmitButton>
+            <SubmitButton pendingText="Uygulanıyor…" confirm={`${pending} başvurunun sonucu kesinleşir ve adaylara sonuç e-postası gider. Bu işlem geri alınamaz.`}>
+              Sıralamaya göre sonuçları uygula
+            </SubmitButton>
           </ActionForm>
         )}
         {pending === 0 && <p className="text-sm text-zinc-500">Karar bekleyen, puanlanmış başvuru yok.</p>}

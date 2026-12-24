@@ -163,9 +163,15 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
                 )}
                 {u.id !== user.id && (
                   <ActionForm action={setUserActiveAction.bind(null, u.id, !u.isActive)} className="flex flex-col items-end gap-1">
-                    <SubmitButton variant={u.isActive ? "danger" : "secondary"} pendingText="…">
-                      {u.isActive ? "Pasifleştir" : "Yeniden etkinleştir"}
-                    </SubmitButton>
+                    {u.isActive ? (
+                      <SubmitButton variant="danger" pendingText="…" confirm={`${u.name} hesabı pasifleştirilir: giriş yapamaz ve açık oturumları kapanır. Verileri silinmez.`}>
+                        Pasifleştir
+                      </SubmitButton>
+                    ) : (
+                      <SubmitButton variant="secondary" pendingText="…">
+                        Yeniden etkinleştir
+                      </SubmitButton>
+                    )}
                   </ActionForm>
                 )}
               </div>

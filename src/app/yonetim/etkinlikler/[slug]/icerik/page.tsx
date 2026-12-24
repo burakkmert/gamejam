@@ -41,7 +41,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                 </div>
                 {canEdit && (
                   <ActionForm action={removeSponsorAction.bind(null, event.id, s.id)} className="flex items-center gap-2">
-                    <SubmitButton variant="danger" pendingText="Kaldırılıyor…">
+                    <SubmitButton variant="danger" pendingText="Kaldırılıyor…" confirm={`"${s.name}" sponsorlardan kaldırılır.`}>
                       Kaldır
                     </SubmitButton>
                   </ActionForm>
@@ -75,7 +75,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                 </div>
                 {canEdit && (
                   <ActionForm action={removeFaqAction.bind(null, event.id, f.id)} className="flex items-center gap-2">
-                    <SubmitButton variant="danger" pendingText="Kaldırılıyor…">
+                    <SubmitButton variant="danger" pendingText="Kaldırılıyor…" confirm={`"${f.question}" sorusu kaldırılır.`}>
                       Kaldır
                     </SubmitButton>
                   </ActionForm>

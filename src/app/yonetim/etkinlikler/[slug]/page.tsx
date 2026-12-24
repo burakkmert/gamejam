@@ -51,9 +51,19 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           <div className="flex flex-wrap gap-3">
             {transitions.map((to) => (
               <ActionForm key={to} action={changeStatusAction.bind(null, event.id, to)}>
-                <SubmitButton variant={to === "ARCHIVED" ? "danger" : "secondary"} pendingText="İşleniyor…">
-                  {TRANSITION_LABELS[`${event.status}->${to}`]}
-                </SubmitButton>
+                {to === "ARCHIVED" ? (
+                  <SubmitButton
+                    variant="danger"
+                    pendingText="İşleniyor…"
+                    confirm="Etkinlik arşivlenir: bilgileri salt okunur olur ve arşiv sayfasında görünür. Yalnızca sistem yöneticisi arşivden çıkarabilir."
+                  >
+                    {TRANSITION_LABELS[`${event.status}->${to}`]}
+                  </SubmitButton>
+                ) : (
+                  <SubmitButton variant="secondary" pendingText="İşleniyor…">
+                    {TRANSITION_LABELS[`${event.status}->${to}`]}
+                  </SubmitButton>
+                )}
               </ActionForm>
             ))}
           </div>

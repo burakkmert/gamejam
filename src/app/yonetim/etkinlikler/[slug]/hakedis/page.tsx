@@ -186,7 +186,9 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                     </ActionForm>
                     {pending > 0 && (
                       <ActionForm action={approveSessionAction.bind(null, event.id, s.id)}>
-                        <SubmitButton pendingText="Onaylanıyor…">Hakedişi onayla ({pending})</SubmitButton>
+                        <SubmitButton pendingText="Onaylanıyor…" confirm={`${pending} hakediş onaylanır; tutar bundan sonra yalnızca düzeltme kaydıyla değişir.`}>
+                          Hakedişi onayla ({pending})
+                        </SubmitButton>
                       </ActionForm>
                     )}
                   </div>
@@ -230,7 +232,9 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                     {p.status === "APPROVED" && (
                       <ActionForm action={markPaidAction.bind(null, event.id, p.id)}>
                         <Field name="paymentNote" label="Ödeme notu (dekont no vb.)" />
-                        <SubmitButton pendingText="Kaydediliyor…">Ödendi olarak işaretle</SubmitButton>
+                        <SubmitButton pendingText="Kaydediliyor…" confirm={`${p.user.name} için ${formatMoney(p.total)} ödendi olarak kaydedilir. Bu işlem geri alınamaz.`}>
+                          Ödendi olarak işaretle
+                        </SubmitButton>
                       </ActionForm>
                     )}
                     <ActionForm action={adjustmentAction.bind(null, event.id, p.id)} resetOnSuccess>

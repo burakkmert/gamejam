@@ -70,7 +70,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                         <SubmitButton variant="secondary">Güncelle</SubmitButton>
                       </ActionForm>
                       <ActionForm action={removeEquipmentAction.bind(null, event.id, item.id)} className="flex">
-                        <SubmitButton variant="danger" pendingText="Çıkarılıyor…">
+                        <SubmitButton variant="danger" pendingText="Çıkarılıyor…" confirm={`"${item.name}" envanterden çıkarılır.`}>
                           Envanterden çıkar
                         </SubmitButton>
                       </ActionForm>

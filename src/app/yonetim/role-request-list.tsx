@@ -65,7 +65,7 @@ export function RoleRequestList({
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">E-posta doğrulanınca onaylanabilir.</p>
                 )}
                 <ActionForm action={decideAction(r.id, "reject")} className="flex flex-col gap-2">
-                  <SubmitButton variant="danger" pendingText="Reddediliyor…">
+                  <SubmitButton variant="danger" pendingText="Reddediliyor…" confirm={`${r.user.name} kişisinin rol isteği reddedilir; kişiye e-posta gider.`}>
                     Reddet
                   </SubmitButton>
                 </ActionForm>

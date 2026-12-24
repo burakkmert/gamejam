@@ -209,7 +209,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                 )}
                 {editable && (
                   <ActionForm action={deleteAwardAction.bind(null, event.id, award.id)}>
-                    <SubmitButton variant="danger">Sil</SubmitButton>
+                    <SubmitButton variant="danger" confirm={`"${award.name}" ödülü silinir.`}>Sil</SubmitButton>
                   </ActionForm>
                 )}
               </li>

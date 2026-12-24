@@ -70,9 +70,15 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                       </ActionForm>
                     )}
                     <ActionForm action={updateFormFieldAction.bind(null, event.id, f.id, { isActive: !f.isActive })} className="flex">
-                      <SubmitButton variant={f.isActive ? "danger" : "secondary"} pendingText="…">
-                        {f.isActive ? "Formdan kaldır" : "Geri ekle"}
-                      </SubmitButton>
+                      {f.isActive ? (
+                        <SubmitButton variant="danger" pendingText="…" confirm={`"${f.label}" alanı başvuru formundan kaldırılır; önceki cevaplar silinmez, alan geri eklenebilir.`}>
+                          Formdan kaldır
+                        </SubmitButton>
+                      ) : (
+                        <SubmitButton variant="secondary" pendingText="…">
+                          Geri ekle
+                        </SubmitButton>
+                      )}
                     </ActionForm>
                   </div>
                 )}
