@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { ActionForm, Field, FileField, Select, SubmitButton, TextArea } from "@/components/form";
+import { RoomPageHead } from "@/components/room/page-head";
 import { formatDateTime } from "@/lib/datetime";
 import { NotFoundError } from "@/lib/errors";
 import { fileUrl } from "@/lib/storage/files";
@@ -21,7 +22,7 @@ const STATUSES = ["TODO", "DOING", "DONE"] as const;
 
 export default function TeamWorkspacePage({ params }: PageProps<"/etkinlik/[slug]/takim/[teamId]">) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-10 sm:px-6">
       <Suspense fallback={<p className="text-sm text-zinc-500">Yükleniyor…</p>}>
         <Content params={params} />
       </Suspense>
@@ -31,8 +32,8 @@ export default function TeamWorkspacePage({ params }: PageProps<"/etkinlik/[slug
 
 function Box({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
-      <h2 className="text-lg font-medium">{title}</h2>
+    <section className="gj-kart flex flex-col gap-3 p-5">
+      <h2 className="text-xl font-extrabold">{title}</h2>
       {children}
     </section>
   );
@@ -54,37 +55,37 @@ async function Content({ params }: { params: Promise<{ slug: string; teamId: str
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-4">
-        {team.logoFileId && (
-          // eslint-disable-next-line @next/next/no-img-element -- dosya erişim kontrollü adresten gelir
-          <img src={fileUrl(team.logoFileId)} alt={`${team.name} logosu`} className="h-16 w-16 rounded-md object-cover" />
-        )}
-        <div>
-          <Link href={`/etkinlik/${slug}/jam`} className="text-sm text-zinc-500 hover:underline">
+      <RoomPageHead
+        zone="desks"
+        name="Takım çalışma alanı"
+        title={team.name}
+        lead={team.members.map((m) => `${m.user.name} (${CATEGORY_SHORT[m.category]})`).join(" · ")}
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          {team.logoFileId && (
+            // eslint-disable-next-line @next/next/no-img-element -- dosya erişim kontrollü adresten gelir
+            <img src={fileUrl(team.logoFileId)} alt={`${team.name} logosu`} className="size-16 rounded-2xl border-2 border-[var(--oda-kenar)] object-cover" />
+          )}
+          <Link href={`/etkinlik/${slug}/jam`} className="w-fit text-sm font-bold underline-offset-4 hover:underline">
             ← Game Jam
           </Link>
-          {" · "}
-          <Link href={`/etkinlik/${slug}/takim/${team.id}/oyun`} className="text-sm font-medium underline">
+          <Link href={`/etkinlik/${slug}/takim/${team.id}/oyun`} className="gj-dugme text-sm">
             Oyun teslimi →
           </Link>
-          <h1 className="text-2xl font-semibold">{team.name}</h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            {team.members.map((m) => `${m.user.name} (${CATEGORY_SHORT[m.category]})`).join(" · ")}
-          </p>
           {team.githubUrl && (
-            <a href={team.githubUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-sm underline">
+            <a href={team.githubUrl} target="_blank" rel="noopener noreferrer nofollow" className="gj-dugme-cizgi text-sm">
               GitHub deposu
             </a>
           )}
         </div>
-      </div>
+      </RoomPageHead>
 
-      <div className="flex items-start gap-3 rounded-md border border-zinc-200 px-4 py-3 dark:border-zinc-800">
+      <div className="gj-kart flex items-start gap-3 px-5 py-4">
         <span aria-hidden className="text-xl">
           📍
         </span>
         <div className="text-sm">
-          <p className="font-medium">Çalışma alanı</p>
+          <p className="font-bold">Çalışma alanı</p>
           {room ? (
             <>
               <p>
@@ -100,7 +101,7 @@ async function Content({ params }: { params: Promise<{ slug: string; teamId: str
       </div>
 
       {!isMember && (
-        <p className="rounded-md border border-zinc-300 bg-zinc-50 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <p className="rounded-2xl border-2 border-[var(--oda-kenar)] bg-[var(--oda-kart)] px-4 py-2.5 text-sm">
           Bu takımı destek/yönetim yetkinizle görüntülüyorsunuz; değişiklik yalnızca takım üyelerine açıktır.
         </p>
       )}
@@ -108,15 +109,15 @@ async function Content({ params }: { params: Promise<{ slug: string; teamId: str
       <Box title="Görev panosu">
         <div className="grid gap-4 md:grid-cols-3">
           {STATUSES.map((status) => (
-            <div key={status} className="flex flex-col gap-2 rounded-md bg-zinc-50 p-3 dark:bg-zinc-900">
-              <p className="text-sm font-medium">
+            <div key={status} className="flex flex-col gap-2 rounded-2xl bg-[var(--oda-kart)] p-3">
+              <p className="text-sm font-extrabold">
                 {TASK_STATUS_LABELS[status]} ({team.tasks.filter((t) => t.status === status).length})
               </p>
               {team.tasks
                 .filter((t) => t.status === status)
                 .map((t) => (
-                  <div key={t.id} className="flex flex-col gap-2 rounded border border-zinc-200 bg-white p-2 text-sm dark:border-zinc-800 dark:bg-zinc-950">
-                    <span>{t.title}</span>
+                  <div key={t.id} className="gj-kart flex flex-col gap-2 p-3 text-sm">
+                    <span className="font-bold">{t.title}</span>
                     <span className="text-xs text-zinc-500">{t.assignee ? t.assignee.name : "Atanmamış"}</span>
                     {canEdit && (
                       <>
@@ -157,7 +158,7 @@ async function Content({ params }: { params: Promise<{ slug: string; teamId: str
           ) : (
             <ul className="flex flex-wrap gap-2 text-sm">
               {inputs.map((i) => (
-                <li key={i.id} className="flex items-center gap-2 rounded border border-zinc-200 px-2 py-1 dark:border-zinc-800">
+                <li key={i.id} className="flex items-center gap-2 rounded-full border-2 border-[var(--oda-kenar)] px-3 py-1">
                   {i.type.kind === "COLOR" && <span className="inline-block h-4 w-4 rounded" style={{ backgroundColor: i.value }} aria-hidden />}
                   <span>{i.value}</span>
                   <span className="text-xs text-zinc-500">
@@ -185,7 +186,7 @@ async function Content({ params }: { params: Promise<{ slug: string; teamId: str
             <ul className="flex flex-col gap-3">
               {team.devlogs.map((d) => (
                 <li key={d.id} className="text-sm">
-                  <p className="font-medium">{d.title}</p>
+                  <p className="font-bold">{d.title}</p>
                   <p className="text-xs text-zinc-500">
                     {d.author.name} · {formatDateTime(d.createdAt)}
                   </p>
@@ -210,8 +211,8 @@ async function Content({ params }: { params: Promise<{ slug: string; teamId: str
             <ul className="flex flex-col gap-3 text-sm">
               {team.tickets.map((t) => (
                 <li key={t.id}>
-                  <p className="font-medium">
-                    {t.title} <span className="text-xs text-zinc-500">· {TICKET_STATUS_LABELS[t.status]}</span>
+                  <p className="font-bold">
+                    {t.title} <span className="gj-cip ml-1">{TICKET_STATUS_LABELS[t.status]}</span>
                   </p>
                   <p className="text-xs text-zinc-500">
                     {t.openedBy.name} · {formatDateTime(t.createdAt)}
