@@ -58,6 +58,14 @@ model User {
   /// argon2id özeti. Hesap aktivasyonu bekleyen kullanıcıda boştur.
   passwordHash       String?
   studentNumber      String?   @unique
+  /// Okul e-postasına doğrulama ulaşmayan öğrencinin kişisel e-postayla kaydında yazdığı okul adresi.
+  /// Bu adres DOĞRULANMAMIŞTIR; öğrencilik organizatörün transkript incelemesiyle onaylanır.
+  /// Doluysa hesap "öğrenciliği doğrulanmadı" sayılır. Adresin gerçek sahibinin okul e-postasıyla
+  /// normal kaydını engellemez (User.email ile ayrı sütun). Bkz. docs/auth.md.
+  schoolEmail          String?  @unique
+  /// Kişisel e-postayla kayıtta beyan edilen öğrenci numarası (doğrulanmamış). studentNumber'dan ayrı
+  /// tutulur; böylece başkasının numarasını yazan biri gerçek sahibinin başvurusunu kilitleyemez.
+  claimedStudentNumber String?  @unique
   phone              String?
   emailVerifiedAt    DateTime?
   isActive           Boolean   @default(true)
@@ -287,6 +295,9 @@ model EventSettings {
   tieBreakCriterionId String?
   /// Katılım belgesi için oyun teslimi de şart mı? (Devam eşiği her zaman şarttır.)
   certificateRequiresSubmission Boolean @default(true)
+  /// Okul e-postasına ulaşamayan öğrenciler kişisel e-postayla kayıt olup bu etkinliğe (transkriptle,
+  /// organizatörün öğrencilik onayıyla) başvurabilir mi? Kapalıyken yalnızca okul e-postası geçerlidir.
+  allowPersonalEmail Boolean @default(false)
 
   updatedAt DateTime @updatedAt
 }

@@ -318,11 +318,13 @@ export function Checkbox({
   label,
   defaultChecked,
   hint,
+  disabled,
 }: {
   name: string;
   label: string;
   defaultChecked?: boolean;
   hint?: string;
+  disabled?: boolean;
 }) {
   const fieldErrors = useFieldErrors(name);
   return (
@@ -332,6 +334,7 @@ export function Checkbox({
           type="checkbox"
           name={name}
           defaultChecked={defaultChecked}
+          disabled={disabled}
           aria-invalid={Boolean(fieldErrors?.length)}
           className="h-5 w-5 accent-[var(--oda-mor)]"
         />

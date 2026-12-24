@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { ActionForm, Field, SubmitButton } from "@/components/form";
+import { ActionForm, Checkbox, Field, SubmitButton } from "@/components/form";
 import { prisma } from "@/lib/db";
 import { loadManagedEvent } from "@/modules/events/guard";
 import { DEFAULT_EMAIL_DOMAIN } from "@/modules/events/service";
@@ -25,6 +25,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   const s = await prisma.eventSettings.findUnique({ where: { eventId: event.id } });
   const v = {
     allowedEmailDomain: s?.allowedEmailDomain ?? DEFAULT_EMAIL_DOMAIN,
+    allowPersonalEmail: s?.allowPersonalEmail ?? false,
     programmerQuota: s?.programmerQuota ?? 16,
     designerQuota: s?.designerQuota ?? 8,
     reserveCount: s?.reserveCount ?? 5,
@@ -52,6 +53,13 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           label="Öğrenci e-posta alan adı"
           defaultValue={v.allowedEmailDomain}
           hint="Yalnızca bu alan adıyla biten adreslerden başvuru kabul edilir."
+          disabled={disabled}
+        />
+        <Checkbox
+          name="allowPersonalEmail"
+          label="Kişisel e-postayla başvuruya izin ver"
+          defaultChecked={v.allowPersonalEmail}
+          hint="Okul e-postasına doğrulama ulaşmayan öğrenci kişisel e-postayla kayıt olup transkriptle başvurabilir. Okul adresi doğrulanmaz; öğrenciliği siz transkripti inceleyip onaylamadan başvuru kabul edilemez, asil ya da yedek yapılamaz."
           disabled={disabled}
         />
         <div className="grid gap-4 sm:grid-cols-3">
