@@ -241,18 +241,23 @@ export async function respondToInvitation(token: string, accept: boolean, appUrl
 
 /** Yedek listesinden sıradaki adayı davet eder. Kontenjan doluysa ya da yedek yoksa bir şey yapmaz. */
 export async function inviteNextReserve(eventId: string, category: ApplicationCategory, appUrl: string): Promise<boolean> {
-  const next = await prisma.application.findFirst({
-    where: { eventId, category, status: "RESERVE" },
-    orderBy: [{ selectionRank: { sort: "asc", nulls: "last" } }, { submittedAt: "asc" }],
-  });
-  if (!next) return false;
-  try {
-    await prisma.$transaction((tx) => applyDecision(tx, next.id, "ACCEPT", { actorId: null, appUrl, reason: "Boşalan yere yedekten otomatik davet" }));
-    return true;
-  } catch (err) {
-    if (err instanceof ConflictError) return false;
-    throw err;
+  // Zamanlanmış iş üst üste çalışırsa iki çalıştırma aynı yedeği seçebilir; biri kazanır, diğeri
+  // çakışma alır ve sıradaki yedeği dener. Böylece boşalan yer davetsiz kalmaz, kimse iki kez davet edilmez.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const next = await prisma.application.findFirst({
+      where: { eventId, category, status: "RESERVE" },
+      orderBy: [{ selectionRank: { sort: "asc", nulls: "last" } }, { submittedAt: "asc" }],
+    });
+    if (!next) return false;
+    try {
+      await prisma.$transaction((tx) => applyDecision(tx, next.id, "ACCEPT", { actorId: null, appUrl, reason: "Boşalan yere yedekten otomatik davet" }));
+      return true;
+    } catch (err) {
+      if (!(err instanceof ConflictError)) throw err;
+      if (err.message === QUOTA_FULL) return false;
+    }
   }
+  return false;
 }
 
 /** Zamanlanmış iş: onay süresi dolan davetleri EXPIRED yapar ve yerine yedek çağırır. */
