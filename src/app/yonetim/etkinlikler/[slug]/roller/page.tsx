@@ -85,7 +85,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                 <Rozet ton="mor">{ROLE_LABELS[a.role]}</Rozet>
                 {canAssign && (
                   <ActionForm action={removeRoleAction.bind(null, event.id, a.id)} className="flex items-center gap-2">
-                    <SubmitButton variant="danger" pendingText="Kaldırılıyor…" confirm={`${a.user.name} kişisinin ${ROLE_LABELS[a.role]} rolü kaldırılır; bu etkinlikteki yetkisi biter.`}>
+                    <SubmitButton variant="danger" pendingText="Kaldırılıyor…" confirm={`${a.user.name} kişisinin ${ROLE_LABELS[a.role]} rolü kaldırılır; bu rolden gelen yetkileri biter.`}>
                       Kaldır
                     </SubmitButton>
                   </ActionForm>
