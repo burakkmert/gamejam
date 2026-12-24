@@ -5,7 +5,10 @@
 // Gönderim ayrı bir adımda yapılır; başarısız olursa kayıt korunur, e-posta FAILED olur
 // ve artan bekleme süreleriyle yeniden denenir.
 
+import { appUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/db";
+import { INVITE_MAIL_KIND } from "@/modules/accounts/invite-rules";
+import { prepareInviteMail } from "@/modules/accounts/invite-send";
 import type { EmailStatus, Prisma } from "@/generated/prisma/client";
 import type { Mailer } from "./mailer";
 import { MAX_EMAIL_ATTEMPTS, processEmailQueue, type QueuedEmail, type QueueStore } from "./queue-core";
@@ -46,6 +49,11 @@ export const prismaQueueStore: QueueStore = {
   },
   async markSent(id, attempts, at) {
     await prisma.emailMessage.update({ where: { id }, data: { status: "SENT", sentAt: at, attempts, lastError: null } });
+  },
+  prepare(row) {
+    // Davet bağlantısı kuyrukta saklanmaz; gönderim anında üretilir (modules/accounts/invite-send.ts).
+    if (row.kind === INVITE_MAIL_KIND) return prepareInviteMail(row, appUrl());
+    return Promise.resolve({ text: row.text, html: row.html });
   },
   async markFailed(id, attempts, error, retryAt) {
     // Bu arada başka bir işlem e-postayı devraldıysa onun sonucunun üzerine yazılmaz.

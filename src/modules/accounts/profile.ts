@@ -1,6 +1,7 @@
 // Profil düzenleme ve kullanıcı yönetimi (veritabanı işlemleri). Kurallar: profile-rules.ts.
 
 import { auditData } from "@/lib/audit";
+import { isInvitePending } from "./invite-rules";
 import { prisma } from "@/lib/db";
 import { ConflictError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { Prisma } from "@/generated/prisma/client";
@@ -60,11 +61,18 @@ export async function listUsers(query: UserListQuery) {
       isActive: true,
       isSystemAdmin: true,
       emailVerifiedAt: true,
+      passwordHash: true,
       createdAt: true,
       _count: { select: { roleAssignments: true } },
     },
   });
-  return { rows, total, page: win.current, pages: win.pages };
+  // Şifre özeti sayfaya gitmez; yalnızca "davet bekliyor" bilgisi (şifresi henüz belirlenmemiş hesap).
+  return {
+    rows: rows.map(({ passwordHash, ...u }) => ({ ...u, invitePending: isInvitePending({ passwordHash, isActive: u.isActive }) })),
+    total,
+    page: win.current,
+    pages: win.pages,
+  };
 }
 
 /**
