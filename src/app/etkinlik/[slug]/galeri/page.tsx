@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm, Field, FileField, Select, SubmitButton } from "@/components/form";
 import { Pager } from "@/components/pager";
+import { RoomPageHead } from "@/components/room/page-head";
 import { can } from "@/lib/authz/permissions";
 import { formatDateTime } from "@/lib/datetime";
 import { PAGE_PARAM, pageHref, parsePage } from "@/lib/pagination";
@@ -11,11 +12,11 @@ import { getEventBySlug } from "@/modules/events/queries";
 import { listAlbums, listPosts, mediaViewer } from "@/modules/gallery/service";
 import { uploadAction } from "./actions";
 
-export const metadata: Metadata = { title: "Galeri" };
+export const metadata: Metadata = { title: "Anı Duvarı" };
 
 export default function GalleryPage({ params, searchParams }: PageProps<"/etkinlik/[slug]/galeri">) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-8 px-4 py-10 sm:px-6">
       <Suspense fallback={<p className="text-sm text-zinc-500">Yükleniyor…</p>}>
         <Content params={params} searchParams={searchParams} />
       </Suspense>
@@ -45,24 +46,23 @@ async function Content({
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <Link href={`/etkinlik/${slug}`} className="text-sm text-zinc-500 hover:underline">
+      <RoomPageHead zone="gallery" title="Anı Duvarı" lead="Galeri: etkinlikten fotoğraflar ve videolar.">
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href={`/etkinlik/${slug}`} className="text-sm font-bold underline-offset-4 hover:underline">
             ← {event.name}
           </Link>
-          <h1 className="mt-2 text-2xl font-semibold">Galeri</h1>
+          <Link href={`/etkinlik/${slug}/duvar`} className="gj-dugme-cizgi text-sm">
+            Canlı duvar (tam ekran) →
+          </Link>
         </div>
-        <Link href={`/etkinlik/${slug}/duvar`} className="text-sm underline">
-          Canlı duvar (tam ekran) →
-        </Link>
-      </div>
+      </RoomPageHead>
 
-      <form method="get" className="flex flex-wrap items-end gap-3" role="search">
+      <form method="get" className="gj-kart flex flex-wrap items-end gap-3 p-4" role="search">
         <div className="flex flex-col gap-1">
-          <label htmlFor="album" className="text-sm font-medium">
+          <label htmlFor="album" className="text-sm font-bold">
             Albüm
           </label>
-          <select id="album" name="album" defaultValue={albumId ?? ""} className="rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900">
+          <select id="album" name="album" defaultValue={albumId ?? ""} className="gj-girdi">
             <option value="">Tümü</option>
             {albums.map((a) => (
               <option key={a.id} value={a.id}>
@@ -72,19 +72,19 @@ async function Content({
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="gun" className="text-sm font-medium">
+          <label htmlFor="gun" className="text-sm font-bold">
             Gün
           </label>
-          <input id="gun" name="gun" type="date" defaultValue={day ?? ""} className="rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900" />
+          <input id="gun" name="gun" type="date" defaultValue={day ?? ""} className="gj-girdi" />
         </div>
-        <button type="submit" className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">
+        <button type="submit" className="gj-dugme-cizgi text-sm">
           Filtrele
         </button>
       </form>
 
       {canPost && (
-        <details className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-          <summary className="cursor-pointer text-sm font-medium">Fotoğraf ya da video paylaş</summary>
+        <details className="gj-kart p-4">
+          <summary className="cursor-pointer text-sm font-bold">Fotoğraf ya da video paylaş</summary>
           <ActionForm action={uploadAction.bind(null, event.id)} className="mt-3 grid gap-3 sm:grid-cols-2" resetOnSuccess>
             <FileField name="file" label="Dosya" accept="image/png,image/jpeg,image/webp,video/mp4" hint="Görsel en fazla 5 MB, MP4 video en fazla 25 MB." />
             <Field name="caption" label="Açıklama" />
@@ -107,23 +107,23 @@ async function Content({
       {total === 0 ? (
         <p className="text-sm text-zinc-500">Gösterilecek paylaşım yok.</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
           {posts.map((p) => (
-            <li key={p.id} className="overflow-hidden rounded-md border border-zinc-200 dark:border-zinc-800">
-              <Link href={`/etkinlik/${slug}/galeri/${p.id}`} className="block">
+            <li key={p.id}>
+              <Link href={`/etkinlik/${slug}/galeri/${p.id}`} className="oda-polaroid">
                 {p.kind === "IMAGE" ? (
                   // eslint-disable-next-line @next/next/no-img-element -- erişim kontrollü adres, küçük WebP kopya
-                  <img src={`/api/galeri/${p.id}/kucuk`} alt={p.caption || `${p.author.name} paylaşımı`} loading="lazy" className="aspect-square w-full object-cover" />
+                  <img src={`/api/galeri/${p.id}/kucuk`} alt={p.caption || `${p.author.name} paylaşımı`} loading="lazy" className="aspect-square w-full rounded-sm object-cover" />
                 ) : (
-                  <div className="flex aspect-square items-center justify-center bg-zinc-900 text-sm text-white">▶ Video</div>
+                  <div className="flex aspect-square items-center justify-center rounded-sm bg-zinc-950 text-sm font-bold text-white">▶ Video</div>
                 )}
-                <div className="p-2 text-xs">
-                  <p className="line-clamp-1">{p.caption || "—"}</p>
-                  <p className="text-zinc-500">
+                <div className="px-1 pt-2 text-xs">
+                  <p className="line-clamp-1 text-sm font-bold">{p.caption || "—"}</p>
+                  <p className="oda-polaroid-alt">
                     {p.author.name} · ♥ {p._count.likes} · 💬 {p._count.comments}
                     {p.status === "HIDDEN" ? " · gizli" : ""}
                   </p>
-                  <p className="text-zinc-500">{formatDateTime(p.createdAt)}</p>
+                  <p className="oda-polaroid-alt">{formatDateTime(p.createdAt)}</p>
                 </div>
               </Link>
             </li>
