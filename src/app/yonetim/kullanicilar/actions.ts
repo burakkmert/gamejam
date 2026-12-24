@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { appUrl } from "@/lib/app-url";
 import { requireUser } from "@/lib/auth/server";
 import { canSystem } from "@/lib/authz/permissions";
 import { ForbiddenError } from "@/lib/errors";
@@ -9,6 +10,7 @@ import { flushEmailsAfterResponse } from "@/lib/mail/dispatch";
 import { inviteUser, resendInviteAsAdmin } from "@/modules/accounts/invite";
 import { inviteSchema } from "@/modules/accounts/invite-rules";
 import { setUserActive } from "@/modules/accounts/profile";
+import { decideRoleRequestAsAdmin } from "@/modules/accounts/role-requests";
 
 export async function setUserActiveAction(targetId: string, active: boolean): Promise<FormState> {
   try {
@@ -48,4 +50,17 @@ export async function resendInviteAction(targetId: string): Promise<FormState> {
   flushEmailsAfterResponse();
   revalidatePath("/yonetim/kullanicilar");
   return { done: true, message: "Davet yeniden gönderildi; önceki bağlantı artık çalışmaz." };
+}
+
+/** Kayıtla gelen rol isteğini onaylar ya da reddeder. Kişiye sonuç e-postayla gider. */
+export async function decideRoleRequestAction(requestId: string, decision: "approve" | "reject"): Promise<FormState> {
+  try {
+    const user = await requireUser();
+    await decideRoleRequestAsAdmin({ userId: user.id, isSystemAdmin: user.isSystemAdmin }, requestId, decision, appUrl());
+  } catch (err) {
+    return errorToFormState(err);
+  }
+  flushEmailsAfterResponse();
+  revalidatePath("/", "layout");
+  return { done: true, message: decision === "approve" ? "İstek onaylandı; rol verildi ve kişiye e-posta gitti." : "İstek reddedildi; kişiye e-posta gitti." };
 }
