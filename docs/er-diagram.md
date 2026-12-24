@@ -32,6 +32,8 @@ erDiagram
         string name
         string passwordHash "argon2id"
         string studentNumber UK "öğrenciler için"
+        string schoolEmail UK "kişisel e-postalı kayıtta beyan; doğrulanmadı"
+        string claimedStudentNumber UK "kişisel e-postalı kayıtta beyan"
         string phone
         datetime emailVerifiedAt
         boolean isActive
@@ -106,6 +108,7 @@ erDiagram
     EventSettings {
         string eventId PK
         string allowedEmailDomain
+        boolean allowPersonalEmail "varsayılan false"
         int programmerQuota
         int designerQuota
         int reserveCount

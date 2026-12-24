@@ -2,6 +2,15 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
+## Yayımlanmadı
+
+### Eklenenler
+- Okul e-postasına ulaşamayan öğrenci için kişisel e-postayla kayıt ve başvuru. Etkinlik ayarlarında "Kişisel e-postayla başvuruya izin ver" (varsayılan kapalı; kapalıyken davranış aynı, kopyalanan etkinlikte de kapalı başlar). Yayındaki en az bir etkinlikte açıksa `/kayit` sayfasının "Öğrenciyim" yolunda "Okul e-postama ulaşamıyorum" seçeneği çıkar: kişisel e-posta, okul e-postası ve öğrenci numarası istenir, doğrulama kişisel adrese gider, okul adresinin alan adı bugünkü kuralla denetlenir. Aynı okul adresi ya da numarayla ikinci hesap açılamaz; başkası bir öğrencinin okul adresini yazarak onun kaydını kilitleyemez, adresin sahibi normal yoldan kayıt olabilir. Çakışma mesajları hesabın kime ait olduğunu söylemez; kayıt hız sınırı ortak.
+- Bu hesap "öğrenciliği doğrulanmadı" sayılır ve yalnızca ayarı açık etkinliğe transkriptle başvurabilir. Organizatör başvuru listesinde rozet, başvuru ekranında uyarı görür; transkripti inceleyip "Öğrenciliği doğrula" ya da "Öğrenciliği reddet" der. Doğrulanmadan kabul, asil ya da yedek yapılamaz (sunucuda; elle karar, sıralamayı uygulama ve yedekten otomatik davet). Denetim kayıtları: `account.personal_email_registered`, `application.student_verified`, `application.student_rejected`. (Veritabanı: `User.schoolEmail`, `User.claimedStudentNumber`, `EventSettings.allowPersonalEmail`; migrasyon `20261225120000_kisisel_eposta`, yalnızca sütun ekler.)
+
+### Değişenler
+- Beyan edilen okul adresi hiçbir yerde doğrulanmış gibi gösterilmez: profil, panel, başvuru formu ve Kullanıcılar listesi "doğrulanmadı" der. E-posta doğrulama mesajı bu hesaplarda sonraki adımı anlatır.
+
 ## 1.1.0 — 2026-12-25
 
 ### Eklenenler

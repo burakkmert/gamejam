@@ -58,6 +58,7 @@ Başvuru noktası OWASP ASVS 4 seviye 2'dir. Kontrollerin ayrıntısı [security
 | T20 | D | Dış servis kesintisi (SMTP, GitHub, depo) | E-posta kuyruğu ve yeniden deneme. GitHub yoksa puan "bekliyor" kalır, organizatör elle verir. Depo hatası kayıt işaretlemez, sonra yeniden denenir. | KT-04, KT-21, `integration/retention.test.ts` |
 | T21 | E | Bağımlılıktaki bilinen açık | `npm audit` (yüksek ve kritik) her gönderimde çalışır. Dependabot güvenlik güncellemesi açar. | CI `security` işi |
 | T22 | S | Sahte sertifika | Her sertifikanın benzersiz numarası ve QR doğrulama sayfası var. İptal edilen belge "geçersiz" görünür. | KT-22 |
+| T23 | S | Kişisel e-postayla kayıtta başkasının okul adresini ya da numarasını kullanmak; kaydı kilitlemek; hesap varlığını yoklamak | Okul adresi ve numara yalnızca beyan sütunlarına yazılır, doğrulanmış sayılmaz; öğrencilik organizatör transkripti inceleyince doğrulanır ve doğrulanmadan kabul, asil, yedek sunucuda reddedilir. Gerçek sahip okul e-postasını doğrulayarak normal yoldan kaydolabilir; beyan o arada doğrulanmış bir hesaba aitse onay reddedilir. Bütün çakışmalarda tek genel mesaj; kayıt hız sınırı ortak. | `integration/personal-email.test.ts`, `unit/personal-email.test.ts`, uçtan uca `kisisel-eposta.spec.ts` |
 
 ## Kalan riskler
 

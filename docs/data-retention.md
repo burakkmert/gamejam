@@ -22,7 +22,7 @@ her çalıştığında `purgeExpiredData()` ile silinir (`src/modules/retention`
 
 | Veri | Neden |
 | --- | --- |
-| Ad, öğrenci numarası, bölüm, başvuru durumu | Önceki yıllarda reddedilen öğrencinin yeni başvuruda tanınması bir iş kuralıdır (KT-03). Geçmiş etkinliklerin katılımcı listesi ve istatistikleri de bunlara dayanır. |
+| Ad, öğrenci numarası (kişisel e-postalı kayıtta beyan edilen okul adresi ve numara dahil), bölüm, başvuru durumu | Önceki yıllarda reddedilen öğrencinin yeni başvuruda tanınması bir iş kuralıdır (KT-03). Geçmiş etkinliklerin katılımcı listesi ve istatistikleri de bunlara dayanır. |
 | Sertifikalar | Belge, QR doğrulama sayfasından yıllar sonra da doğrulanabilmelidir. |
 | Jüri puanları, sonuçlar, oyunlar | Arşivin bütünlüğü; değiştirilemez kayıtlardır. |
 | Hakedişler ve düzeltmeleri | Mali kayıt; muhasebe denetimi için değiştirilemez. |
