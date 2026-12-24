@@ -5,6 +5,7 @@ import { isInvitePending } from "./invite-rules";
 import { prisma } from "@/lib/db";
 import { ConflictError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { Prisma } from "@/generated/prisma/client";
+import { roleViewFor } from "./role-view";
 import { deactivationBlock, DEACTIVATION_BLOCK_MESSAGES, pageWindow, type ProfileInput, type UserListQuery } from "./profile-rules";
 
 export function loadProfile(userId: string) {
@@ -16,12 +17,26 @@ export function loadProfile(userId: string) {
 
 /** Kullanıcı kendi ad, telefon ve öğrenci numarasını günceller. E-posta burada değişmez (doğrulama gerektirir). */
 export async function updateProfile(userId: string, input: ProfileInput): Promise<void> {
-  const before = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, phone: true, studentNumber: true } });
+  const before = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { name: true, phone: true, studentNumber: true, isSystemAdmin: true },
+  });
+  // Öğrenci numarası alanı yalnızca öğrenciye gösterilir. Gösterilmeyen kişinin formundan elle gönderilen
+  // değer yok sayılır ve kayıtlı değer silinmez.
+  const { isStudent } = await roleViewFor(userId, before.isSystemAdmin);
+  const data = isStudent ? input : { name: input.name, phone: input.phone };
   try {
     await prisma.$transaction([
-      prisma.user.update({ where: { id: userId }, data: input }),
+      prisma.user.update({ where: { id: userId }, data }),
       prisma.auditLog.create({
-        data: auditData({ actorId: userId, action: "user.profile.update", entityType: "User", entityId: userId, before, after: input }),
+        data: auditData({
+          actorId: userId,
+          action: "user.profile.update",
+          entityType: "User",
+          entityId: userId,
+          before: { name: before.name, phone: before.phone, studentNumber: before.studentNumber },
+          after: data,
+        }),
       }),
     ]);
   } catch (err) {

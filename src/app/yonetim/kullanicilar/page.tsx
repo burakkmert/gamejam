@@ -7,11 +7,13 @@ import { canSystem } from "@/lib/authz/permissions";
 import { prisma } from "@/lib/db";
 import { formatDate } from "@/lib/datetime";
 import { listUsers } from "@/modules/accounts/profile";
+import { listPendingRoleRequests } from "@/modules/accounts/role-requests";
 import { ASSIGNABLE_ROLES } from "@/modules/events/event.schema";
 import { ROLE_LABELS } from "@/modules/events/labels";
 import { parseUserListQuery, USER_STATUS_FILTERS, userListHref, type UserListQuery } from "@/modules/accounts/profile-rules";
 import { Loading, NoAccess } from "../etkinlikler/ui";
-import { inviteUserAction, resendInviteAction, setUserActiveAction } from "./actions";
+import { RoleRequestList } from "../role-request-list";
+import { decideRoleRequestAction, inviteUserAction, resendInviteAction, setUserActiveAction } from "./actions";
 
 export const metadata: Metadata = { title: "Kullanıcılar" };
 
@@ -33,9 +35,11 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
   const user = await requireUser();
   if (!canSystem({ userId: user.id, isSystemAdmin: user.isSystemAdmin }, "system.users.manage")) return <NoAccess />;
   const query = parseUserListQuery(await searchParams);
-  const [{ rows, total, page, pages }, events] = await Promise.all([
+  const actor = { userId: user.id, isSystemAdmin: user.isSystemAdmin };
+  const [{ rows, total, page, pages }, events, requests] = await Promise.all([
     listUsers(query),
     prisma.event.findMany({ where: { status: { not: "ARCHIVED" } }, orderBy: [{ year: "desc" }, { name: "asc" }], select: { id: true, name: true } }),
+    listPendingRoleRequests(actor),
   ]);
 
   return (
@@ -44,6 +48,16 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
         Pasifleştirilen hesap giriş yapamaz ve açık oturumları kapanır. Başvuru, oyun ve sertifika gibi verileri silinmez;
         hesap istendiğinde yeniden etkinleştirilebilir.
       </p>
+      <section id="istekler" aria-labelledby="istek-baslik" className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white/70 p-4 dark:border-white/10 dark:bg-white/5">
+        <h2 id="istek-baslik" className="text-lg font-semibold">
+          Bekleyen rol istekleri ({requests.length})
+        </h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Eğitmen, jüri ve ekip üyeleri /kayit sayfasından kendisi kaydolur ve bir rol ister. İstek onaylanana kadar hesap hiçbir
+          etkinlik yetkisi almaz. E-postası doğrulanmamış istek onaylanamaz.
+        </p>
+        <RoleRequestList requests={requests} showEvent decideAction={(id, d) => decideRoleRequestAction.bind(null, id, d)} canDecide={() => true} />
+      </section>
       <section aria-labelledby="davet-baslik" className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white/70 p-4 dark:border-white/10 dark:bg-white/5">
         <h2 id="davet-baslik" className="text-lg font-semibold">
           Kişi davet et

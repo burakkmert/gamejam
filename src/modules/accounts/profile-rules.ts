@@ -21,7 +21,8 @@ const studentNumberField = z
 export const profileSchema = z.object({
   name: z.string().trim().min(3, "Adınızı ve soyadınızı girin.").max(100, "En fazla 100 karakter olabilir."),
   phone: phoneField,
-  studentNumber: studentNumberField,
+  // Alan yalnızca öğrenciye gösterilir; gönderilmezse kayıtlı değer olduğu gibi kalır.
+  studentNumber: studentNumberField.optional(),
 });
 
 export type ProfileInput = z.infer<typeof profileSchema>;

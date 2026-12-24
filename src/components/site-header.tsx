@@ -7,6 +7,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { getCurrentSession } from "@/lib/auth/server";
+import { getRoleView } from "@/modules/accounts/role-view";
 import { currentPhase } from "@/modules/events/phases";
 import { getFeaturedEvent } from "@/modules/events/queries";
 import { unreadCount } from "@/modules/notify/service";
@@ -49,13 +50,20 @@ async function featuredRef(): Promise<FeaturedRef | null> {
   return { slug: featured.slug, openPhase: currentPhase(featured.phases, new Date()), timelineVisible: featured.timelineVisible };
 }
 
+/** Görevlinin menüdeki ana işi (ziyaretçi ve öğrencide null): giriş yapan kişinin rol görünümünden. */
+async function staffJob() {
+  const view = await getRoleView();
+  return view.studentNav ? null : view.primary;
+}
+
 async function FeaturedNav() {
-  return <NavLinks links={mainNav(await featuredRef())} />;
+  const [ref, job] = await Promise.all([featuredRef(), staffJob()]);
+  return <NavLinks links={mainNav(ref, job)} />;
 }
 
 async function FeaturedMobileNav() {
-  const ref = await featuredRef();
-  return <MobileMenu links={mainNav(ref)} zones={studioZones(ref)} />;
+  const [ref, job] = await Promise.all([featuredRef(), staffJob()]);
+  return <MobileMenu links={mainNav(ref, job)} zones={studioZones(ref, job)} />;
 }
 
 async function FeaturedPhaseLight() {

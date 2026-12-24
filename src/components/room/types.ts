@@ -27,6 +27,8 @@ export interface RoomAward {
 export interface RoomData {
   /** Odanın ışığını belirleyen aşama (currentPhase). */
   phase: RoomPhase;
+  /** Giriş yapan kişi görevliyse masa (desks) rolünün ana işini gösterir; başvuru ve teslim metinleri çıkmaz. */
+  staffDesk: boolean;
   event: { name: string; year: number; status: string; quota: number | null } | null;
   /** Geri sayım: açık aşamanın bitişi ya da sıradaki aşamanın başlangıcı. */
   countdown: { label: string; target: string; remainingMs: number } | null;

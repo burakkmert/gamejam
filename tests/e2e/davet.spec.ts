@@ -103,7 +103,7 @@ test("giriş ve kayıt sayfaları kimin nereden gireceğini söyler", async ({ p
   await page.goto("/giris");
   await expect(page.getByText("Öğrenci, eğitmen, jüri ve organizatör aynı yerden girer")).toBeVisible();
   await page.goto("/kayit");
-  await expect(page.getByText("Eğitmen ya da jüriyseniz hesabınızı organizasyon ekibi davetle açar")).toBeVisible();
+  await expect(page.getByText("Eğitmen ya da jüriyseniz hesabınızı organizasyon ekibi davetle de açabilir")).toBeVisible();
 });
 
 test("organizatör Roller sayfasında hesabı olmayan kişiyi davet eder; kişi listede davet bekler", async ({ page, request }) => {

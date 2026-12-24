@@ -11,6 +11,8 @@ erDiagram
     User |o--o{ LoginAttempt : "giriş denemeleri"
     User ||--o{ EventRoleAssignment : "rol alır"
     Event ||--o{ EventRoleAssignment : "rolleri tanımlar"
+    User ||--o{ RoleRequest : "rol ister"
+    Event ||--o{ RoleRequest : "rol istekleri"
     Event ||--|| EventSettings : "ayarlarını tutar"
     Event ||--o{ EventPhase : "aşamalara ayrılır"
     Event ||--o{ EventTheme : "tema sürümleri"
@@ -93,6 +95,14 @@ erDiagram
         string userId FK
         enum role "ORGANIZER, INSTRUCTOR, ASSISTANT_INSTRUCTOR, JURY, PARTICIPANT, APPLICANT"
     }
+    RoleRequest {
+        string id PK
+        string userId FK
+        string eventId FK
+        enum role "ORGANIZER, INSTRUCTOR, ASSISTANT_INSTRUCTOR, JURY"
+        enum status "PENDING, APPROVED, REJECTED"
+        string decidedById FK
+    }
     EventSettings {
         string eventId PK
         string allowedEmailDomain
@@ -161,6 +171,7 @@ erDiagram
 
 | Karar | Neden |
 | --- | --- |
+| Kayıtta istenen rol `RoleRequest` içinde, onaylanınca `EventRoleAssignment` olur | Formdan gelen rol isteği yetki vermez; yetki yalnızca atamalardan hesaplanır. |
 | Roller `User` tablosunda değil, `EventRoleAssignment` içinde | Aynı kişi bir etkinlikte katılımcı, sonraki yıl eğitmen olabilir (madde 01). Yetki her zaman "bu kullanıcının bu etkinlikteki rolü" sorusuyla kontrol edilir. |
 | Yalnızca sistem yöneticiliği `User` üzerinde | Etkinlikten bağımsız tek rol bu. |
 | Oturum ve token'ların kendisi değil özeti saklanır | Veritabanı sızsa bile oturumlar ve sıfırlama bağlantıları kullanılamaz. |

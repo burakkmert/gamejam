@@ -21,6 +21,11 @@ const BY_LABEL: Record<string, CassetteId> = {
   "Ana Sayfa": "home",
   "Oyuna Katıl": "desks",
   "Oyununu Teslim Et": "desks",
+  // Görevlilerde aynı yerde duran rolün ana işi; kaset aynıdır.
+  Yönetim: "desks",
+  Eğitimlerim: "desks",
+  Değerlendirme: "desks",
+  "Rol İsteğim": "desks",
   "Görev Haritası": "program",
   "Oyun Salonu": "arcade",
   "Kupa Odası": "jury",

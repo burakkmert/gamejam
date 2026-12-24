@@ -5,9 +5,12 @@ Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayı
 ## Yayımlanmadı
 
 ### Eklenenler
+- Ekip kaydı: `/kayit` sayfasında "Öğrenciyim" ya da "Eğitmen, jüri veya ekiptenim" seçilir. Ekip kaydı her geçerli e-postayla yapılır; kişi istediği rolü ve yayındaki bir etkinliği seçer. Hesap açılır, e-posta doğrulanır ama rol verilmez: istek "onay bekliyor" olarak kaydedilir. Sistem yöneticisi Kullanıcılar sayfasında, organizatör etkinliğin Roller sayfasında onaylar ya da reddeder; organizatör rolünü yalnızca sistem yöneticisi onaylar. Kayıtta IP başına saatlik sınır var. (Veritabanı: `RoleRequest` tablosu, migrasyon `20261224120000_rol_istekleri`.)
 - Davetle hesap açma: eğitmen, yardımcı eğitmen, jüri ve organizatörün hesabını sistem yöneticisi (Kullanıcılar sayfası) ya da organizatör (etkinliğin Roller sayfası) davetle açar. Kişi, e-postadaki 72 saat geçerli, tek kullanımlık bağlantıda (`/hesap-ac`) şifresini belirler. Bekleyen davetler listede "Davet bekliyor" görünür ve yeniden gönderilebilir. Davet bekleyen kişi şifresini sıfırlama bağlantısıyla belirlerse e-postası doğrulanmış sayılır ve davet bağlantıları geçersiz olur.
 
 ### Değişenler
+- Ekranlar giriş yapan kişinin rolüne göre: panelin en üstünde her rolün işi belirgin kartlarla durur (yönetici, organizatör, eğitmen ve yardımcı, jüri, katılımcı, başvuru sahibi, onay bekleyen); birden fazla rolü olan hepsini görür. "Oyuncu Paneli" adı yalnızca öğrencide kaldı; diğerlerinde role uygun ad var (Yönetim Paneli, Eğitmen Paneli, Jüri Paneli…). Üst menü, telefon menüsü ve ana sayfadaki oda: "Oyuna Katıl" ve "Oyununu Teslim Et" yalnızca ziyaretçi ve öğrencide; görevlilerde aynı yerde rolün ana işi (Yönetim, Eğitimlerim, Değerlendirme, Rol İsteğim). Profilde öğrenci numarası yalnızca öğrencide görünür; gizliyken gönderilen değer yok sayılır, kayıtlı değer silinmez. Görevli başvuru formu ve "Başvur" düğmesi görmez. Yetki kontrolleri değişmedi.
+- Kayıt sayfasındaki davet cümlesi "davetle de açabilir" oldu (artık ekip de kendisi kaydolabilir). E-posta doğrulama mesajı role göre.
 - Oyun odası arayüzünün temeli: Archivo yazı tipi, neon yeşil ve lacivert renkler, açık ve koyu temada yeni üst menü.
 - Menü ve oda adları: Oyuna Katıl, Görev Haritası, Oyun Salonu, Kupa Odası, Anı Duvarı, Kayıtlı Oyunlar. Adresler aynı kaldı.
 - Giriş sayfası öğrenci, eğitmen, jüri ve organizatörün aynı yerden girdiğini; kayıt sayfası eğitmen ve jüri hesaplarının davetle açıldığını söyler. E-posta kuyruğu, gönderimden hemen önce metni tamamlayabilir (davet bağlantısı kuyrukta saklanmaz).

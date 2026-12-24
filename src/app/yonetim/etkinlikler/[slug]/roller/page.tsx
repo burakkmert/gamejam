@@ -2,11 +2,14 @@ import { Suspense } from "react";
 import { ActionForm, Field, Select, SubmitButton } from "@/components/form";
 import { prisma } from "@/lib/db";
 import { isInvitePending } from "@/modules/accounts/invite-rules";
+import { canDecideRoleRequest } from "@/modules/accounts/role-request-rules";
+import { listEventRoleRequests } from "@/modules/accounts/role-requests";
 import { ASSIGNABLE_ROLES } from "@/modules/events/event.schema";
 import { loadManagedEvent } from "@/modules/events/guard";
 import { ROLE_LABELS } from "@/modules/events/labels";
 import { Loading, NoAccess, ReadOnlyNotice, Section } from "../../ui";
-import { assignRoleAction, removeRoleAction, resendInviteAction } from "../actions";
+import { RoleRequestList } from "../../../role-request-list";
+import { assignRoleAction, decideRoleRequestAction, removeRoleAction, resendInviteAction } from "../actions";
 
 export default function EventRolesPage({ params }: PageProps<"/yonetim/etkinlikler/[slug]/roller">) {
   return (
@@ -18,7 +21,7 @@ export default function EventRolesPage({ params }: PageProps<"/yonetim/etkinlikl
 
 async function Content({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { event, allowed, canDo } = await loadManagedEvent(slug);
+  const { event, allowed, canDo, actor } = await loadManagedEvent(slug);
   if (!allowed) return <NoAccess />;
   const canAssign = canDo("event.roles.assign");
 
@@ -28,8 +31,24 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     orderBy: [{ role: "asc" }, { createdAt: "asc" }],
   });
 
+  const requests = canAssign ? await listEventRoleRequests(actor) : [];
+  const decider = { isSystemAdmin: actor.isSystemAdmin, organizesEvent: actor.roles.includes("ORGANIZER") };
+
   return (
     <div className="flex flex-col gap-6">
+      {canAssign && (
+        <Section
+          title={`Bekleyen rol istekleri (${requests.length})`}
+          description="Kayıt sırasında bu etkinlik için rol isteyen kişiler. Onaylanana kadar hiçbir yetkileri yoktur; e-postası doğrulanmamış istek onaylanamaz."
+        >
+          <RoleRequestList
+            requests={requests}
+            showEvent={false}
+            decideAction={(id, d) => decideRoleRequestAction.bind(null, event.id, id, d)}
+            canDecide={(role) => canDecideRoleRequest(decider, role)}
+          />
+        </Section>
+      )}
       <Section title="Rol atamaları" description="Bir kişinin aynı etkinlikte birden fazla rolü olabilir. Etkinliğin son organizatörü kaldırılamaz.">
         {!canAssign && <ReadOnlyNotice archived={event.status === "ARCHIVED"} />}
         <ul className="divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
