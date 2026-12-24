@@ -33,13 +33,15 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   const event = await getEventBySlug(slug);
   if (!event || event.status === "DRAFT") notFound();
 
-  const header = (
-    <RoomPageHead zone="desks" name="Oyuna Katıl" title="Başvuru formu" lead="Karakterini yarat: bilgilerini doldur, transkriptini yükle, oyuna katıl.">
+  // Şeritteki ad role göre: öğrenci ve ziyaretçide "Oyuna Katıl", görevlide kendi panelinin adı.
+  const head = (name: string, lead: string) => (
+    <RoomPageHead zone="desks" name={name} title="Başvuru formu" lead={lead}>
       <Link href={`/etkinlik/${slug}`} className="w-fit text-sm font-bold underline-offset-4 hover:underline">
         ← {event.name}
       </Link>
     </RoomPageHead>
   );
+  const header = head("Oyuna Katıl", "Karakterini yarat: bilgilerini doldur, transkriptini yükle, oyuna katıl.");
 
   const session = await getCurrentSession();
   if (!session) {
@@ -67,10 +69,10 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   if (!view.isStudent) {
     return (
       <>
-        {header}
-        <p className="text-sm">
+        {head(view.panelTitle ?? "Panel", "Başvurular öğrenciler içindir; senin işin panelinde.")}
+        <p className="gj-kart px-5 py-4 text-sm">
           Başvuru formu öğrenciler içindir. Bu etkinlikteki işleriniz{" "}
-          <Link href="/panel" className="font-medium underline">
+          <Link href="/panel" className="font-bold underline">
             {view.panelTitle ?? "panelinizde"}
           </Link>{" "}
           bölümünde.

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { RoomPageHead } from "@/components/room/page-head";
+import { getRoleView } from "@/modules/accounts/role-view";
 import { ActionForm, Field, SubmitButton } from "@/components/form";
 import { formatDateTime } from "@/lib/datetime";
 import { TICKET_STATUS_LABELS } from "@/modules/jam/rules";
@@ -25,12 +26,13 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { event, actor, allowed, canDo } = await loadEventMember(slug, "support.handle");
   if (!allowed) return <p className="text-sm">Destek taleplerini yalnızca eğitmenler ve organizatörler görür.</p>;
+  const view = await getRoleView();
   const tickets = await listTickets(event.id);
   const manage = canDo("teams.manage");
 
   return (
     <>
-      <RoomPageHead zone="desks" title="Destek talepleri" lead={`${event.name}: takımların açtığı talepleri üstlen ve çöz.`}>
+      <RoomPageHead zone="desks" name={view.panelTitle ?? undefined} title="Destek talepleri" lead={`${event.name}: takımların açtığı talepleri üstlen ve çöz.`}>
         <Link href="/panel" className="w-fit text-sm font-bold underline-offset-4 hover:underline">
           ← Panel
         </Link>

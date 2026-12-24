@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { RoomPageHead } from "@/components/room/page-head";
+import { getRoleView } from "@/modules/accounts/role-view";
 import { ActionForm, Field, SubmitButton } from "@/components/form";
 import { formatDateTime } from "@/lib/datetime";
 import { CREATIVE_KIND_LABELS, inputName } from "@/modules/creative/rules";
@@ -33,13 +34,14 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   await connection();
   const { event, actor, allowed } = await loadEventMember(slug, "creative.submit");
   if (!allowed) return <p className="text-sm">Yaratıcı girdileri yalnızca katılımcılar gönderebilir.</p>;
+  const view = await getRoleView();
 
   const { types, deadline, mine, editable, progress } = await loadMyCreativeInputs(actor);
   const valueOf = (typeId: string, position: number) => mine.find((i) => i.typeId === typeId && i.position === position)?.value ?? "";
 
   return (
     <>
-      <RoomPageHead zone="desks" title="Yaratıcı girdiler" lead={`${event.name}: jamde takımına ilham olacak kavram, renk ve cümleler.`}>
+      <RoomPageHead zone="desks" name={view.panelTitle ?? undefined} title="Yaratıcı girdiler" lead={`${event.name}: jamde takımına ilham olacak kavram, renk ve cümleler.`}>
         <Link href="/panel" className="w-fit text-sm font-bold underline-offset-4 hover:underline">
           ← Panel
         </Link>
