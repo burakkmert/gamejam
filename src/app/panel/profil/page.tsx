@@ -46,7 +46,7 @@ async function Content() {
             <dt className="text-zinc-500 dark:text-zinc-400">Okul e-postası (beyan)</dt>
             <dd className="font-medium break-all">{profile.schoolEmail}</dd>
             <dd className="text-xs text-zinc-500 dark:text-zinc-400">
-              Doğrulanmadı. Kişisel e-postayla kayıt oldunuz; öğrenciliğiniz başvurunuzdaki transkripti organizasyon ekibi inceleyince
+              Doğrulanmadı. Kişisel e-postayla devam ediyorsunuz; öğrenciliğiniz başvurunuzdaki transkripti organizasyon ekibi inceleyince
               doğrulanır. Öğrenci no: {profile.claimedStudentNumber ?? "—"} (doğrulanmadı).
             </dd>
           </div>

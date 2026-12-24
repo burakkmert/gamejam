@@ -127,7 +127,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
       {ctx.personalAccount && !ctx.blocker && (
         <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
-          Kişisel e-postayla kayıt oldunuz; öğrenciliğiniz doğrulanmadı. Organizasyon ekibi yüklediğiniz transkripti inceleyip
+          Kişisel e-postayla devam ediyorsunuz; öğrenciliğiniz doğrulanmadı. Organizasyon ekibi yüklediğiniz transkripti inceleyip
           öğrenciliğinizi onaylamadan başvurunuz kabul edilemez. Öğrenci numaranız kayıtta beyan ettiğinizle aynı olmalı.
         </p>
       )}
