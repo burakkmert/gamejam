@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EventThemeBand } from "@/components/event-theme-band";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -36,9 +37,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   // Şeritteki ad role göre: öğrenci ve ziyaretçide "Oyuna Katıl", görevlide kendi panelinin adı.
   const head = (name: string, lead: string) => (
     <RoomPageHead zone="desks" name={name} title="Başvuru formu" lead={lead}>
-      <Link href={`/etkinlik/${slug}`} className="w-fit text-sm font-bold underline-offset-4 hover:underline">
-        ← {event.name}
-      </Link>
+      <EventThemeBand event={event} />
     </RoomPageHead>
   );
   const header = head("Oyuna Katıl", "Karakterini yarat: bilgilerini doldur, transkriptini yükle, oyuna katıl.");

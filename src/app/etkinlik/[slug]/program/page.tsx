@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EventThemeBand } from "@/components/event-theme-band";
 import Link from "next/link";
 import { Suspense } from "react";
 import { RoomPageHead } from "@/components/room/page-head";
@@ -67,9 +68,7 @@ async function Content({
   return (
     <>
       <RoomPageHead zone="program" title="Görev Haritası" lead="Eğitim programı: kamp oturumları, takvim ve devam durumun.">
-        <Link href={`/etkinlik/${slug}`} className="w-fit text-sm font-bold underline-offset-4 hover:underline">
-          ← {event.name}
-        </Link>
+        <EventThemeBand event={event} />
       </RoomPageHead>
 
       {summary && risk && (

@@ -2,23 +2,19 @@
 // ?onizleme=1 ile, tema düzenleme yetkisi olan kişi yayınlanmamış taslak temayı görür.
 
 import { notFound } from "next/navigation";
-import { Suspense, type CSSProperties, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { RoomTrail } from "@/components/room/page-head";
 import { getCurrentSession } from "@/lib/auth/server";
 import { getRoleView } from "@/modules/accounts/role-view";
 import { can } from "@/lib/authz/permissions";
 import { getEventActor } from "@/lib/authz/server";
 import { formatDate, formatDateTime } from "@/lib/datetime";
-import { prisma } from "@/lib/db";
 import { ROLE_LABELS } from "@/modules/events/labels";
 import { currentPhase, nextPhaseStart, PHASE_LABELS, PHASE_ORDER } from "@/modules/events/phases";
 import { getEventBySlug, getEventPageData } from "@/modules/events/queries";
-import {
-  fontStack,
-  parseHomeLayout,
-  readableTextOn,
-  type HomeBlock,
-} from "@/modules/events/theme";
+import { parseHomeLayout, type HomeBlock } from "@/modules/events/theme";
+import { loadEventTheme } from "@/modules/events/theme-loader";
+import { themeStyle } from "@/modules/events/theme-style";
 import { fileUrl } from "@/lib/storage/files";
 import Link from "next/link";
 import { Countdown } from "./countdown";
@@ -56,25 +52,12 @@ async function EventHome({
   // Taslak etkinlik ziyaretçiye hiç gösterilmez.
   if (event.status === "DRAFT" && !preview) notFound();
 
-  const theme = preview
-    ? await prisma.eventTheme.findFirst({ where: { eventId: event.id }, orderBy: { version: "desc" } })
-    : event.activeThemeId
-      ? await prisma.eventTheme.findUnique({ where: { id: event.activeThemeId } })
-      : null;
+  const theme = await loadEventTheme(event, preview);
 
   const [{ phases, sponsors, faqs, people }, view] = await Promise.all([getEventPageData(event.id), getRoleView()]);
   const now = new Date();
   const layout = parseHomeLayout(theme?.homeLayout);
-  const primary = theme?.primaryColor ?? "#18181B";
-  const secondary = theme?.secondaryColor ?? "#F4F4F5";
-
-  const style = {
-    "--primary": primary,
-    "--secondary": secondary,
-    "--on-primary": readableTextOn(primary),
-    "--on-secondary": readableTextOn(secondary),
-    "--font-heading": fontStack(theme?.fontFamily ?? "Inter"),
-  } as CSSProperties;
+  const style = themeStyle(theme);
 
   const active = currentPhase(phases, now);
   const next = nextPhaseStart(phases, now);

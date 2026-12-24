@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EventThemeBand } from "@/components/event-theme-band";
 import Link from "next/link";
 import { Suspense } from "react";
 import { RoomPageHead } from "@/components/room/page-head";
@@ -39,6 +40,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     <>
       <RoomPageHead zone="stage" title="Game Jam" lead={`${event.name}: jam teması, teslim süresi ve yarışma kuralları.`}>
         <div className="flex flex-wrap items-center gap-3">
+          <EventThemeBand event={event} />
           <Link href="/panel" className="w-fit text-sm font-bold underline-offset-4 hover:underline">
             ← Panel
           </Link>

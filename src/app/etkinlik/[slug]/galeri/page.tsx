@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EventThemeBand } from "@/components/event-theme-band";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -48,9 +49,7 @@ async function Content({
     <>
       <RoomPageHead zone="gallery" title="Anı Duvarı" lead="Galeri: etkinlikten fotoğraflar ve videolar.">
         <div className="flex flex-wrap items-center gap-3">
-          <Link href={`/etkinlik/${slug}`} className="text-sm font-bold underline-offset-4 hover:underline">
-            ← {event.name}
-          </Link>
+          <EventThemeBand event={event} />
           <Link href={`/etkinlik/${slug}/duvar`} className="gj-dugme-cizgi text-sm">
             Canlı duvar (tam ekran) →
           </Link>
