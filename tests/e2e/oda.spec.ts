@@ -1,5 +1,5 @@
-// Ana sayfadaki oyun odası (geniş ekran): yakınlaşmalardan "Odaya dön", oyun yüklenirken geri dönüş.
-// Telefondaki karşılıkları mobil.spec.ts'tedir.
+// Ana sayfadaki oyun odası (geniş ekran): yakınlaşmalardan "Odaya dön", oyun yüklenirken geri dönüş,
+// menüdeki "Ana Sayfa" kaseti. Telefondaki karşılıkları mobil.spec.ts'tedir.
 
 import { expect, test, type Page } from "@playwright/test";
 import { expectOnScreen } from "./helpers";
@@ -133,5 +133,47 @@ test.describe("oyun odası: Odaya dön", () => {
       await page.locator(".oda-panel a.oda-kaset").first().click();
       await page.waitForURL("**/oyunlar/**");
     });
+  });
+});
+
+test.describe("menüdeki Ana Sayfa kaseti", () => {
+  const homeCassette = (page: Page) =>
+    page.getByRole("navigation", { name: "Ana menü" }).getByRole("link", { name: "Ana Sayfa", exact: true });
+
+  test("ana sayfadayken odayı başlangıç görünümüne döndürür", async ({ page }) => {
+    await openRoom(page);
+    const stage = page.locator('.oda-menu a[data-zone="stage"]');
+    await expect(stage).toHaveAttribute("aria-current", "true");
+
+    // TV'de başka bir satıra girilmişken.
+    await page.locator('.oda-menu a[data-zone="desks"]').click();
+    await expect(page.locator(".oda-ekran")).toBeVisible();
+    await homeCassette(page).click();
+    await expectHome(page);
+    await expect(stage).toHaveAttribute("aria-current", "true");
+    expect(new URL(page.url()).pathname).toBe("/");
+
+    // Eşya yakınlaşmasındayken.
+    await page.locator('a.oda-spot[data-zone="gallery"]').click();
+    await expect(page.locator(".oda-panel")).toBeVisible();
+    await homeCassette(page).click();
+    await expectHome(page);
+  });
+
+  test("oyun yüklenirken basılınca oyun açılmaz", async ({ page }) => {
+    await openRoom(page);
+    await bootGame(page);
+    await homeCassette(page).click();
+    await expectHome(page);
+    await page.waitForTimeout(PAST_BOOT_MS);
+    expect(new URL(page.url()).pathname).toBe("/");
+  });
+
+  test("başka sayfadayken ana sayfaya gider", async ({ page }) => {
+    await page.goto("/arsiv");
+    await homeCassette(page).click();
+    await page.waitForURL((u) => u.pathname === "/");
+    await expect(page.locator("a.zone").first()).toBeVisible();
+    await expectHome(page);
   });
 });

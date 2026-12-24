@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { StudioZoneId, StudioZoneLink } from "@/components/site-links";
-import { RETURN_KEY } from "@/components/studio/room-return";
+import { RETURN_KEY, ROOM_START_EVENT } from "@/components/studio/room-return";
 import type { BugHunt } from "./bug-hunt";
 import { cameraFor, isObjectZone, OBJECTS, tvTransform, WALK_ORDER, type Camera, type CameraTarget, type ObjectZone } from "./geometry";
 import { createSynth, readSoundPref, saveSoundPref, SOUND_KEY, type Synth } from "./sound";
@@ -179,6 +179,7 @@ export function RoomScene({ data }: { data: RoomData }) {
   const zoneLinks = useRef<Map<string, HTMLAnchorElement>>(new Map());
   const lastZone = useRef<HTMLElement | null>(null);
   const keyRef = useRef<(k: Key) => void>(() => {});
+  const startRef = useRef<() => void>(() => {});
   const poseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const bubbleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pinKey = useRef(0);
@@ -470,6 +471,20 @@ export function RoomScene({ data }: { data: RoomData }) {
     if (back) requestAnimationFrame(() => back.focus({ preventScroll: true }));
   }
 
+  /** Menüdeki "Ana Sayfa": oda ilk açıldığı görünüme döner (kamera odada, TV menüsünde ilk satır). */
+  function start() {
+    clearLater();
+    if (eng.current) eng.current.game = null;
+    setGameReady(false);
+    setGameOver(null);
+    setPose("idle", 0);
+    setBubble((b) => ({ ...b, on: false }));
+    lastZone.current = null;
+    setPlace({ kind: "home" });
+    setSel("stage");
+    mood("stage", false);
+  }
+
   function visit(id: ObjectZone, from?: HTMLElement | null) {
     if (from) lastZone.current = from;
     if (eng.current) eng.current.game = null;
@@ -596,7 +611,13 @@ export function RoomScene({ data }: { data: RoomData }) {
   }
   useEffect(() => {
     keyRef.current = key;
+    startRef.current = start;
   });
+  useEffect(() => {
+    const on = () => startRef.current();
+    window.addEventListener(ROOM_START_EVENT, on);
+    return () => window.removeEventListener(ROOM_START_EVENT, on);
+  }, []);
 
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;

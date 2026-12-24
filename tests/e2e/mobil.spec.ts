@@ -90,3 +90,17 @@ test("oyun yüklenirken 'Odaya dön' oyunu iptal eder", async ({ page }) => {
   await page.waitForTimeout(3500);
   expect(new URL(page.url()).pathname).toBe("/");
 });
+
+test("menüdeki 'Ana sayfa' ana sayfadayken odayı başlangıç görünümüne döndürür", async ({ page }) => {
+  await openRoom(page);
+  await page.locator('a.oda-spot[data-zone="gallery"]').click();
+  await expect(page.locator(".oda-panel")).toBeVisible();
+  await page.getByRole("button", { name: "Menüyü aç" }).click();
+  const sheet = page.locator(".menu-sheet");
+  await expect(sheet).toHaveAttribute("data-open", "true");
+  await sheet.getByRole("link", { name: "Ana sayfa", exact: true }).tap();
+  await expect(sheet).toHaveAttribute("data-open", "false");
+  await expectHome(page);
+  await expect(page.locator(".oda-panel")).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe("/");
+});

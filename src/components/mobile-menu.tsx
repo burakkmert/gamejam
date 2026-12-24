@@ -2,7 +2,8 @@
 
 // Dar ekran menüsü (1280 pikselden dar): barın altından açılan kaset tepsisi (console-bar.css).
 // Üstte odadaki yedi bölüm kaset olarak (ana sayfadaki sahneyle aynı), altta ana sayfa ve
-// odalarda bulunmayan sayfalar; böylece hiçbir sayfa menüden düşmez.
+// odalarda bulunmayan sayfalar; böylece hiçbir sayfa menüden düşmez. Ana sayfadayken "Ana sayfa"ya
+// basınca oda başlangıç görünümüne döner.
 // Bağlantıya dokununca, Esc ile ya da sayfa değişince kapanır; açıkken arkadaki sayfa kaymaz.
 
 import Link from "next/link";
@@ -10,6 +11,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { CASSETTES, CassetteArt } from "./cassettes";
 import type { NavLink, StudioZoneLink } from "./site-links";
+import { goToRoomStart } from "./studio/room-return";
 
 export function MobileMenu({ links, zones }: { links: NavLink[]; zones: StudioZoneLink[] }) {
   const [open, setOpen] = useState(false);
@@ -98,7 +100,12 @@ export function MobileMenu({ links, zones }: { links: NavLink[]; zones: StudioZo
           <section>
             {[{ href: "/", label: "Ana sayfa" }, ...extra].map((l, i) => (
               <div key={`${l.href}-${l.label}`} className="menu-item grid" style={{ "--i": zones.length + i } as React.CSSProperties}>
-                <Link href={l.href} className="kb-tus" aria-current={pathname === l.href ? "page" : undefined}>
+                <Link
+                  href={l.href}
+                  className="kb-tus"
+                  aria-current={pathname === l.href ? "page" : undefined}
+                  onClick={i === 0 ? goToRoomStart : undefined}
+                >
                   {l.label}
                 </Link>
               </div>
