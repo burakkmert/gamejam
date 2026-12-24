@@ -92,11 +92,18 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+      # Davet e-postası uçtan uca testte gerçek SMTP'ye gider; bağlantı Mailpit API'sinden okunur.
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+          - 8025:8025
 
     env:
       APP_URL: http://localhost:3000
       DATABASE_URL: postgresql://gamejam:gamejam_dev@localhost:5432/gamejam
       TEST_DATABASE_URL: postgresql://gamejam:gamejam_dev@localhost:5432/gamejam_test
+      MAILPIT_URL: http://localhost:8025
       S3_ENDPOINT: http://localhost:9000
       S3_REGION: us-east-1
       S3_ACCESS_KEY: gamejam-ci
