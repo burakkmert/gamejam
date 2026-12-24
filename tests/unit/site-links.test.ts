@@ -54,3 +54,30 @@ describe("site bağlantıları", () => {
     expect(nav.map((l) => l.label)).not.toContain("Oyuna Katıl");
   });
 });
+
+describe("görevlinin menüsü", () => {
+  const job = { href: "/yonetim/etkinlikler", label: "Yönetim", blurb: "Etkinlikleri yönet" };
+
+  it("'Oyuna Katıl' ve 'Oyununu Teslim Et' yerine aynı yerde rolün ana işi durur", () => {
+    for (const openPhase of ["APPLICATION", "COMPETITION", null] as const) {
+      const labels = mainNav({ ...base, openPhase }, job).map((l) => l.label);
+      expect(labels[0]).toBe("Yönetim");
+      expect(labels).not.toContain("Oyuna Katıl");
+      expect(labels).not.toContain("Oyununu Teslim Et");
+      expect(labels.slice(1)).toEqual(["Görev Haritası", "Oyun Salonu", "Kupa Odası", "Anı Duvarı", "Kayıtlı Oyunlar"]);
+    }
+    expect(mainNav(null, job).map((l) => l.label)).toEqual(["Yönetim", "Oyun Salonu", "Kayıtlı Oyunlar"]);
+  });
+
+  it("odadaki masa da rolün ana işine gider; kaset kimliği aynı kalır", () => {
+    const desks = studioZones({ ...base, openPhase: "COMPETITION" }, job).find((z) => z.id === "desks");
+    expect(desks).toMatchObject({ id: "desks", href: "/yonetim/etkinlikler", label: "Yönetim", short: "Yönetim", requiresLogin: true });
+  });
+
+  it("yeni adlar da masa kasetini kullanır (kaset tasarımı değişmez)", async () => {
+    const { cassetteFor } = await import("@/components/cassettes");
+    for (const label of ["Yönetim", "Eğitimlerim", "Değerlendirme", "Rol İsteğim", "Oyuna Katıl", "Oyununu Teslim Et"]) {
+      expect(cassetteFor(label)).toBe("desks");
+    }
+  });
+});

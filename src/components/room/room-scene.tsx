@@ -144,6 +144,8 @@ export function RoomScene({ data }: { data: RoomData }) {
   const sound = useSyncExternalStore(subscribeSound, readSoundPref, () => false);
 
   const phase = data.phase;
+  // Masanın (desks) aşaması: görevlide başvuru ve teslim metinleri çıkmaz, masa rolünün ana işini gösterir.
+  const deskPhase = data.staffDesk ? null : phase;
   const phaseKey = phase === "COMPETITION" ? "jam" : phase === "RESULTS" ? "sonuc" : phase === "APPLICATION" ? "basvuru" : "sakin";
   const tvItems: TvItem[] = data.account ? ["stage", "desks", "bug", "account"] : ["stage", "desks", "bug"];
 
@@ -374,9 +376,9 @@ export function RoomScene({ data }: { data: RoomData }) {
     const lines: Record<TvItem, [Pose, string]> = {
       stage: phase === "COMPETITION" ? ["steer", "Kod yetişecek mi?!"] : phase === "RESULTS" ? ["joy", "Kupalar dağıtıldı!"] : ["joy", "Konfeti zamanı!"],
       desks:
-        phase === "COMPETITION"
+        deskPhase === "COMPETITION"
           ? ["kaset", "Kaset hazır mı?"]
-          : phase === "APPLICATION"
+          : deskPhase === "APPLICATION"
             ? ["wow", data.event?.quota ? `${data.event.quota} kişilik yer var!` : "Takımını kur!"]
             : ["wow", "Görevlerin seni bekliyor!"],
       bug: ["steer", "Bugları yakala!"],
@@ -678,13 +680,15 @@ export function RoomScene({ data }: { data: RoomData }) {
       );
     }
     if (item === "desks")
-      return phase === "COMPETITION" ? (
+      return data.staffDesk ? (
+        <h2>{desks.short.toLocaleUpperCase("tr")}</h2>
+      ) : deskPhase === "COMPETITION" ? (
         <h2>
           KASETİNİ
           <br />
           YÜKLE
         </h2>
-      ) : phase === "APPLICATION" ? (
+      ) : deskPhase === "APPLICATION" ? (
         <>
           <h2>
             TAKIMINI
@@ -789,7 +793,7 @@ export function RoomScene({ data }: { data: RoomData }) {
           {cassettes(
             data.games,
             <Link href={desks.href} className="oda-bos">
-              {data.games.length ? "Sıradaki oyun seninki olsun" : "İlk kaset seninki olsun"}
+              {data.staffDesk ? desks.label : data.games.length ? "Sıradaki oyun seninki olsun" : "İlk kaset seninki olsun"}
             </Link>,
           )}
           <div className="oda-satir">
@@ -920,7 +924,7 @@ export function RoomScene({ data }: { data: RoomData }) {
             ? data.awards.items.flatMap((a) => (a.slug ? [{ slug: a.slug, title: a.title, team: a.team, note: a.award, cover: null }] : []))
             : [],
           <Link href={desks.href} className="oda-bos">
-            İlk kaset seninki olsun
+            {data.staffDesk ? desks.label : "İlk kaset seninki olsun"}
           </Link>,
         )}
         <div className="oda-satir">{go("Kayıtlı Oyunlar'a git")}</div>
@@ -978,7 +982,7 @@ export function RoomScene({ data }: { data: RoomData }) {
       );
     }
     if (place.item === "desks") {
-      if (phase === "COMPETITION")
+      if (deskPhase === "COMPETITION")
         return (
           <>
             {back}
@@ -990,7 +994,7 @@ export function RoomScene({ data }: { data: RoomData }) {
             </Link>
           </>
         );
-      if (phase === "APPLICATION")
+      if (deskPhase === "APPLICATION")
         return (
           <>
             {back}
@@ -1006,9 +1010,10 @@ export function RoomScene({ data }: { data: RoomData }) {
         <>
           {back}
           <h2>{desks.label}</h2>
-          <p className="oda-sub">Takımın, görevlerin ve belgelerin seni bekliyor.</p>
+          <p className="oda-sub">{data.staffDesk ? `${desks.blurb}: rolünün işi seni bekliyor.` : "Takımın, görevlerin ve belgelerin seni bekliyor."}</p>
           <Link href={desks.href} className="oda-cta">
-            ✕ Panele git<span className="sr-only"> (giriş gerekir)</span>
+            ✕ {data.staffDesk ? `${desks.label} sayfasına git` : "Panele git"}
+            <span className="sr-only"> (giriş gerekir)</span>
           </Link>
         </>
       );
@@ -1029,11 +1034,11 @@ export function RoomScene({ data }: { data: RoomData }) {
         <>
           {back}
           <h2>Jam başladı!</h2>
-          <p className="oda-sub">Süre dolmadan oyununu teslim et.</p>
+          <p className="oda-sub">{data.staffDesk ? "Takımlar süre dolmadan oyunlarını teslim ediyor." : "Süre dolmadan oyununu teslim et."}</p>
           {remaining !== null && <div className="oda-koca">{clock(remaining)}</div>}
           <div className="oda-iki">
             <Link href={desks.href} className="oda-cta">
-              Oyununu teslim et
+              {data.staffDesk ? desks.label : "Oyununu teslim et"}
             </Link>
             <button type="button" className="oda-cta o" onClick={() => enter("bug")}>
               Mola ver: Bug Avı

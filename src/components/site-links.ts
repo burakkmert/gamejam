@@ -2,6 +2,7 @@
 // Etkinliğe bağlı bağlantılar öne çıkan etkinliğin adresinden üretilir.
 
 import type { EventPhaseType } from "@/generated/prisma/client";
+import type { PrimaryJob } from "@/modules/accounts/role-view-rules";
 
 export interface NavLink {
   href: string;
@@ -31,12 +32,19 @@ export function submitHref(f: FeaturedRef): string {
   return `/etkinlik/${f.slug}/takim`;
 }
 
-export function mainNav(f: FeaturedRef | null): NavLink[] {
+/**
+ * Menünün ilk kaseti. Ziyaretçi ve öğrencide "Oyuna Katıl" / "Oyununu Teslim Et"; görevlide (rol görünümü
+ * `staffJob` verirse) aynı yerde rolünün ana işi ("Yönetim", "Eğitimlerim", "Değerlendirme"…).
+ */
+export function mainNav(f: FeaturedRef | null, staffJob: PrimaryJob | null = null): NavLink[] {
   const links: NavLink[] = [];
+  if (staffJob) links.push({ href: staffJob.href, label: staffJob.label });
   if (f) {
-    links.push(
-      f.openPhase === "COMPETITION" ? { href: submitHref(f), label: "Oyununu Teslim Et" } : { href: applyHref(f), label: "Oyuna Katıl" },
-    );
+    if (!staffJob) {
+      links.push(
+        f.openPhase === "COMPETITION" ? { href: submitHref(f), label: "Oyununu Teslim Et" } : { href: applyHref(f), label: "Oyuna Katıl" },
+      );
+    }
     links.push({ href: calendarHref(f), label: "Görev Haritası" });
   }
   links.push({ href: "/oyunlar", label: "Oyun Salonu" });
@@ -64,11 +72,14 @@ export interface StudioZoneLink {
 }
 
 /** Stüdyonun odaları ve gittikleri sayfalar: ana sayfa sahnesi, oda kartları ve mobil menü aynı listeyi kullanır. */
-export function studioZones(f: FeaturedRef | null): StudioZoneLink[] {
+export function studioZones(f: FeaturedRef | null, staffJob: PrimaryJob | null = null): StudioZoneLink[] {
   const event = (path = "") => (f ? `/etkinlik/${f.slug}${path}` : "/arsiv");
   const applying = f?.openPhase === "APPLICATION";
   const competing = f?.openPhase === "COMPETITION";
-  const desks: StudioZoneLink = competing
+  // Görevlinin masası: aynı kaset, aynı yer; rolünün ana işine gider.
+  const desks: StudioZoneLink = staffJob
+    ? { id: "desks", href: staffJob.href, label: staffJob.label, short: staffJob.label, blurb: staffJob.blurb, icon: "💻", requiresLogin: true }
+    : competing
     ? { id: "desks", href: submitHref(f), label: "Oyununu Teslim Et", short: "Oyununu Teslim Et", blurb: "Jam sürüyor", icon: "💾", requiresLogin: true }
     : {
         id: "desks",
