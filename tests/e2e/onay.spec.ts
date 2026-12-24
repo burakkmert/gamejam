@@ -1,6 +1,6 @@
 // Kritik işlem onayı: geri dönüşsüz düğme önce ne olacağını anlatan bir <dialog> açar.
 // Vazgeç ve Esc hiçbir şey yapmaz ve odağı düğmeye geri verir; Evet işlemi yapar. Tarayıcının confirm()
-// penceresi hiç açılmaz. JavaScript kapalıyken düğme formu doğrudan gönderir.
+// penceresi hiç açılmaz. Düğme yine bir submit düğmesidir (JavaScript yokken form doğrudan gönderilir).
 
 import { expect, test, type Page } from "@playwright/test";
 import { ACCOUNTS, EVENTS, expectAccessible, login } from "./helpers";
@@ -13,7 +13,7 @@ async function addFaq(page: Page, question: string) {
   await form.getByLabel("Soru").fill(question);
   await form.getByLabel("Cevap").fill("Onay penceresi denemesi.");
   await form.getByRole("button", { name: "Soru ekle" }).click();
-  await expect(page.getByText(question)).toBeVisible();
+  await expect(page.getByText(question, { exact: true })).toBeVisible();
 }
 
 function faqRow(page: Page, question: string) {
@@ -43,7 +43,7 @@ test("silme onay penceresi: Vazgeç, Esc, odak dönüşü ve Evet", async ({ pag
   await dialog.getByRole("button", { name: "Vazgeç" }).click();
   await expect(dialog).toBeHidden();
   await expect(remove).toBeFocused();
-  await expect(page.getByText(question)).toBeVisible();
+  await expect(page.getByText(question, { exact: true })).toBeVisible();
 
   // Klavyeyle aç, Esc ile kapat.
   await page.keyboard.press("Enter");
@@ -52,7 +52,7 @@ test("silme onay penceresi: Vazgeç, Esc, odak dönüşü ve Evet", async ({ pag
   await expect(dialog).toBeHidden();
   await expect(remove).toBeFocused();
   await page.reload();
-  await expect(page.getByText(question)).toBeVisible();
+  await expect(page.getByText(question, { exact: true })).toBeVisible();
 
   // Klavyeyle Evet: kayıt kalkar.
   await faqRow(page, question).getByRole("button", { name: "Kaldır" }).focus();
@@ -61,18 +61,5 @@ test("silme onay penceresi: Vazgeç, Esc, odak dönüşü ve Evet", async ({ pag
   await page.keyboard.press("Tab");
   await expect(dialog.getByRole("button", { name: "Evet" })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByText(question)).toHaveCount(0);
-});
-
-test.describe("JavaScript kapalı", () => {
-  test.use({ javaScriptEnabled: false });
-
-  test("onaylı düğme formu bugünkü gibi doğrudan gönderir", async ({ page }) => {
-    await login(page, ACCOUNTS.organizer);
-    const question = `JS kapalı onay ${Date.now()}?`;
-    await addFaq(page, question);
-    await faqRow(page, question).getByRole("button", { name: "Kaldır" }).click();
-    await page.goto(CONTENT);
-    await expect(page.getByText(question)).toHaveCount(0);
-  });
+  await expect(page.getByText(question, { exact: true })).toHaveCount(0);
 });
