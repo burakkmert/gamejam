@@ -142,6 +142,9 @@ bağımsız kurallar `invite-rules.ts` dosyasındadır (birim testli).
 `/kayit` sayfasında önce seçim yapılır:
 
 - **Öğrenciyim:** bugünkü kural. Yalnızca yayındaki etkinliklerin izin verdiği üniversite öğrenci e-postası kabul edilir.
+  Yayındaki bir etkinlikte "Kişisel e-postayla başvuruya izin ver" açıksa "Okul e-postama ulaşamıyorum" seçeneği çıkar:
+  kişisel adres doğrulanır, okul adresi ve öğrenci numarası yalnızca beyan olarak saklanır ve öğrencilik organizatör
+  transkripti inceleyince doğrulanır ([applications.md](applications.md#okul-e-postasına-ulaşamayan-öğrenci-kişisel-e-postayla-kayıt)).
 - **Eğitmen, jüri veya ekiptenim:** her geçerli e-posta kabul edilir. Kişi istediği rolü (eğitmen, yardımcı eğitmen,
   jüri, organizatör) ve yayındaki bir etkinliği seçer.
 
@@ -158,7 +161,7 @@ Hesap, istek ve doğrulama e-postası tek transaction'dadır.
 | Organizatör rolü isteğini yalnızca sistem yöneticisi karara bağlar | Bir organizatör kendi yetkisinde başka organizatör yaratamaz. |
 | Onayda rol ataması, isteğin durumu, işlem kayıtları (`event.role_assigned`, `role_request.approved`) ve kişiye giden e-posta tek transaction'dadır | Yarım kalan onay olmaz. İstek `status = PENDING` şartıyla güncellenir; iki kişi aynı anda karar verirse yalnızca biri geçer. |
 | Ret de e-postayla bildirilir ve kaydedilir (`role_request.rejected`) | Kişi isteğinin sonucunu panelinde ve e-postada görür. |
-| Kayıtta IP başına saatte 5 deneme (öğrenci ve ekip kaydı birlikte) | Toplu hesap açma engellenir. IP bilinmiyorsa (vekil sunucusuz yerel çalışma) sınır uygulanmaz; tek ortak sayaç herkesi kilitlemesin diye. |
+| Kayıtta IP başına saatte 5 deneme (öğrenci, kişisel e-postalı öğrenci ve ekip kaydı birlikte) | Toplu hesap açma engellenir. IP bilinmiyorsa (vekil sunucusuz yerel çalışma) sınır uygulanmaz; tek ortak sayaç herkesi kilitlemesin diye. |
 | Etkinliğe başvuru kuralı değişmedi | Başvuru yine yalnızca etkinliğin öğrenci e-posta alan adıyla yapılır; ekip kaydı bu kuralı aşmaz. |
 
 Kod: `src/modules/accounts/register.ts` (kayıt), `role-requests.ts` (listeleme, onay, ret) ve veritabanından bağımsız

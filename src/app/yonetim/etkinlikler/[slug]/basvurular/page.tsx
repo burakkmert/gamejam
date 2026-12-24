@@ -140,6 +140,9 @@ async function Content({
                       {r.previouslyRejected && <span className="rounded-full bg-sky-100 px-1 text-sky-900">önceki ret</span>}
                       {r.score.githubPending && <span className="rounded-full bg-zinc-100 px-1 text-zinc-700">GitHub bekliyor</span>}
                       {r.application.studentVerifiedAt && <span className="rounded-full bg-emerald-100 px-1 text-emerald-900">öğrenci onaylı</span>}
+                      {r.studentCheckPending && (
+                        <span className="rounded-full bg-amber-100 px-1 text-amber-950">kişisel e-posta · öğrencilik doğrulanmadı</span>
+                      )}
                     </div>
                   </td>
                   <td className="py-2 pr-3">{CATEGORY_LABELS[r.application.category]}</td>

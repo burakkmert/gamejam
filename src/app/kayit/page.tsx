@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/auth-shell";
 import { RoomPageHead } from "@/components/room/page-head";
-import { openEventsForStaff } from "@/modules/accounts/register";
+import { openEventsForStaff, personalEmailOpen } from "@/modules/accounts/register";
 import { REGISTER_KINDS, STAFF_ROLES } from "@/modules/accounts/role-request-rules";
 import { PASSWORD_HINT } from "@/modules/auth/password.schema";
 import { ROLE_LABELS } from "@/modules/events/labels";
@@ -36,9 +36,10 @@ export default function RegisterPage() {
 
 async function Form() {
   await connection();
-  const events = await openEventsForStaff();
+  const [events, personalOpen] = await Promise.all([openEventsForStaff(), personalEmailOpen()]);
   return (
     <RegisterForm
+      personalOpen={personalOpen}
       kinds={REGISTER_KINDS}
       roles={STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
       events={events.map((e) => ({ value: e.id, label: e.name }))}

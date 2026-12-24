@@ -6,7 +6,14 @@ import { audit } from "@/lib/audit";
 import { backgroundMode } from "@/lib/background";
 import type { EventActor } from "@/lib/authz/permissions";
 import { prisma } from "@/lib/db";
-import { NotFoundError } from "@/lib/errors";
+import { ConflictError, NotFoundError } from "@/lib/errors";
+import {
+  CLAIM_TAKEN,
+  isUnverifiedStudent,
+  needsStudentCheck,
+  UNVERIFY_BLOCKED,
+  unverifyBlocked,
+} from "@/modules/accounts/personal-email-rules";
 import { computeApplicantScore, type ApplicantInput, type GithubStatus } from "./scoring/application-score";
 import { fetchGithubProfile, parseGithubUsername } from "./scoring/github-client";
 import { scoreGithub } from "./scoring/github-score";
@@ -122,6 +129,7 @@ export async function loadEvaluation(eventId: string) {
       faculty: { select: { name: true } },
       department: { select: { name: true } },
       reviews: { include: { reviewer: { select: { id: true, name: true } } } },
+      user: { select: { schoolEmail: true } },
     },
     orderBy: { submittedAt: "asc" },
   });
@@ -163,7 +171,17 @@ export async function loadEvaluation(eventId: string) {
         githubOverride: r.githubOverride,
       })),
     };
-    return { application: a, username, github: cached ?? null, previouslyRejected, score: computeApplicantScore(input, config) };
+    return {
+      application: a,
+      username,
+      github: cached ?? null,
+      previouslyRejected,
+      /** Kişisel e-postayla açılmış hesap (okul adresi doğrulanmadı). */
+      personalAccount: isUnverifiedStudent(a.user),
+      /** Öğrenciliği doğrulanmayı bekliyor: kabul, asil ya da yedek yapılamaz. */
+      studentCheckPending: needsStudentCheck(a.user, a),
+      score: computeApplicantScore(input, config),
+    };
   });
 
   return { event, settings: event.settings, config, rows, usernames };
@@ -205,14 +223,56 @@ export async function saveReview(actor: EventActor, applicationId: string, input
   });
 }
 
+/**
+ * Organizatör transkripti inceleyip öğrenciliği onaylar ya da onayı kaldırır.
+ * Kişisel e-postayla açılmış hesapta: beyan edilen okul adresi ya da numara başka bir hesapta kayıtlıysa onay
+ * verilmez; kabul edilmiş ya da yedekteki başvuruda onay kaldırılamaz (doğrulanmamış kabul oluşmasın).
+ */
 export async function verifyStudent(actor: EventActor, applicationId: string, verified: boolean): Promise<void> {
-  await findOwnedApplication(actor, applicationId);
-  await prisma.application.update({ where: { id: applicationId }, data: { studentVerifiedAt: verified ? new Date() : null } });
+  const application = await findOwnedApplication(actor, applicationId);
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: application.userId },
+    select: { id: true, schoolEmail: true, claimedStudentNumber: true },
+  });
+  const personal = isUnverifiedStudent(user);
+  if (verified && personal && (await claimTakenElsewhere(user))) throw new ConflictError(CLAIM_TAKEN);
+  // Koşullu güncelleme: kararla yarışırsa (bu sırada kabul/yedek yapıldıysa) onay kaldırılmaz.
+  const updated = await prisma.application.updateMany({
+    where: {
+      id: applicationId,
+      ...(verified || !personal ? {} : { status: { notIn: ["ACCEPTED", "RESERVE", "CONFIRMED"] } }),
+    },
+    data: { studentVerifiedAt: verified ? new Date() : null },
+  });
+  if (updated.count !== 1) {
+    if (!verified && unverifyBlocked(user, application.status)) throw new ConflictError(UNVERIFY_BLOCKED);
+    throw new ConflictError("Başvuru bu sırada güncellendi. Sayfayı yenileyin.");
+  }
   await audit({
     actorId: actor.userId,
     eventId: actor.eventId,
     action: verified ? "application.student_verified" : "application.student_unverified",
     entityType: "Application",
     entityId: applicationId,
+    before: { studentVerifiedAt: application.studentVerifiedAt },
+    after: { verified, ...(personal ? { personalEmailAccount: true } : {}) },
   });
+}
+
+/**
+ * Beyan edilen okul adresi e-postası doğrulanmış başka bir hesabın adresi mi, ya da beyan edilen numara başka bir
+ * hesabın numarası mı? (Gerçek sahibi normal yoldan kayıt olduysa beyan geçersizdir.)
+ */
+async function claimTakenElsewhere(user: { id: string; schoolEmail: string | null; claimedStudentNumber: string | null }) {
+  const other = await prisma.user.findFirst({
+    where: {
+      id: { not: user.id },
+      OR: [
+        ...(user.schoolEmail ? [{ email: user.schoolEmail, emailVerifiedAt: { not: null } }] : []),
+        ...(user.claimedStudentNumber ? [{ studentNumber: user.claimedStudentNumber }] : []),
+      ],
+    },
+    select: { id: true },
+  });
+  return other !== null;
 }
