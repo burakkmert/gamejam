@@ -2,61 +2,90 @@
 
 ## Tasarım sistemi
 
-- **Renkler:** Uygulamanın nötr tonları (`zinc-*`) `src/app/globals.css` içinde lacivert-lavanta bir palete çevrilmiştir. Bu sayede bütün sayfalar aynı görünümü paylaşır. Vurgu rengi mor (`violet-600`), sahnedeki etkileşim rengi sarıdır (`amber`).
-- **Kontrast:** İkincil metin tonları WCAG AA (4.5:1) eşiğini hem açık hem koyu zeminde sağlar. Koyu temada `zinc-500` biraz açılır, çünkü birçok sayfa bu tonu `dark:` varyantı olmadan kullanır.
-- **Yazı tipleri** (`assets/fonts`, OFL lisanslı):
-  - Lexend: gövde metni,
-  - Oswald: başlıklar (dar, büyük harf),
-  - Fraunces: etkinlik temalarında seçilebilen serif,
-  - Pixelify Sans: etiketler ve küçük oyun dokunuşları.
+- **Renkler:** Oyun odasının paleti `src/app/globals.css` içindeki `--oda-*` değişkenlerindedir: lacivert
+  zemin (`--oda-zemin`), neon yeşil vurgu (`--oda-neon`), mor, pembe, mavi ve turuncu yardımcı renkler.
+  Kart, kenar, metin ve girdi renkleri açık ve koyu tema için ayrı tanımlanır. Tailwind'in nötr tonları
+  (`zinc-*`) aynı dosyada bu palete çevrilir, böylece bütün sayfalar aynı görünümü paylaşır.
+- **Kontrast:** İkincil metin tonları WCAG AA (4.5:1) eşiğini açık ve koyu zeminde sağlar. Etkinlik
+  temalarında yazı rengi zeminin parlaklığına göre seçilir (`readableTextOn`, `src/modules/events/theme.ts`).
+- **Yazı tipleri** (`assets/fonts`, OFL lisanslı, Latin ve Türkçe karakterlere indirgenmiş WOFF2):
+  - Archivo (geniş ve normal kesim): gövde ve başlıklar (`--font-sans`, `--font-display`);
+  - Pixelify Sans: etiketler ve küçük oyun dokunuşları;
+  - etkinlik temalarının başlık yazı tipi dokuz seçenekten seçilir (`FONT_OPTIONS`,
+    `src/modules/events/theme.ts`): Lexend, Oswald, Fraunces, Pixelify ve Geist gömülüdür; Inter, Serif,
+    Mono ve Yuvarlak sistem yazı tiplerine düşer.
 
-  Dosyalar Latin ve Türkçe karakterlere indirgenmiş WOFF2'lerdir. Derleme ve çalışma sırasında dış bir yazı tipi sunucusuna istek gitmez. Etkinlik temalarında seçilebilen Geist ailesi `geist` paketinden yerel olarak yüklenir.
-- **Açık/koyu tema:** Tailwind'in `dark:` varyantı `<html class="dark">` sınıfına bağlıdır. İlk boyamadan önce küçük bir betik kayıtlı tercihi (`localStorage["gj-tema"]`) ya da işletim sisteminin temasını uygular, bu yüzden sayfa açılırken yanıp sönmez. Düğme: `src/components/theme-toggle.tsx`.
+  Derleme ve çalışma sırasında dış bir yazı tipi sunucusuna istek gitmez.
+- **Açık/koyu tema:** Tailwind'in `dark:` varyantı `<html class="dark">` sınıfına bağlıdır. İlk boyamadan
+  önce küçük bir betik kayıtlı tercihi (`localStorage["gj-tema"]`) ya da işletim sisteminin temasını
+  uygular; sayfa açılırken yanıp sönmez. Düğme: `src/components/theme-toggle.tsx`. Oda görseli de temaya
+  göre değişir (gündüz `public/room/oda-gunduz.webp`, gece `public/room/oda.webp`).
+- **Onay penceresi:** Geri dönüşsüz düğmeler (`SubmitButton`, `variant="danger"` ya da `confirm`) önce ne
+  olacağını anlatan bir `<dialog>` açar ve "Vazgeç" / "Evet" sorar (`src/components/form.tsx`, `.gj-onay`).
+- **Yükleme ilerlemesi:** Dosya yüklenen formlarda yüzde gösteren çubuk (`.gj-ilerleme`); yüzde tarayıcının
+  gerçek yükleme olayından gelir.
 
-## Ana sayfa: canlı piksel stüdyo
+## Üst menü: konsolun ön yüzü
 
-- **Çizim:** Sahne asma katlı, büyük camlı bir oyun geliştirme ofisidir. 416×144 piksellik bir ızgarada kodla çizilir (`src/components/studio/scene-art.ts`) ve sunucuda SVG olarak basılır. Hazır görsel kullanılmaz.
-- **Bölümler ve bağlantıları:** Her bölüm bir `<a>` bağlantısıdır.
+`src/components/site-header.tsx`, `nav-links.tsx`, `mobile-menu.tsx`, `console-bar.css`.
 
-  | Kat | Bölüm | Bağlantı |
+- Menü bağlantıları yuvaya takılan kasetlerdir. Her kasetin rengi ve 8×8 piksel resmi
+  `src/components/cassettes.tsx` içindedir. Bulunulan sayfanın kaseti yuvaya oturur, ışığı yanar.
+- Alttaki ışık şeridi etkinliğin aşamasına göre renk değiştirir.
+- Bağlantılar role göre değişir (`src/components/site-links.ts`): ziyaretçi ve öğrencide "Oyuna Katıl"
+  ya da jam sırasında "Oyununu Teslim Et"; görevlilerde aynı yerde rolün ana işi (Yönetim, Eğitimlerim,
+  Değerlendirme, Rol İsteğim). Diğerleri: Görev Haritası, Oyun Salonu, Kupa Odası, Anı Duvarı, Kayıtlı Oyunlar.
+- Telefonda menü kaset tepsisi olarak açılır.
+
+## Ana sayfa: oyun odası
+
+`src/components/room/` — `room-section.tsx` (sunucu: veriyi okur), `room-data.ts`, `room-scene.tsx`
+(istemci: kamera, hareket, ses), `room.css`.
+
+- **Sahne:** Konsolda oyun oynayan bir çocuğun odası. Oda görseli 4480×1840 pikseldir; bütün konumlar bu
+  pikseller üzerinden verilir (`geometry.ts`, saf ve birim testli).
+- **Bölgeler ve bağlantıları:** Her bölge gerçek bir `<a href>` bağlantısıdır. Normal tıklamada kamera
+  yaklaşır ve gerçek veriyle dolu panel açılır; JavaScript kapalıyken ya da yeni sekmede sayfaya gider.
+
+  | Bölge | Odadaki adı | Bağlantı |
   |---|---|---|
-  | Asma kat | Etkinlik arşivi | `/arsiv` |
-  | Asma kat | Fotoğraf sergisi | Galeri ve canlı duvar |
-  | Asma kat | Jüri ve ödül salonu | Etkinliğin sonuçları |
-  | Alt kat | Atari köşesi | Oyun vitrini |
-  | Alt kat | Geliştirici masaları | Başvuru açıksa başvuru formu, değilse katılımcı paneli |
-  | Alt kat | Program ve görev panosu | Etkinlik takvimi |
-  | Alt kat | Neon tabelalı sahne | Etkinlik sayfası |
+  | Masa | Oyuna Katıl / Oyununu Teslim Et / rolün işi | Başvuru, oyun teslimi ya da panel |
+  | Görev haritası | Görev Haritası | Etkinlik takvimi ve eğitimler |
+  | Atari makineleri | Oyun Salonu | `/oyunlar` |
+  | Kupa dolabı | Kupa Odası | Etkinliğin sonuçları |
+  | Fotoğraf ipi | Anı Duvarı | Galeri ve canlı duvar |
+  | Kaset rafı | Kayıtlı Oyunlar | `/arsiv` |
+  | TV | Ana Sahne | Etkinlik sayfası |
 
-- **Sürekli hareket (`fx-*`):**
-  - insanlar iki katta da yürür,
-  - geliştiriciler klavyede yazar, monitörlerde kod satırları akar,
-  - atari ekranlarında karakter zıplar,
-  - polaroidler ve flamalar sallanır, bitkiler salınır,
-  - spot ışıkları döner, neon titrer, kedinin kuyruğu sallanır, kupalardan buhar çıkar,
-  - dışarıda bulutlar geçer, gece yıldızlar yanıp söner, ara sıra fotoğraf flaşı patlar.
-- **Üzerine gelince ya da odaklanınca (`rx-*`):** Bölüm aydınlanır, kesikli sarı çerçeve ve etiket vurgusu çıkar.
-
-  | Bölüm | Tepki |
-  |---|---|
-  | Arşiv | Sunucu ışıkları hızlanır, raftan bir kitap çekilir |
-  | Galeri | Flaş sık sık patlar, fotoğraflar hızlı sallanır |
-  | Jüri | Kupalar parlar, jüri puan kartlarını kaldırır |
-  | Atari | Işıklar akar, ekranlar parlar, ekranda "GO" yazısı çıkar, kedi kulaklarını diker |
-  | Masalar | Monitörler parlar, "PUSH" balonu çıkar |
-  | Program | Grafik çubukları büyür, kanban notları sallanır |
-  | Sahne | Spotlar hızlanır ve parlar, neon sabitlenir, konfeti yağar |
-
-- **Derinlik:** Fare hareketiyle camdan görünen gökyüzü, kampüs binaları ve ağaçlar farklı hızlarda kayar (`parallax-stage.tsx`).
-- **Gündüz/gece:** Renkler CSS değişkenleriyle değişir ve yavaşça geçer (`studio.css`). Gece lambaların ışık konileri, ekran parıltıları, yanan bina pencereleri ve yıldızlar belirir.
-- **Gerçek veri:** Program panosundaki dijital saat, öne çıkan etkinliğin geri sayımını gün:saat olarak gösterir.
+- **TV:** Ok tuşları, Enter ve Esc ile gezilen bir menüdür. Arka plan çizimleri `tv-scenes.ts`'te, tuvale
+  çizilir; içerik ve bağlantılar HTML katmanındadır. TV'de "Bug Avı" adlı küçük bir labirent oyunu
+  (`bug-hunt.ts`) yalnızca açılınca yüklenir. Kaset raftan seçilen yayınlanmış oyun TV'de açılır.
+- **Gerçek veri:** Geri sayım, aşama çizelgesi, son kazananlar, öne çıkan oyunlar, galeri fotoğrafları ve
+  program oturumları sunucudaki mevcut okuma fonksiyonlarından gelir (`room-data.ts`); görünürlük
+  kuralları aynıdır, burada yeni kural yazılmaz.
+- **Ses:** Dosya yok, kısa sesler Web Audio ile tarayıcıda üretilir (`sound.ts`). Ses kapalı başlar;
+  tercih `localStorage["gj-ses"]` içinde saklanır.
 - **Erişilebilirlik:**
-  - Bölümler Tab ile gezilir; odakta aynı tepkiler oynar.
-  - Giriş isteyen bölümlerin etiketinde kilit durur ve ekran okuyucuya "giriş gerekir" diye söylenir.
-  - "Hareketi azalt" tercihinde bütün sürekli animasyonlar ve yürüyüşler durur.
-  - Etiketler SVG'nin üstünde HTML katmanıdır ve sahne genişliğine göre ölçeklenir (`cqw`).
-- **Dar ekranlar:** Sahne en az 860 piksel genişlikte kalır ve yana kaydırılır. Sayfanın kendisi yana taşmaz; 360, 390, 768, 1024 ve 1440 piksel genişliklerde test edildi.
-- **Başlık yazı tipi:** Oswald (dar, büyük harf). Metin Lexend ile yazılır.
+  - Bölgeler Tab ile gezilir, her birinin erişilebilir adı vardır; geri sayım `role="timer"`.
+  - "Hareketi azalt" tercihinde odadaki bütün animasyon ve geçişler durur.
+  - JavaScript kapalıyken oda gizlenir, bölgeler kart listesi olarak gösterilir.
+- **Telefon:** Sahnenin altında yedi oda kartı durur (doğrudan sayfaya giden bağlantılar). Dik ekranda
+  TV için bir oyun kolu çıkar; eşya paneli odanın altında açılır.
+
+## Alt sayfalar
+
+- **Öğrenci sayfalarının başı** (`src/components/room/page-head.tsx`, `page.css`): sayfanın odadaki
+  eşyasından küçük bir iz, eşyanın adı ve "Odaya dön" bağlantısı, altında sayfa başlığı.
+- **Etkinlik teması:** Etkinlik sayfası etkinliğin kendi renk, yazı tipi ve logosuyla çizilir. Başvuru,
+  program, galeri, sonuçlar, takım ve jam sayfalarının başında aynı temayla bir şerit vardır
+  (`src/components/event-theme-band.tsx`). Tema okuma `modules/events/theme-loader.ts`, CSS değişkenleri
+  `modules/events/theme-style.ts` içindedir. Ziyaretçi etkinliğin yayınlanmış tema sürümünü görür;
+  arşivlenen etkinlik kendi sürümüyle kalır.
+- **Yönetim sayfaları:** Aynı paletin sade hâli; tablolar telefonda yana kaydırılır.
+- **Arşiv ve 404:** Arşiv sayfası sayaçları ve raf düzeni `src/components/rooms/` içindedir. 404 sayfası
+  piksel kampüs çizimini kullanır (`src/components/studio/campus-scene.tsx`, `src/components/pixel/`).
+- **Başvuru formu:** Formun yanında karakter kartı (`src/components/room/character-card.tsx`) yalnızca
+  süstür; formu okur, alan eklemez, sunucuya bir şey göndermez.
 
 ## Öne çıkan etkinlik ve geri sayım
 
@@ -67,5 +96,6 @@ Kurallar `src/modules/events/featured.ts` içindedir ve birim testleri vardır.
   2. başka bir aşaması açık etkinlik,
   3. sıradaki aşaması en yakın başlayan etkinlik,
   4. en son oluşturulan etkinlik.
-- **Geri sayım:** Üst menüdeki geri sayım açık aşamanın bitişini, açık aşama yoksa sıradaki aşamanın başlangıcını gösterir.
-- **Sayılar:** Ana sayfadaki sayılar yalnızca toplamdır (onaylı katılımcı, takım, yayınlanan oyun, arşivdeki etkinlik). Kişisel veri seçilmez.
+- **Geri sayım:** Odadaki saat, açık aşamanın bitişini, açık aşama yoksa sıradaki aşamanın başlangıcını gösterir.
+- **Sayılar:** Ana sayfadaki sayılar yalnızca toplamdır (onaylı katılımcı, takım, yayınlanan oyun, arşivdeki
+  etkinlik). Kişisel veri seçilmez.
