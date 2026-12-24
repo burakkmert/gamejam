@@ -9,14 +9,20 @@ export async function verifyEmailAction(token: string): Promise<FormState> {
   let message: string;
   try {
     const { userId } = await verifyEmail(token);
-    const { isSystemAdmin } = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { isSystemAdmin: true } });
+    const { isSystemAdmin, schoolEmail } = await prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { isSystemAdmin: true, schoolEmail: true },
+    });
     const view = await roleViewFor(userId, isSystemAdmin);
     // Sonraki adım role göre: öğrenci başvurur, ekip kaydındaki kişinin isteği artık onaylanabilir.
-    message = view.isStudent
-      ? "E-posta adresiniz doğrulandı. Artık etkinliklere başvurabilirsiniz."
-      : view.sections.includes("pending")
-        ? "E-posta adresiniz doğrulandı. Rol isteğiniz artık organizasyon ekibi tarafından onaylanabilir."
-        : "E-posta adresiniz doğrulandı.";
+    // Kişisel e-postayla açılmış hesapta doğrulanan kişisel adrestir; okul adresi ve öğrencilik doğrulanmadı.
+    message = schoolEmail
+      ? "E-posta adresiniz doğrulandı. Kişisel e-postaya izin veren etkinliklere transkriptle başvurabilirsiniz; okul adresiniz ve öğrenciliğiniz organizasyon ekibi transkripti inceleyince doğrulanır."
+      : view.isStudent
+        ? "E-posta adresiniz doğrulandı. Artık etkinliklere başvurabilirsiniz."
+        : view.sections.includes("pending")
+          ? "E-posta adresiniz doğrulandı. Rol isteğiniz artık organizasyon ekibi tarafından onaylanabilir."
+          : "E-posta adresiniz doğrulandı.";
   } catch (err) {
     return errorToFormState(err);
   }
