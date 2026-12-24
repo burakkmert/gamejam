@@ -72,7 +72,21 @@ const store: PasswordStore = {
         data: { usedAt: now },
       });
       if (result.count !== 1) return false;
-      await tx.user.update({ where: { id: userId }, data: { passwordHash, mustChangePassword: false } });
+      // Davet bekleyen hesap (henüz şifresi yok) sıfırlama bağlantısıyla da açılabilir: bağlantı e-postaya
+      // gittiği için adres kanıtlanmıştır. O zaman e-posta doğrulanmış sayılır ve kullanılmamış davet
+      // bağlantıları geçersiz olur. Kuyrukta bekleyen davet e-postası da artık bağlantı üretmez
+      // (invite-send.ts şifresi olan hesaba göndermez). Diğer hesaplarda sıfırlama eskisi gibidir.
+      // Satır kilitlenir: aynı anda davet bağlantısıyla şifre belirlenirse ikisinden yalnızca biri hesabı açar.
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const before = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { passwordHash: true, emailVerifiedAt: true } });
+      const wasInvitePending = before.passwordHash === null;
+      await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash, mustChangePassword: false, ...(wasInvitePending && !before.emailVerifiedAt ? { emailVerifiedAt: now } : {}) },
+      });
+      if (wasInvitePending) {
+        await tx.authToken.updateMany({ where: { userId, type: "ACTIVATION", usedAt: null }, data: { usedAt: now } });
+      }
       return true;
     });
   },

@@ -75,6 +75,12 @@ Hazır bir Chrome kullanmak için `PLAYWRIGHT_CHROME_PATH`, zaten çalışan bir
 `E2E_BASE_URL` verilebilir. Playwright'ın HTML raporu `reports/e2e-html` altındadır; başarısız testlerin
 ekran görüntüsü ve izleri `test-results` altına yazılır.
 
+Davet akışının uçtan uca testi (`tests/e2e/davet.spec.ts`), davet bağlantısını e-postadan okur. Bağlantı
+ekranda ve veritabanında bulunmaz; bu yüzden e-posta gerçek SMTP'ye gider ve Mailpit'in API'sinden alınır.
+Mailpit'in adresi `MAILPIT_URL` ile verilir; verilmezse `http://localhost:${MAIL_UI_PORT:-8025}` kullanılır.
+CI'da Mailpit `e2e` işine servis olarak eklenmiştir. Yerelde Docker portları değiştirildiyse testi
+`MAIL_UI_PORT` ile çalıştırın.
+
 Her test kendi kayıtlarını benzersiz adlarla oluşturur ve sonunda siler. Değiştirilemez tablolardaki
 (oyun sürümü, jüri puanı, hakediş) test kayıtları, yalnızca test temizliği sırasında ve tek bir işlem
 içinde tetikleyiciler kapatılarak silinir. Dosyalar aynı veritabanını paylaştığı için sırayla çalışır.

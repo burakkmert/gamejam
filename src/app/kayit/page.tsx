@@ -23,6 +23,7 @@ export default function RegisterPage() {
         <Field name="confirmPassword" label="Şifre (tekrar)" type="password" autoComplete="new-password" />
         <SubmitButton pendingText="Hesap açılıyor…">Kayıt ol</SubmitButton>
       </ActionForm>
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">Eğitmen ya da jüriyseniz hesabınızı organizasyon ekibi davetle açar.</p>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         Hesabınız var mı?{" "}
         <Link href="/giris" className="font-bold text-zinc-900 underline-offset-4 hover:underline dark:text-white">

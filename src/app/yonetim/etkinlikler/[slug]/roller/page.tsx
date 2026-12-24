@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { ActionForm, Field, Select, SubmitButton } from "@/components/form";
 import { prisma } from "@/lib/db";
+import { isInvitePending } from "@/modules/accounts/invite-rules";
 import { ASSIGNABLE_ROLES } from "@/modules/events/event.schema";
 import { loadManagedEvent } from "@/modules/events/guard";
 import { ROLE_LABELS } from "@/modules/events/labels";
 import { Loading, NoAccess, ReadOnlyNotice, Section } from "../../ui";
-import { assignRoleAction, removeRoleAction } from "../actions";
+import { assignRoleAction, removeRoleAction, resendInviteAction } from "../actions";
 
 export default function EventRolesPage({ params }: PageProps<"/yonetim/etkinlikler/[slug]/roller">) {
   return (
@@ -23,7 +24,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
   const assignments = await prisma.eventRoleAssignment.findMany({
     where: { eventId: event.id },
-    include: { user: { select: { name: true, email: true } } },
+    include: { user: { select: { id: true, name: true, email: true, passwordHash: true, isActive: true } } },
     orderBy: [{ role: "asc" }, { createdAt: "asc" }],
   });
 
@@ -35,10 +36,24 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
           {assignments.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div>
-                <p className="font-medium">{a.user.name}</p>
+                <p className="flex flex-wrap items-center gap-2 font-medium">
+                  {a.user.name}
+                  {isInvitePending(a.user) && (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">
+                      Davet bekliyor
+                    </span>
+                  )}
+                </p>
                 <p className="text-xs text-zinc-500">{a.user.email}</p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                {canAssign && isInvitePending(a.user) && (
+                  <ActionForm action={resendInviteAction.bind(null, event.id, a.user.id)} className="flex items-center gap-2">
+                    <SubmitButton variant="secondary" pendingText="Gönderiliyor…">
+                      Daveti yeniden gönder
+                    </SubmitButton>
+                  </ActionForm>
+                )}
                 <span className="rounded bg-zinc-100 px-2 py-0.5 text-sm dark:bg-zinc-800">{ROLE_LABELS[a.role]}</span>
                 {canAssign && (
                   <ActionForm action={removeRoleAction.bind(null, event.id, a.id)} className="flex items-center gap-2">
@@ -56,18 +71,19 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
       {canAssign && (
         <Section
           title="Rol ata"
-          description="Kişinin sistemde hesabı olmalı. Katılımcı ve başvuru sahibi rolleri başvuru sürecinde kendiliğinden verilir."
+          description="Kişinin hesabı varsa yalnızca rol atanır. Hesabı yoksa ad soyadını da girin: hesap açılır, rol verilir ve kişiye 72 saat geçerli bir davet bağlantısı e-postayla gider. Katılımcı ve başvuru sahibi rolleri başvuru sürecinde kendiliğinden verilir."
         >
           <ActionForm action={assignRoleAction.bind(null, event.id)} resetOnSuccess>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field name="email" label="E-posta" type="email" />
+              <Field name="name" label="Ad soyad (hesabı yoksa)" required={false} hint="Yalnızca hesabı olmayan kişiyi davet ederken gerekir." />
               <Select
                 name="role"
                 label="Rol"
                 options={ASSIGNABLE_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
               />
             </div>
-            <SubmitButton pendingText="Atanıyor…">Rolü ata</SubmitButton>
+            <SubmitButton pendingText="Atanıyor…">Rolü ata ya da davet et</SubmitButton>
           </ActionForm>
         </Section>
       )}

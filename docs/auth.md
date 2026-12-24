@@ -108,6 +108,35 @@ Organizasyon ekibinin geçici şifreyle oluşturduğu hesaplarda `mustChangePass
 
 Yerelde e-postalar gerçekten gönderilmez; Mailpit yakalar ve http://localhost:8025 adresinde gösterir.
 
+## Davetle hesap açma (öğrenci olmayanlar)
+
+`/kayit` yalnızca öğrenci e-postasıyla çalışır. Eğitmen, yardımcı eğitmen, jüri ve organizatörün hesabını
+organizasyon ekibi davetle açar; giriş herkes için aynı yerdendir (`/giris`).
+
+1. **Davet eden:**
+   - Sistem yöneticisi **Kullanıcılar** sayfasındaki "Kişi davet et" formunu kullanır (`/yonetim/kullanicilar`, `system.users.manage`). Formda ad soyad, e-posta ve isteğe bağlı olarak etkinlikle rol vardır.
+   - Organizatör etkinliğin **Roller** sayfasını kullanır (`/yonetim/etkinlikler/[slug]/roller`, `event.roles.assign`). Girilen e-postanın hesabı varsa bugünkü gibi yalnızca rol atanır. Hesap yoksa ad soyad istenir; hesap açılır, rol verilir ve davet gider.
+2. **Tek işlem:** hesap (şifresiz), rol ataması, davet e-postasının kuyruğa yazılması ve işlem kayıtları (`user.invited`, `event.role_assigned`) tek transaction'dadır.
+3. **E-posta:** kişiye 72 saat geçerli, tek kullanımlık bir bağlantı gider: `/hesap-ac?token=…`. (`/davet` katılım onayı için kullanılır.)
+4. **Şifre belirleme:** kişi şifresini bağlantıda belirler. Şifre kuralları şifre sıfırlamayla aynıdır. O ana kadar hesabın şifresi yoktur ve giriş yapılamaz. Şifre belirlenince e-posta doğrulanmış sayılır ve işlem kaydına `user.invite_accepted` yazılır.
+
+| Kural | Neden |
+| --- | --- |
+| Token `ACTIVATION` türünde, veritabanında yalnızca SHA-256 özeti | Veritabanı sızsa bile bağlantı üretilemez. |
+| Bağlantı e-posta kuyruğuna yazılmaz | Kuyruktaki metinde yalnızca `{{DAVET_BAGLANTISI}}` yer tutucusu durur. Token, e-posta gönderilmeden hemen önce üretilir ve yerine konur (`modules/accounts/invite-send.ts`). Böylece kuyruk tablosunda da ham token bulunmaz. |
+| Yeni bağlantı üretilince eskiler geçersiz olur | Bu, yeniden gönderimde ve kuyruğun yeniden denemesinde de geçerlidir; yalnızca en son giden bağlantı çalışır. "Daveti yeniden gönder" eski bağlantıyı hemen kapatır. |
+| Bir kişiye saatte en fazla 3 davet e-postası (ilk davet dahil) | Başkasının gelen kutusu doldurulamaz. |
+| Bağlantı ve şifre ekranda gösterilmez | Yalnızca e-postayla gider; davet eden kişi bile göremez. |
+| Bağlantı tek kullanımlıktır | Şifre belirleme `usedAt IS NULL` ve `passwordHash IS NULL` şartıyla tek transaction'da yapılır. Aynı bağlantı iki kez gönderilse bile yalnızca biri başarılı olur. |
+| Davet sistem yöneticisi oluşturmaz | Yalnızca `ASSIGNABLE_ROLES` verilebilir: organizatör, eğitmen, yardımcı eğitmen, jüri. Katılımcı ve başvuru sahibi rolleri başvuru sürecinden gelir. |
+| Organizatör yalnızca kendi etkinliğindeki kişinin davetini yeniden gönderebilir | Başka etkinliklerdeki kişiler için "bulunamadı" cevabı verilir. |
+| Kullanıcılar sayfasında var olan e-posta reddedilir | Var olan hesaba rol, Roller sayfasından atanır. |
+| Davet bekleyen kişi "Şifremi unuttum" ile de şifre belirleyebilir | Sıfırlama bağlantısı da e-postaya gider. Şifre belirlendiği transaction'da e-posta doğrulanmış sayılır ve kullanılmamış davet bağlantıları geçersiz olur. Kuyrukta bekleyen davet e-postası artık gönderilmez ve yeni bağlantı üretmez. Kullanıcı satırı kilitlendiği için aynı anda davet bağlantısıyla şifre belirlenirse ikisinden yalnızca biri geçer. Davet beklemeyen hesaplarda sıfırlama değişmez. |
+
+Bekleyen davetler, Kullanıcılar ve Roller listelerinde "Davet bekliyor" olarak görünür ve oradan yeniden
+gönderilebilir. Sayfa ve sorgu dosyaları: `src/app/hesap-ac/`, `src/modules/accounts/invite.ts`. Veritabanından
+bağımsız kurallar `invite-rules.ts` dosyasındadır (birim testli).
+
 ## Profil ve hesap durumu
 
 - **Profilim** (`/panel/profil`): kullanıcı ad soyad, telefon ve öğrenci numarasını düzenler. Telefon

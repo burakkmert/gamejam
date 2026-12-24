@@ -23,6 +23,8 @@ export interface QueuedEmail extends MailMessage {
 
 export interface QueueRow {
   id: string;
+  /** E-postanın türü (ör. "account.invite"); prepare() buna göre metni tamamlar. */
+  kind?: string;
   to: string;
   subject: string;
   text: string;
@@ -42,7 +44,15 @@ export interface QueueStore {
   claim(row: QueueRow, staleAt: Date): Promise<boolean>;
   markSent(id: string, attempts: number, at: Date): Promise<void>;
   markFailed(id: string, attempts: number, error: string, retryAt: Date): Promise<void>;
+  /**
+   * Gönderimden hemen önce metni tamamlar (ör. davet e-postasının tek kullanımlık bağlantısı
+   * kuyruğa yazılmaz, burada üretilir). null dönerse e-posta gönderilmez ve başarısız sayılır.
+   */
+  prepare?(row: QueueRow): Promise<{ text: string; html: string | null } | null>;
 }
+
+/** prepare() e-postayı göndermemeye karar verdiğinde kayda yazılan neden. */
+export const NOT_SENDABLE = "E-posta artık gönderilmiyor (ör. davet edilen hesap etkinleşmiş).";
 
 /**
  * Sırası gelen e-postaları gönderir. Aynı anda iki işlem çalışsa bile bir e-posta iki kez
@@ -65,7 +75,9 @@ export async function processEmailQueue(
     if (!(await store.claim(email, new Date(claimedAt.getTime() + SENDING_TIMEOUT_MS)))) continue;
     const attempts = email.attempts + 1;
     try {
-      await mailer.send({ to: email.to, subject: email.subject, text: email.text, html: email.html ?? undefined });
+      const body = store.prepare ? await store.prepare(email) : { text: email.text, html: email.html };
+      if (!body) throw new Error(NOT_SENDABLE);
+      await mailer.send({ to: email.to, subject: email.subject, text: body.text, html: body.html ?? undefined });
       await store.markSent(email.id, attempts, now);
       sent++;
     } catch (err) {

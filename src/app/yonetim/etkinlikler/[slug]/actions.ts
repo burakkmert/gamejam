@@ -7,8 +7,10 @@ import { requireEventPermission } from "@/lib/authz/server";
 import { fromLocalInput } from "@/lib/datetime";
 import { ValidationError } from "@/lib/errors";
 import { errorToFormState, parseForm, type FormState } from "@/lib/form-state";
+import { flushEmailsAfterResponse } from "@/lib/mail/dispatch";
+import { assignRoleOrInvite, resendInviteForEvent } from "@/modules/accounts/invite";
+import { eventRoleInviteSchema } from "@/modules/accounts/invite-rules";
 import {
-  assignRoleSchema,
   eventInfoSchema,
   faqSchema,
   layoutFromForm,
@@ -68,12 +70,27 @@ export async function updatePhasesAction(eventId: string, _p: FormState, formDat
   });
 }
 
+/** Hesap varsa yalnızca rol atanır; yoksa ad soyadla hesap açılır, rol verilir ve davet e-postası gider. */
 export async function assignRoleAction(eventId: string, _p: FormState, formData: FormData) {
-  return run(eventId, "event.roles.assign", async (actor) => {
-    const input = parseForm(assignRoleSchema, formData);
-    await events.assignRole(actor, input.email, input.role);
-    return "Rol atandı.";
+  const result = await run(eventId, "event.roles.assign", async (actor) => {
+    const input = parseForm(eventRoleInviteSchema, formData);
+    const outcome = await assignRoleOrInvite(actor, input);
+    return outcome === "invited"
+      ? `Hesap açıldı, rol verildi ve davet ${input.email} adresine gönderildi. Kişi şifresini e-postadaki bağlantıyla belirleyecek.`
+      : "Rol atandı.";
   });
+  if (result.done) flushEmailsAfterResponse();
+  return result;
+}
+
+/** Bekleyen daveti yeniden gönderir; eski bağlantı geçersiz olur. */
+export async function resendInviteAction(eventId: string, userId: string) {
+  const result = await run(eventId, "event.roles.assign", async (actor) => {
+    await resendInviteForEvent(actor, userId);
+    return "Davet yeniden gönderildi; önceki bağlantı artık çalışmaz.";
+  });
+  if (result.done) flushEmailsAfterResponse();
+  return result;
 }
 
 export async function removeRoleAction(eventId: string, assignmentId: string) {
