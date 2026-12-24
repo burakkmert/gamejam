@@ -67,7 +67,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                 <p className="whitespace-pre-line">{a.body}</p>
                 {editable && !a.publishedAt && (
                   <ActionForm action={cancelAnnouncementAction.bind(null, event.id, a.id)}>
-                    <SubmitButton variant="danger">İptal et</SubmitButton>
+                    <SubmitButton variant="danger" confirm={`"${a.title}" duyurusu iptal edilir ve yayınlanmaz.`}>İptal et</SubmitButton>
                   </ActionForm>
                 )}
               </li>

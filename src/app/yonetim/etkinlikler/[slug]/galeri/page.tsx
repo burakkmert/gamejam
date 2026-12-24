@@ -50,7 +50,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                     <SubmitButton name="decision" value="hide" variant="secondary">
                       Gizle
                     </SubmitButton>
-                    <SubmitButton name="decision" value="delete" variant="danger">
+                    <SubmitButton name="decision" value="delete" variant="danger" confirm="Gönderi ve fotoğrafı galeriden silinir.">
                       Sil
                     </SubmitButton>
                     <SubmitButton name="decision" value="keep" variant="secondary">

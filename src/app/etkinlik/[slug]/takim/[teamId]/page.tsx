@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EventThemeBand } from "@/components/event-theme-band";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -66,6 +67,7 @@ async function Content({ params }: { params: Promise<{ slug: string; teamId: str
             // eslint-disable-next-line @next/next/no-img-element -- dosya erişim kontrollü adresten gelir
             <img src={fileUrl(team.logoFileId)} alt={`${team.name} logosu`} className="size-16 rounded-2xl border-2 border-[var(--oda-kenar)] object-cover" />
           )}
+          <EventThemeBand event={event} />
           <Link href={`/etkinlik/${slug}/jam`} className="w-fit text-sm font-bold underline-offset-4 hover:underline">
             ← Game Jam
           </Link>
@@ -229,7 +231,7 @@ async function Content({ params }: { params: Promise<{ slug: string; teamId: str
 
       {canEdit && (
         <Box title="Takım profili">
-          <ActionForm action={updateTeamAction.bind(null, event.id, team.id)} className="grid gap-3 sm:grid-cols-2">
+          <ActionForm action={updateTeamAction.bind(null, event.id, team.id)} upload={{ islem: "takim", args: [event.id, team.id] }} className="grid gap-3 sm:grid-cols-2">
             <Field name="name" label="Takım adı" defaultValue={team.name} />
             <Field name="githubUrl" label="GitHub deposu" defaultValue={team.githubUrl ?? ""} hint="https://github.com/kullanici/depo" />
             <FileField name="logo" label="Logo (isteğe bağlı)" accept="image/png,image/jpeg,image/webp" hint="PNG, JPG ya da WEBP." />

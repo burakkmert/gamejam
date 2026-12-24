@@ -45,9 +45,15 @@ async function Content() {
                   <li key={d.id} className={`flex items-center justify-between gap-3 px-3 py-2 text-sm ${d.isActive ? "" : "opacity-60"}`}>
                     {d.name}
                     <ActionForm action={setDepartmentActiveAction.bind(null, d.id, !d.isActive)} className="flex">
-                      <SubmitButton variant={d.isActive ? "danger" : "secondary"} pendingText="…">
-                        {d.isActive ? "Listeden kaldır" : "Geri ekle"}
-                      </SubmitButton>
+                      {d.isActive ? (
+                        <SubmitButton variant="danger" pendingText="…" confirm={`"${d.name}" bölümü başvuru formundaki seçeneklerden kaldırılır; eski başvurularda görünmeye devam eder.`}>
+                          Listeden kaldır
+                        </SubmitButton>
+                      ) : (
+                        <SubmitButton variant="secondary" pendingText="…">
+                          Geri ekle
+                        </SubmitButton>
+                      )}
                     </ActionForm>
                   </li>
                 ))}

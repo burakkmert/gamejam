@@ -43,7 +43,7 @@ async function Content({ params }: { params: Promise<{ slug: string; sessionId: 
       </Section>
       <Section title="Oturumu sil" description="Yoklaması alınmış oturum silinemez.">
         <ActionForm action={deleteSessionAction.bind(null, event.id, slug, session.id)}>
-          <SubmitButton variant="danger" pendingText="Siliniyor…">
+          <SubmitButton variant="danger" pendingText="Siliniyor…" confirm={`"${session.title}" oturumu silinir.`}>
             Oturumu sil
           </SubmitButton>
         </ActionForm>

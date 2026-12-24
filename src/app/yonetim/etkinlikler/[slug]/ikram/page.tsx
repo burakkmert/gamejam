@@ -84,7 +84,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                           {editable && (
                             <td className="px-2 py-1.5 text-right">
                               <ActionForm action={removeCateringAction.bind(null, event.id, m.id)} className="inline-flex">
-                                <SubmitButton variant="danger" pendingText="Çıkarılıyor…">
+                                <SubmitButton variant="danger" pendingText="Çıkarılıyor…" confirm="Bu öğün ikram planından çıkarılır.">
                                   Çıkar
                                 </SubmitButton>
                               </ActionForm>

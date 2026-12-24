@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EventThemeBand } from "@/components/event-theme-band";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -36,9 +37,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   // Şeritteki ad role göre: öğrenci ve ziyaretçide "Oyuna Katıl", görevlide kendi panelinin adı.
   const head = (name: string, lead: string) => (
     <RoomPageHead zone="desks" name={name} title="Başvuru formu" lead={lead}>
-      <Link href={`/etkinlik/${slug}`} className="w-fit text-sm font-bold underline-offset-4 hover:underline">
-        ← {event.name}
-      </Link>
+      <EventThemeBand event={event} />
     </RoomPageHead>
   );
   const header = head("Oyuna Katıl", "Karakterini yarat: bilgilerini doldur, transkriptini yükle, oyuna katıl.");
@@ -128,7 +127,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
       {ctx.editable && (
         <CharacterCardForm required={requiredNames} categoryLabels={categoryLabels}>
-          <ActionForm action={submitApplicationAction.bind(null, event.id)} className="gj-kart flex flex-col gap-6 p-5 sm:p-6">
+          <ActionForm action={submitApplicationAction.bind(null, event.id)} upload={{ islem: "basvuru", args: [event.id] }} className="gj-kart flex flex-col gap-6 p-5 sm:p-6">
             <fieldset className="flex min-w-0 flex-col gap-4">
               <legend className="mb-2 text-lg font-extrabold">Kişisel bilgiler</legend>
               <Field name="fullName" label="Ad soyad" defaultValue={existing?.fullName ?? session.user.name} />

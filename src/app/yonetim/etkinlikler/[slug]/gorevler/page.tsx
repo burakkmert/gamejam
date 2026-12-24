@@ -87,7 +87,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                             </ActionForm>
                           ))}
                           <ActionForm action={removeTaskAction.bind(null, event.id, t.id)} className="inline-flex">
-                            <SubmitButton variant="danger" pendingText="…">
+                            <SubmitButton variant="danger" pendingText="…" confirm={`"${t.title}" görevi silinir.`}>
                               Sil
                             </SubmitButton>
                           </ActionForm>

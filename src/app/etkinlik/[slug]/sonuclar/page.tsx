@@ -1,6 +1,7 @@
 // Sonuçlar. Planlanan zamandan (takvimdeki Sonuçlar aşaması) önce gizlidir; yalnızca jüriyi yöneten
 // organizatör önizleme görür. Zaman karşılaştırması sunucu saatiyle yapılır.
 
+import { EventThemeBand } from "@/components/event-theme-band";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -47,9 +48,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
   const header = (
     <RoomPageHead zone="jury" title="Kupa Odası" lead="Sonuçlar: ödüller, jüri sıralaması ve kazananlar.">
-      <Link href={`/etkinlik/${slug}`} className="w-fit text-sm font-bold underline-offset-4 hover:underline">
-        ← {event.name}
-      </Link>
+      <EventThemeBand event={event} />
     </RoomPageHead>
   );
 

@@ -159,7 +159,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                 <p className="text-sm font-medium">Takımdan çıkar (ayrılan katılımcı)</p>
                 <Select name="userId" label="Kişi" options={[{ value: "", label: "Seçin" }, ...memberOptions]} />
                 <Field name="reason" label="Gerekçe" />
-                <SubmitButton variant="danger" pendingText="Çıkarılıyor…">Çıkar</SubmitButton>
+                <SubmitButton variant="danger" pendingText="Çıkarılıyor…" confirm="Seçilen kişi takımından çıkarılır ve takımsız kalır.">Çıkar</SubmitButton>
               </ActionForm>
               <ActionForm action={addMemberAction.bind(null, event.id)} resetOnSuccess>
                 <p className="text-sm font-medium">Takımsız katılımcıyı ekle</p>

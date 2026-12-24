@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { EventThemeBand } from "@/components/event-theme-band";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { RoomPageHead } from "@/components/room/page-head";
@@ -28,9 +28,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <>
       <RoomPageHead zone="desks" name={view.panelTitle ?? undefined} title="Takımım" lead="Takım çalışma alanın: görev panosu, devlog ve oyun teslimi.">
-        <Link href={`/etkinlik/${slug}`} className="w-fit text-sm font-bold underline-offset-4 hover:underline">
-          ← {event.name}
-        </Link>
+        <EventThemeBand event={event} />
       </RoomPageHead>
       <p className="gj-kart px-5 py-4 text-sm">Henüz bir takımda değilsiniz. Takımlar kurulduğunda burada görünecek.</p>
     </>

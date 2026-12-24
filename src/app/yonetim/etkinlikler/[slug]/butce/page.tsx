@@ -111,7 +111,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                   </div>
                 </div>
                 {editable && (
-                  <ActionForm action={updateSponsorFinanceAction.bind(null, event.id, s.id)}>
+                  <ActionForm action={updateSponsorFinanceAction.bind(null, event.id, s.id)} upload={{ islem: "sponsor", args: [event.id, s.id] }}>
                     <div className="grid gap-3 sm:grid-cols-4">
                       <Select
                         name="contribution"
@@ -175,7 +175,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                     {editable && (
                       <td className="py-1.5 text-right">
                         <ActionForm action={removeBudgetItemAction.bind(null, event.id, i.id)} className="inline-flex">
-                          <SubmitButton variant="danger" pendingText="Siliniyor…">
+                          <SubmitButton variant="danger" pendingText="Siliniyor…" confirm={`"${i.description}" bütçe kalemi silinir.`}>
                             Sil
                           </SubmitButton>
                         </ActionForm>
