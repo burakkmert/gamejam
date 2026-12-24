@@ -13,9 +13,11 @@ test("odada kaset rafı açılır, panelden arşive girilir ve odaya dönülür"
   expect(new URL(page.url()).pathname).toBe("/");
   await panel.getByRole("link", { name: "Kayıtlı Oyunlar'a git" }).click();
   await page.waitForURL("**/arsiv");
-  await expect(page.locator("h1:visible").first()).toContainText(/arşiv/i);
+  await expect(page.locator("h1:visible").first()).toHaveText("Kayıtlı Oyunlar");
+  // Sayfanın başında geldiği eşyanın izi ve odadaki adı durur.
+  await expect(page.locator(".oda-iz-serit")).toContainText("Kayıtlı Oyunlar");
   await expect(page.locator("#room-transition-veil")).toHaveCount(0, { timeout: 15_000 });
-  await page.getByRole("link", { name: /Stüdyoya dön/ }).click();
+  await page.getByRole("link", { name: /Odaya dön/ }).click();
   await page.waitForURL((u) => u.pathname === "/");
   await expect(page.locator("#room-transition-veil")).toHaveCount(0, { timeout: 15_000 });
   await expect(page.locator("a.zone")).toHaveCount(7);

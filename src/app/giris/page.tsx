@@ -2,27 +2,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LoginForm } from "./login-form";
 import { AuthShell } from "@/components/auth-shell";
+import { RoomPageHead } from "@/components/room/page-head";
 
-export const metadata: Metadata = { title: "Giriş yap" };
+export const metadata: Metadata = { title: "Oyuncu Girişi" };
 
 export default function LoginPage() {
   return (
     <AuthShell>
-      <div className="flex flex-col gap-1">
-        <Link href="/" className="text-sm text-zinc-500 hover:underline">
-          ← Ana sayfa
-        </Link>
-        <h1 className="text-2xl font-semibold">Giriş yap</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Hesabınız organizasyon ekibi tarafından oluşturulur.
-        </p>
-      </div>
+      <RoomPageHead
+        zone="account"
+        title="Oyuncu Girişi"
+        lead="Giriş yap. Hesabınız organizasyon ekibi tarafından oluşturulur."
+      />
       <LoginForm />
-      <div className="flex justify-between text-sm text-zinc-600 dark:text-zinc-400">
+      <div className="flex flex-wrap justify-between gap-3 text-sm text-zinc-600 dark:text-zinc-400">
         <Link href="/sifremi-unuttum" className="hover:underline">
           Şifremi unuttum
         </Link>
-        <Link href="/kayit" className="font-medium hover:underline">
+        <Link href="/kayit" className="font-bold text-zinc-900 underline-offset-4 hover:underline dark:text-white">
           Öğrenci kaydı
         </Link>
       </div>

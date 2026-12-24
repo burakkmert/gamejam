@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm, Field, SubmitButton } from "@/components/form";
+import { RoomPageHead } from "@/components/room/page-head";
 import { requireUser } from "@/lib/auth/server";
 import { formatDate } from "@/lib/datetime";
 import { loadProfile } from "@/modules/accounts/profile";
@@ -12,10 +13,11 @@ export const metadata: Metadata = { title: "Profilim" };
 export default function ProfilePage() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
-      <Link href="/panel" className="text-sm text-zinc-500 hover:underline">
-        ← Panel
-      </Link>
-      <h1 className="text-2xl font-semibold">Profilim</h1>
+      <RoomPageHead zone="desks" title="Profilim">
+        <Link href="/panel" className="w-fit text-sm font-bold underline-offset-4 hover:underline">
+          ← Oyuncu Paneli
+        </Link>
+      </RoomPageHead>
       <Suspense fallback={<p className="text-zinc-500">Yükleniyor…</p>}>
         <Content />
       </Suspense>
@@ -28,7 +30,7 @@ async function Content() {
   const profile = await loadProfile(user.id);
   return (
     <div className="flex flex-col gap-6">
-      <dl className="grid gap-3 rounded-xl border border-zinc-200 bg-white/70 p-4 text-sm sm:grid-cols-2 dark:border-white/10 dark:bg-white/5">
+      <dl className="gj-kart grid gap-3 p-4 text-sm sm:grid-cols-2">
         <div>
           <dt className="text-zinc-500 dark:text-zinc-400">E-posta</dt>
           <dd className="font-medium break-all">{profile.email}</dd>

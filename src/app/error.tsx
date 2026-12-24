@@ -29,7 +29,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
             Tekrar dene
           </button>
           <Link href="/" className="rounded-md border border-zinc-300 px-4 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-white/5">
-            Stüdyoya dön
+            Odaya dön
           </Link>
         </div>
       </div>

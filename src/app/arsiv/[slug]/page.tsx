@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
+import { RoomTrail } from "@/components/room/page-head";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import { fileUrl } from "@/lib/storage/files";
 import { resolveEventTheme } from "@/modules/archive/rules";
@@ -17,11 +18,11 @@ import { publicPhotos } from "@/modules/gallery/jobs";
 import { areResultsVisible } from "@/modules/jury/rules";
 import { computeResults, resultsAt } from "@/modules/jury/service";
 
-export const metadata: Metadata = { title: "Arşiv" };
+export const metadata: Metadata = { title: "Kayıtlı Oyunlar" };
 
 export default function ArchivedEventPage({ params }: PageProps<"/arsiv/[slug]">) {
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-6 py-10">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 py-10 sm:px-6">
       <Suspense fallback={<p className="text-sm text-zinc-500">Yükleniyor…</p>}>
         <Content params={params} />
       </Suspense>
@@ -59,9 +60,12 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
   return (
     <div style={style} className="flex flex-col gap-8">
-      <Link href="/arsiv" className="text-sm text-zinc-500 hover:underline">
-        ← Arşiv
-      </Link>
+      <div className="flex flex-col gap-3">
+        <RoomTrail zone="archive" />
+        <Link href="/arsiv" className="w-fit text-sm font-bold underline-offset-4 hover:underline">
+          ← Bütün kayıtlı oyunlar
+        </Link>
+      </div>
       <section className="rounded-xl bg-[var(--primary)] px-6 py-10 text-[var(--on-primary)]">
         {theme?.logoFileId && (
           // eslint-disable-next-line @next/next/no-img-element -- herkese açık logo

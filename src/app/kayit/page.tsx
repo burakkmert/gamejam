@@ -4,21 +4,18 @@ import { ActionForm, Field, SubmitButton } from "@/components/form";
 import { PASSWORD_HINT } from "@/modules/auth/password.schema";
 import { registerAction } from "./actions";
 import { AuthShell } from "@/components/auth-shell";
+import { RoomPageHead } from "@/components/room/page-head";
 
-export const metadata: Metadata = { title: "Öğrenci kaydı" };
+export const metadata: Metadata = { title: "Oyuncu kaydı" };
 
 export default function RegisterPage() {
   return (
     <AuthShell>
-      <div className="flex flex-col gap-1">
-        <Link href="/" className="text-sm text-zinc-500 hover:underline">
-          ← Ana sayfa
-        </Link>
-        <h1 className="text-2xl font-semibold">Öğrenci kaydı</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Üniversite öğrenci e-posta adresinizle kayıt olun. Adresinize bir doğrulama bağlantısı gönderilir.
-        </p>
-      </div>
+      <RoomPageHead
+        zone="account"
+        title="Yeni oyuncu"
+        lead="Öğrenci kaydı: üniversite öğrenci e-posta adresinizle kayıt olun. Adresinize bir doğrulama bağlantısı gönderilir."
+      />
       <ActionForm action={registerAction}>
         <Field name="name" label="Ad soyad" autoComplete="name" />
         <Field name="email" label="Öğrenci e-postası" type="email" autoComplete="email" />
@@ -28,7 +25,7 @@ export default function RegisterPage() {
       </ActionForm>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         Hesabınız var mı?{" "}
-        <Link href="/giris" className="font-medium hover:underline">
+        <Link href="/giris" className="font-bold text-zinc-900 underline-offset-4 hover:underline dark:text-white">
           Giriş yapın
         </Link>
       </p>

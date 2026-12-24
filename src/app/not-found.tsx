@@ -18,7 +18,7 @@ export default function NotFound() {
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link href="/" className="rounded-md bg-lime-300 px-4 py-2 font-semibold text-zinc-950 hover:bg-lime-200">
-              Stüdyoya dön
+              Odaya dön
             </Link>
             <Link href="/giris" className="rounded-md border border-zinc-300 px-4 py-2 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-white/5">
               Giriş yap

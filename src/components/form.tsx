@@ -14,17 +14,16 @@ export type { FormState } from "@/lib/form-state";
 
 const FieldErrorsContext = createContext<FormState["fieldErrors"]>(undefined);
 
-const inputClass =
-  "rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900 disabled:opacity-60";
+const inputClass = "gj-girdi disabled:opacity-60";
 
 export function FormAlert({ message, tone = "error" }: { message?: string; tone?: "error" | "success" }) {
   if (!message) return null;
   const styles =
     tone === "error"
-      ? "border-red-300 bg-red-50 text-red-800"
-      : "border-emerald-300 bg-emerald-50 text-emerald-900";
+      ? "border-red-300 bg-red-50 text-red-800 dark:border-red-400/50 dark:bg-red-950/50 dark:text-red-200"
+      : "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-400/50 dark:bg-emerald-950/50 dark:text-emerald-200";
   return (
-    <p role={tone === "error" ? "alert" : "status"} className={`rounded-md border px-3 py-2 text-sm ${styles}`}>
+    <p role={tone === "error" ? "alert" : "status"} className={`rounded-2xl border-2 px-4 py-2.5 text-sm font-medium ${styles}`}>
       {message}
     </p>
   );
@@ -76,7 +75,7 @@ function FieldShell({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={name} className="text-sm font-medium">
+      <label htmlFor={name} className="text-sm font-bold">
         {label}
       </label>
       {children}
@@ -86,7 +85,7 @@ function FieldShell({
         </p>
       )}
       {errors?.length ? (
-        <p id={`${name}-error`} className="text-sm text-red-700">
+        <p id={`${name}-error`} className="text-sm text-red-700 dark:text-red-300">
           {errors[0]}
         </p>
       ) : null}
@@ -249,7 +248,7 @@ export function FileField({
         required={required}
         aria-invalid={Boolean(fieldErrors?.length)}
         aria-describedby={describedBy(name, hint, fieldErrors)}
-        className="text-sm file:mr-3 file:rounded-md file:border file:border-zinc-300 file:bg-white file:px-3 file:py-1.5 file:text-sm dark:file:border-zinc-700 dark:file:bg-zinc-900"
+        className="text-sm file:mr-3 file:min-h-10 file:rounded-full file:border-2 file:border-[var(--oda-girdi-kenar)] file:bg-[var(--oda-girdi)] file:px-4 file:text-sm file:font-bold file:text-[var(--oda-metin)]"
       />
     </FieldShell>
   );
@@ -275,12 +274,12 @@ export function Checkbox({
           name={name}
           defaultChecked={defaultChecked}
           aria-invalid={Boolean(fieldErrors?.length)}
-          className="h-4 w-4"
+          className="h-5 w-5 accent-[var(--oda-mor)]"
         />
         {label}
       </label>
       {hint && <p className="text-xs text-zinc-500">{hint}</p>}
-      {fieldErrors?.length ? <p className="text-sm text-red-700">{fieldErrors[0]}</p> : null}
+      {fieldErrors?.length ? <p className="text-sm text-red-700 dark:text-red-300">{fieldErrors[0]}</p> : null}
     </div>
   );
 }
@@ -301,9 +300,9 @@ export function SubmitButton({
 }) {
   const { pending } = useFormStatus();
   const styles = {
-    primary: "bg-lime-300 text-zinc-950 hover:bg-lime-200 shadow-[0_0_18px_-8px_rgba(198,241,53,0.9)]",
-    secondary: "border border-zinc-300 dark:border-zinc-700",
-    danger: "border border-red-300 text-red-700 hover:bg-red-50",
+    primary: "gj-dugme",
+    secondary: "gj-dugme-cizgi",
+    danger: "gj-dugme-cizgi !border-red-400 text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950/40",
   }[variant];
   return (
     <button
@@ -311,7 +310,7 @@ export function SubmitButton({
       name={name}
       value={value}
       disabled={pending}
-      className={`self-start rounded-md px-4 py-2 text-sm font-medium disabled:opacity-60 ${styles}`}
+      className={`self-start text-sm ${styles}`}
     >
       {pending ? pendingText : children}
     </button>

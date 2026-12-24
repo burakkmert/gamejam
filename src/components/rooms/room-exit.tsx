@@ -1,15 +1,15 @@
 "use client";
 
-// Odadan çıkış. Oda açıldığında hangi odada olunduğu oturuma yazılır; ana sayfaya dönülünce
-// (bu bağlantıyla, menüden ya da tarayıcının geri tuşuyla) stüdyo o odadan geriye doğru uzaklaşır.
-// Bu bağlantıyla çıkılırsa önce oda geri çekilir ve iris kapanır, sonra stüdyo açılır.
+// Sayfadan odaya dönüş. Sayfa açıldığında hangi eşyadan gelindiği oturuma yazılır; ana sayfaya dönülünce
+// (bu bağlantıyla, menüden ya da tarayıcının geri tuşuyla) kamera o eşyadan geriye doğru uzaklaşır.
+// Bu bağlantıyla çıkılırsa sayfa önce kısa bir an söner (bkz. room/page.css), sonra oda açılır.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { RETURN_KEY, type RoomZone } from "@/components/studio/room-return";
 
-export const LEAVE_MS = 520;
+export const LEAVE_MS = 320;
 
 export function RoomExit({ zone, className }: { zone: RoomZone; className?: string }) {
   const router = useRouter();
@@ -34,7 +34,7 @@ export function RoomExit({ zone, className }: { zone: RoomZone; className?: stri
 
   return (
     <Link href="/" onClick={onClick} className={className}>
-      <span aria-hidden>←</span> Stüdyoya dön
+      <span aria-hidden>←</span> Odaya dön
     </Link>
   );
 }
