@@ -51,7 +51,7 @@ async function PanelContent() {
     orderBy: [{ event: { year: "desc" } }, { role: "asc" }],
   });
   const [account, applications, attendance, view, requests] = await Promise.all([
-    prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { emailVerifiedAt: true } }),
+    prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { emailVerifiedAt: true, schoolEmail: true } }),
     listMyApplications(user.id),
     myAttendance(user.id),
     roleViewFor(user.id, user.isSystemAdmin),
@@ -189,6 +189,13 @@ async function PanelContent() {
             </RoleCard>
           )}
         </div>
+      )}
+
+      {account.schoolEmail && (
+        <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Kişisel e-postayla kayıt oldunuz; okul adresiniz ({account.schoolEmail}) ve öğrenciliğiniz doğrulanmadı. Yalnızca kişisel
+          e-postaya izin veren etkinliklere transkriptle başvurabilirsiniz; öğrenciliğinizi organizasyon ekibi transkripti inceleyerek doğrular.
+        </p>
       )}
 
       {!account.emailVerifiedAt && (

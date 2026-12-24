@@ -41,6 +41,16 @@ async function Content() {
             {!view.isSystemAdmin && " · Değiştirmek için organizatöre başvurun."}
           </dd>
         </div>
+        {profile.schoolEmail && (
+          <div className="sm:col-span-2">
+            <dt className="text-zinc-500 dark:text-zinc-400">Okul e-postası (beyan)</dt>
+            <dd className="font-medium break-all">{profile.schoolEmail}</dd>
+            <dd className="text-xs text-zinc-500 dark:text-zinc-400">
+              Doğrulanmadı. Kişisel e-postayla kayıt oldunuz; öğrenciliğiniz başvurunuzdaki transkripti organizasyon ekibi inceleyince
+              doğrulanır. Öğrenci no: {profile.claimedStudentNumber ?? "—"} (doğrulanmadı).
+            </dd>
+          </div>
+        )}
         <div>
           <dt className="text-zinc-500 dark:text-zinc-400">Üyelik</dt>
           <dd className="font-medium">{formatDate(profile.createdAt)}</dd>
@@ -59,7 +69,7 @@ async function Content() {
           defaultValue={profile.phone ?? ""}
           hint="Etkinlik günü size ulaşmak için; yalnızca organizatörler görür."
         />
-        {view.isStudent && (
+        {view.isStudent && !profile.schoolEmail && (
           <Field
             name="studentNumber"
             label="Öğrenci numarası"

@@ -2,6 +2,7 @@
 
 import { auditData } from "@/lib/audit";
 import { isInvitePending } from "./invite-rules";
+import { isUnverifiedStudent } from "./personal-email-rules";
 import { prisma } from "@/lib/db";
 import { ConflictError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { Prisma } from "@/generated/prisma/client";
@@ -11,7 +12,16 @@ import { deactivationBlock, DEACTIVATION_BLOCK_MESSAGES, pageWindow, type Profil
 export function loadProfile(userId: string) {
   return prisma.user.findUniqueOrThrow({
     where: { id: userId },
-    select: { name: true, email: true, phone: true, studentNumber: true, emailVerifiedAt: true, createdAt: true },
+    select: {
+      name: true,
+      email: true,
+      phone: true,
+      studentNumber: true,
+      emailVerifiedAt: true,
+      createdAt: true,
+      schoolEmail: true,
+      claimedStudentNumber: true,
+    },
   });
 }
 
@@ -19,12 +29,13 @@ export function loadProfile(userId: string) {
 export async function updateProfile(userId: string, input: ProfileInput): Promise<void> {
   const before = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
-    select: { name: true, phone: true, studentNumber: true, isSystemAdmin: true },
+    select: { name: true, phone: true, studentNumber: true, isSystemAdmin: true, schoolEmail: true },
   });
   // Öğrenci numarası alanı yalnızca öğrenciye gösterilir. Gösterilmeyen kişinin formundan elle gönderilen
-  // değer yok sayılır ve kayıtlı değer silinmez.
+  // değer yok sayılır ve kayıtlı değer silinmez. Kişisel e-postayla açılmış hesabın numarası kayıttaki beyandır;
+  // profilden değişmez (doğrulanmamış hesap başkasının numarasını hesabına yazamaz).
   const { isStudent } = await roleViewFor(userId, before.isSystemAdmin);
-  const data = isStudent ? input : { name: input.name, phone: input.phone };
+  const data = isStudent && !isUnverifiedStudent(before) ? input : { name: input.name, phone: input.phone };
   try {
     await prisma.$transaction([
       prisma.user.update({ where: { id: userId }, data }),
@@ -73,6 +84,7 @@ export async function listUsers(query: UserListQuery) {
       name: true,
       email: true,
       studentNumber: true,
+      schoolEmail: true,
       isActive: true,
       isSystemAdmin: true,
       emailVerifiedAt: true,

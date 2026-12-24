@@ -125,6 +125,13 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         </p>
       )}
 
+      {ctx.personalAccount && !ctx.blocker && (
+        <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+          Kişisel e-postayla kayıt oldunuz; öğrenciliğiniz doğrulanmadı. Organizasyon ekibi yüklediğiniz transkripti inceleyip
+          öğrenciliğinizi onaylamadan başvurunuz kabul edilemez. Öğrenci numaranız kayıtta beyan ettiğinizle aynı olmalı.
+        </p>
+      )}
+
       {ctx.editable && (
         <CharacterCardForm required={requiredNames} categoryLabels={categoryLabels}>
           <ActionForm action={submitApplicationAction.bind(null, event.id)} upload={{ islem: "basvuru", args: [event.id] }} className="gj-kart flex flex-col gap-6 p-5 sm:p-6">
@@ -136,7 +143,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                   name="studentNumber"
                   label="Öğrenci numarası"
                   inputMode="numeric"
-                  defaultValue={existing?.studentNumber ?? ctx.account.studentNumber ?? ""}
+                  defaultValue={existing?.studentNumber ?? (ctx.personalAccount ? ctx.account.claimedStudentNumber : ctx.account.studentNumber) ?? ""}
                 />
                 <Field name="phone" label="Telefon" type="tel" autoComplete="tel" defaultValue={existing?.phone ?? ""} />
               </div>

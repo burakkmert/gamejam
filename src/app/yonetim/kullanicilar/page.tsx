@@ -144,6 +144,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
                   ) : (
                     !u.emailVerifiedAt && <Rozet ton="gri">E-posta doğrulanmadı</Rozet>
                   )}
+                  {u.schoolEmail && <Rozet ton="turuncu">Kişisel e-posta · okul adresi doğrulanmadı</Rozet>}
                 </span>
                 <span className="break-all text-sm text-zinc-600 dark:text-zinc-400">
                   {u.email}
