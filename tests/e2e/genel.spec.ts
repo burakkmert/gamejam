@@ -61,3 +61,51 @@ test("stüdyoda yedi oda var ve klavyeyle gezilebilir", async ({ page }) => {
     await zones.first().evaluate((el) => el.matches(":focus-visible") && getComputedStyle(el).outlineStyle !== "none"),
   ).toBe(true);
 });
+
+// Ana sayfadan menüyle geçince oda sahnesinin stilleri yüklü kalır. Sayfa başlığı odadaki sınıflarla
+// çakışırsa başlık mutlak konuma kayar ve "Odaya dön" büyür; sayfayı doğrudan açmak bunu göstermez.
+for (const label of ["Oyun Salonu", "Kupa Odası", "Anı Duvarı", "Kayıtlı Oyunlar"]) {
+  test(`ana sayfadan menüyle ${label} açılınca başlık yerinde kalır`, async ({ page }) => {
+    const headOf = async () => {
+      const head = page.locator("main header").filter({ has: page.locator("h1") }).first();
+      const h1 = head.locator("h1");
+      const lead = head.locator("h1 + p");
+      const back = head.getByRole("link", { name: /Odaya dön/ });
+      await expect(h1).toHaveText(label);
+      await expect(lead).toBeVisible();
+      await expect(back).toBeVisible();
+      return {
+        position: await h1.evaluate((el) => getComputedStyle(el).position),
+        h1: (await h1.boundingBox())!,
+        lead: (await lead.boundingBox())!,
+        back: await back.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return { fontSize: s.fontSize, height: Math.round(el.getBoundingClientRect().height), width: Math.round(el.getBoundingClientRect().width) };
+        }),
+      };
+    };
+
+    // Doğrudan açılış: karşılaştırma için.
+    await page.goto("/");
+    await page.getByRole("navigation", { name: "Ana menü" }).getByRole("link", { name: label, exact: true }).first().click();
+    await page.waitForURL((u) => u.pathname !== "/");
+    const path = new URL(page.url()).pathname;
+    const direct = await (async () => {
+      await page.goto(path);
+      return headOf();
+    })();
+
+    // Menüyle geçiş: oda sahnesi önce yüklenir, sonra istemci tarafında sayfa değişir.
+    await page.goto("/");
+    await expect(page.locator("a.zone").first()).toBeVisible();
+    await page.getByRole("navigation", { name: "Ana menü" }).getByRole("link", { name: label, exact: true }).first().click();
+    await page.waitForURL((u) => u.pathname === path);
+    const viaMenu = await headOf();
+
+    expect(viaMenu.position).toBe("static");
+    // Başlık açıklamanın üstünde biter, üst üste binmez.
+    expect(viaMenu.h1.y + viaMenu.h1.height).toBeLessThanOrEqual(viaMenu.lead.y + 0.5);
+    // "Odaya dön" doğrudan açılıştaki boyutunda kalır.
+    expect(viaMenu.back).toEqual(direct.back);
+  });
+}

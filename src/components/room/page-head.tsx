@@ -33,7 +33,7 @@ export function RoomTrail({ zone, name }: { zone: RoomZone; name?: string }) {
     <div className="oda-iz-serit">
       <span aria-hidden className="oda-iz" style={traceStyle(place.trace)} />
       <span className="oda-iz-ad">{name ?? place.name}</span>
-      <RoomExit zone={zone} className="oda-geri" />
+      <RoomExit zone={zone} className="oda-sayfa-geri" />
     </div>
   );
 }
@@ -55,7 +55,7 @@ export function RoomPageHead({
   return (
     <header className="oda-sayfa-bas">
       <RoomTrail zone={zone} name={name} />
-      <h1 className="oda-baslik">{title}</h1>
+      <h1 className="oda-sayfa-baslik">{title}</h1>
       {lead ? <p className="oda-alt">{lead}</p> : null}
       {children}
     </header>
