@@ -16,6 +16,7 @@
     "storage:init": "tsx scripts/storage-init.ts",
     "jobs:run": "tsx scripts/run-jobs.ts",
     "docs:permissions": "tsx scripts/permission-matrix.ts",
+    "room:traces": "tsx scripts/room-traces.ts",
     "postinstall": "prisma generate",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -116,3 +116,21 @@ export function coversView(c: Camera, w: number, h: number): boolean {
   const eps = 0.5;
   return c.x <= eps && c.y <= eps && c.x + ROOM_W * c.scale >= w - eps && c.y + ROOM_H * c.scale >= h - eps;
 }
+
+/** Diğer sayfaların başında duran küçük eşya izinin odadaki kare kesiti (bkz. scripts/room-traces.ts). */
+export type TraceId = ObjectZone | "tv" | "kid";
+
+export const TRACES: Record<TraceId, Box> = {
+  gallery: [120, 300, 760, 940],
+  arcade: [200, 760, 940, 1500],
+  jury: [3330, 720, 4050, 1440],
+  program: [3880, 640, 4460, 1220],
+  archive: [3630, 1180, 4400, 1750],
+  tv: [1900, 300, 3250, 1650],
+  kid: [1100, 650, 2000, 1550],
+};
+
+/** İz görsellerinin public altındaki adresi; tema başına bir dosya, yalnızca kullanılan indirilir. */
+export function traceSrc(id: TraceId, theme: "gece" | "gunduz"): string {
+  return `/room/iz/${id}-${theme}.webp`;
+}

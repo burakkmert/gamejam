@@ -34,6 +34,11 @@
   --oda-metin: #1b1b38;
   --oda-ikincil: #534e75;
   --oda-cerceve-gece: #3a3a5c;
+  /* Sayfa zemininin üstündeki kartlar: açıkta beyaz, koyuda demodaki #1c1c33. */
+  --oda-sayfa-kart: #ffffff;
+  --oda-girdi: #ffffff;
+  --oda-girdi-kenar: #c6c1de;
+  --oda-cizgi-dugme: #6a4ce2;
 }
 
 .dark {
@@ -57,6 +62,10 @@
   --oda-kenar: #34345a;
   --oda-metin: #ffffff;
   --oda-ikincil: #d2d2e6;
+  --oda-sayfa-kart: #1c1c33;
+  --oda-girdi: #1c1c33;
+  --oda-girdi-kenar: #44446a;
+  --oda-cizgi-dugme: #c6f500;
 }
 
 @theme inline {
@@ -129,6 +138,94 @@ body {
 .font-pixel {
   font-stretch: 115%;
   font-weight: 650;
+}
+
+/* Öğrenci sayfalarının kart ve düğme dili (demodaki paneller). Bileşen katmanındadır;
+   sayfa kendi boşluk ya da genişlik sınıflarını ekleyebilir. Renkler yalnızca --oda-* değişkenlerinden gelir. */
+@layer components {
+  .gj-kart {
+    border-radius: 20px;
+    border: 2px solid var(--oda-kenar);
+    background: var(--oda-sayfa-kart);
+  }
+  .gj-yuzey {
+    border-radius: 28px;
+    border: 2px solid var(--oda-kenar);
+    background: var(--oda-yuzey);
+    box-shadow: 0 30px 70px -40px rgb(13 13 24 / 0.55);
+  }
+  a.gj-kart {
+    transition:
+      border-color 0.18s ease,
+      transform 0.18s ease;
+  }
+  a.gj-kart:hover {
+    border-color: var(--oda-mor);
+    transform: translateY(-2px);
+  }
+  .gj-dugme,
+  .gj-dugme-cizgi {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 1.25rem;
+    border-radius: 999px;
+    font-weight: 800;
+    font-stretch: 110%;
+    line-height: 1.1;
+    text-align: center;
+    transition:
+      box-shadow 0.15s ease,
+      transform 0.15s ease;
+  }
+  .gj-dugme {
+    background: var(--oda-neon);
+    color: var(--oda-neon-yazi);
+  }
+  .gj-dugme-cizgi {
+    border: 2px solid var(--oda-cizgi-dugme);
+    color: var(--oda-metin);
+  }
+  .gj-dugme:hover,
+  .gj-dugme-cizgi:hover {
+    box-shadow: 0 0 0 4px rgb(139 108 255 / 0.25);
+  }
+  .gj-dugme:active,
+  .gj-dugme-cizgi:active {
+    transform: translateY(1px);
+  }
+  .gj-dugme:disabled,
+  .gj-dugme-cizgi:disabled {
+    opacity: 0.6;
+    box-shadow: none;
+    cursor: default;
+  }
+  .gj-girdi {
+    min-height: 44px;
+    border-radius: 16px;
+    border: 2px solid var(--oda-girdi-kenar);
+    background: var(--oda-girdi);
+    color: var(--oda-metin);
+    padding: 0.5rem 0.875rem;
+  }
+  .gj-girdi::placeholder {
+    color: var(--color-zinc-500);
+  }
+  .gj-girdi:focus-visible {
+    border-color: var(--oda-mor);
+  }
+  .gj-cip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 999px;
+    border: 2px solid var(--oda-kenar);
+    padding: 0.125rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 750;
+  }
 }
 
 /* Klavyeyle gezinirken odak her zaman görünür. Taban katmanında durur ki

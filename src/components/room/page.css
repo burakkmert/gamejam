@@ -1,0 +1,171 @@
+/* Öğrenci sayfalarının başı: eşyadan küçük iz, odadaki adı ve "Odaya dön", altında sayfa başlığı.
+   İz görseli temaya göre seçilir; yalnızca kullanılan dosya indirilir (bkz. page-head.tsx). */
+
+.oda-sayfa-bas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.oda-iz-serit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 0.875rem;
+}
+.oda-iz {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 16px;
+  border: 2px solid var(--oda-kenar);
+  background: var(--oda-zemin) var(--iz-gunduz) center / cover no-repeat;
+  box-shadow: 0 10px 24px -14px rgb(13 13 24 / 0.6);
+}
+.dark .oda-iz {
+  background-image: var(--iz-gece);
+}
+.oda-iz-ad {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--oda-ikincil);
+}
+.oda-geri {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 36px;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  border: 2px solid var(--oda-kenar);
+  background: var(--oda-yuzey);
+  color: var(--oda-metin);
+  font-size: 0.8125rem;
+  font-weight: 750;
+  transition: border-color 0.15s ease;
+}
+.oda-geri:hover {
+  border-color: var(--oda-mor);
+}
+.oda-baslik {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.35rem + 2.6vw, 3.25rem);
+  font-weight: 850;
+  font-stretch: 125%;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  color: var(--oda-metin);
+}
+.oda-alt {
+  max-width: 62ch;
+  color: var(--oda-ikincil);
+  font-stretch: 102%;
+}
+
+/* "Odaya dön" ile çıkış: sayfa kısa bir an söner, sonra oda açılır. */
+@keyframes oda-sayfa-cikis {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+.room-leaving main {
+  animation: oda-sayfa-cikis 0.3s cubic-bezier(0.5, 0, 0.75, 0) forwards !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-leaving main {
+    animation: none !important;
+  }
+}
+
+/* Giriş çerçevesindeki oyuncu kartı: odadaki çocuk, neon çerçeve içinde (demodaki karakter kartı). */
+.oda-portre {
+  position: relative;
+  width: min(100%, 300px);
+  aspect-ratio: 1;
+  border-radius: 40px;
+  border: 6px solid var(--oda-neon);
+  background: var(--oda-zemin) var(--iz-gunduz) center / cover no-repeat;
+  box-shadow: 0 30px 60px -36px rgb(13 13 24 / 0.7);
+}
+.dark .oda-portre {
+  background-image: var(--iz-gece);
+}
+.oda-portre em {
+  position: absolute;
+  left: 18px;
+  top: 16px;
+  border-radius: 999px;
+  background: var(--oda-neon);
+  color: var(--oda-neon-yazi);
+  padding: 4px 14px;
+  font-style: normal;
+  font-weight: 850;
+  font-stretch: 118%;
+  font-size: 0.875rem;
+}
+
+/* Oyun sayfasındaki düz TV: oynatıcı (ayrı kökenli, sandbox'lı iframe) çerçevenin içinde dik durur.
+   Odadaki eğik TV'nin matrix3d dönüşümü burada kullanılmaz. */
+.oda-tv-cerceve {
+  position: relative;
+  margin-bottom: 26px;
+  border-radius: 28px;
+  padding: clamp(8px, 1.6vw, 16px);
+  background: linear-gradient(180deg, #1c1c33, #0d0d18);
+  border: 3px solid var(--oda-neon);
+  box-shadow:
+    0 0 0 6px rgb(198 245 0 / 0.12),
+    0 34px 70px -36px rgb(13 13 24 / 0.85);
+}
+.oda-tv-cerceve::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -26px;
+  width: min(40%, 260px);
+  height: 14px;
+  transform: translateX(-50%);
+  border-radius: 0 0 14px 14px;
+  background: var(--oda-cizgi);
+}
+.oda-tv-cerceve > * {
+  display: block;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* Anı Duvarı: paylaşımlar ipteki polaroidler gibi hafif eğik durur; üstüne gelince düzelir.
+   Polaroid her iki temada beyazdır, yazısı koyu kalır. */
+.oda-polaroid {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1b1b38;
+  padding: 8px 8px 10px;
+  box-shadow: 0 16px 30px -18px rgb(13 13 24 / 0.55);
+  transform: rotate(var(--egim, -1.6deg));
+  transition: transform 0.2s ease;
+}
+li:nth-child(even) > .oda-polaroid {
+  --egim: 1.4deg;
+}
+li:nth-child(3n) > .oda-polaroid {
+  --egim: -0.6deg;
+}
+.oda-polaroid:hover,
+.oda-polaroid:focus-visible {
+  transform: rotate(0deg) translateY(-3px);
+}
+.oda-polaroid-alt {
+  color: #534e75;
+}
+@media (prefers-reduced-motion: reduce) {
+  .oda-polaroid {
+    transition: none;
+  }
+}
