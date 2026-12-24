@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { RoomPageHead } from "@/components/room/page-head";
+import { getRoleView } from "@/modules/accounts/role-view";
 import { formatDateTime } from "@/lib/datetime";
 import { loadEventMember } from "@/modules/trainings/guard";
 import { formatMinutes, formatMoney, PAYOUT_STATUS_LABELS, STAFF_ROLE_LABELS } from "@/modules/payouts/rules";
@@ -23,6 +24,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { event, actor, allowed } = await loadEventMember(slug, "payouts.view.own");
   if (!allowed) return <p className="text-sm">Bu sayfa yalnızca eğitmenler içindir.</p>;
+  const view = await getRoleView();
 
   // Sorgu kullanıcıya göre filtrelenir: burada yalnızca kendi hakedişleriniz okunur.
   const rows = (await listPayouts(actor)).filter((r) => r.userId === actor.userId);
@@ -30,7 +32,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
   return (
     <>
-      <RoomPageHead zone="desks" title="Hakedişlerim" lead={`${event.name}: eğitmenlik süren ve ödemelerin.`}>
+      <RoomPageHead zone="desks" name={view.panelTitle ?? undefined} title="Hakedişlerim" lead={`${event.name}: eğitmenlik süren ve ödemelerin.`}>
         <Link href="/panel" className="w-fit text-sm font-bold underline-offset-4 hover:underline">
           ← Panel
         </Link>

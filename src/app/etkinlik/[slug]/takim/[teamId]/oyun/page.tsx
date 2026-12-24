@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ActionForm, Field, FileField, Select, SubmitButton, TextArea } from "@/components/form";
 import { GamePlayer } from "@/components/game-player";
 import { RoomPageHead } from "@/components/room/page-head";
+import { getRoleView } from "@/modules/accounts/role-view";
 import { formatDateTime } from "@/lib/datetime";
 import { NotFoundError } from "@/lib/errors";
 import { fileUrl } from "@/lib/storage/files";
@@ -41,6 +42,7 @@ async function Content({
     throw err;
   });
   const { team, game, canSubmit, timing, window: submission } = data;
+  const view = await getRoleView();
   const versions = game?.versions ?? [];
   const final = game ? effectiveFinalVersion(game.finalVersionId, versions) : null;
   const previewId = typeof query.surum === "string" ? query.surum : (final?.id ?? versions[0]?.id);
@@ -52,7 +54,7 @@ async function Content({
     <>
       <RoomPageHead
         zone="desks"
-        name="Oyununu Teslim Et"
+        name={view.studentNav ? "Oyununu Teslim Et" : "Takım çalışma alanı"}
         title="Oyun teslimi"
         lead={
           <>
