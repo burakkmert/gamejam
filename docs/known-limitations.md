@@ -34,13 +34,28 @@ Bilinçli olarak dışarıda bırakılan ya da kurulumu yapan kişiye bırakıla
 
 ## Barındırma
 
-- **Sunucusuz platformlar önerilmez.** İstek gövdesi sınırları (birkaç MB) 25 MB'lık materyal ve oyun
-  yüklemesine yetmez. Uygulama bir Docker kapsayıcısı olarak çalışacak şekilde hazırlandı ([deployment.md](deployment.md)).
+- **Sunucusuz fonksiyon platformları uygun değildir.** İstek gövdesi sınırları (birkaç MB) 25 MB'lık
+  materyal ve oyun yüklemesine yetmez. Uygulama bir Docker kapsayıcısı olarak çalışır; önerilen kurulum
+  Google Cloud Run + Supabase'tir ([deployment.md](deployment.md)). Cloud Run'ın istek sınırı 32 MB'tır;
+  uygulamanın kendi sınırı 30 MB (`next.config.ts`).
+- **Cloud Run cevaptan sonra işlemci vermez.** Bu yüzden orada `BACKGROUND_JOBS=cron` kullanılır:
+  e-postalar (davet, doğrulama, rol isteği dahil) ve GitHub özetleri hemen değil, zamanlanmış işin bir
+  sonraki çalışmasında (en geç yaklaşık bir dakika) gider. Zamanlayıcı durursa e-postalar kuyrukta bekler.
+- **Cloud Run'da tek kopya ve soğuk başlangıç.** `--max-instances 1` ile bellek içi istek sınırı doğru
+  kalır; `--min-instances 0` ile boşta ücret yoktur ama uzun aradan sonraki ilk istek birkaç saniye
+  sürer. Dakikada bir çalışan zamanlayıcı servisi her dakika kısa süre uyandırır.
+- **Cloud Run'da virüs taraması yok.** ClamAV en az 2 GB bellek ister ve sürekli çalışmalıdır; önerilen
+  kurulumda `CLAMAV_HOST` boştur. İçerik imzası, boyut, uzantı ve zip denetimleri yine yapılır.
+- **Supabase ücretsiz planı** bir hafta istek almayan projeyi duraklatır; sunumdan önce panelden
+  açılması gerekebilir. Bağlantı sınırı küçük olduğu için `DB_POOL_MAX` 3–5 verilir.
+- **Demo adreslerine canlıda e-posta gitmez.** `APP_URL` https ise `gamejam.local` ve alt alan adlarına
+  SMTP'den gönderilmez; e-postalar ekranında "Demo adresi, gönderilmedi." görünür ve yeniden denenmez.
 - **HTML5 oyunlar ikinci bir alan adı gerektirir.** Verilmezse oyunlar güvenlik için hiç oynatılmaz;
   bağlantı ve indirme seçenekleri çalışır.
 - **Arka plan işleri bir zamanlayıcıya bağlıdır.** E-posta, davet süresi, hatırlatma ve PDF işleri
-  `/api/cron/jobs` çağrıldıkça ilerler. Varsayılan sıklık 10 dakikadır; GitHub zamanlanmış iş akışları
-  yoğun saatlerde birkaç dakika gecikebilir.
+  `/api/cron/jobs` çağrıldıkça ilerler. Cloud Run'da Cloud Scheduler dakikada bir çağırır. Depodaki GitHub
+  iş akışı 10 dakikada birdir ve yoğun saatlerde birkaç dakika gecikebilir; `BACKGROUND_JOBS=cron` ile
+  birlikte kullanılmamalıdır.
 
 ## Performans ölçümü
 
