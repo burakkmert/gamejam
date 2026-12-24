@@ -12,7 +12,7 @@ export default function LoginPage() {
       <RoomPageHead
         zone="account"
         title="Oyuncu Girişi"
-        lead="Giriş yap. Hesabınız organizasyon ekibi tarafından oluşturulur."
+        lead="Öğrenci, eğitmen, jüri ve organizatör aynı yerden girer."
       />
       <LoginForm />
       <div className="flex flex-wrap justify-between gap-3 text-sm text-zinc-600 dark:text-zinc-400">
