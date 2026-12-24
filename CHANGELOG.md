@@ -4,9 +4,13 @@ Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayı
 
 ## Yayımlanmadı
 
+### Eklenenler
+- Davetle hesap açma: eğitmen, yardımcı eğitmen, jüri ve organizatörün hesabını sistem yöneticisi (Kullanıcılar sayfası) ya da organizatör (etkinliğin Roller sayfası) davetle açar. Kişi, e-postadaki 72 saat geçerli, tek kullanımlık bağlantıda (`/hesap-ac`) şifresini belirler. Bekleyen davetler listede "Davet bekliyor" görünür ve yeniden gönderilebilir. Davet bekleyen kişi şifresini sıfırlama bağlantısıyla belirlerse e-postası doğrulanmış sayılır ve davet bağlantıları geçersiz olur.
+
 ### Değişenler
 - Oyun odası arayüzünün temeli: Archivo yazı tipi, neon yeşil ve lacivert renkler, açık ve koyu temada yeni üst menü.
 - Menü ve oda adları: Oyuna Katıl, Görev Haritası, Oyun Salonu, Kupa Odası, Anı Duvarı, Kayıtlı Oyunlar. Adresler aynı kaldı.
+- Giriş sayfası öğrenci, eğitmen, jüri ve organizatörün aynı yerden girdiğini; kayıt sayfası eğitmen ve jüri hesaplarının davetle açıldığını söyler. E-posta kuyruğu, gönderimden hemen önce metni tamamlayabilir (davet bağlantısı kuyrukta saklanmaz).
 - Üst menü oyun konsolunun ön yüzü oldu: bağlantılar piksel resimli kasetler, bulunulan sayfanın kaseti yuvaya oturur, alttaki ışık şeridi etkinliğin aşamasına göre renk değiştirir. Logo bardan kalktı; geri sayım ana sayfada TV'nin üstündeki saate taşındı. Telefonda menü kaset tepsisi olarak açılır.
 
 ### Düzeltilenler
