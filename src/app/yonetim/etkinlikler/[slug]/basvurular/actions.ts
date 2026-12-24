@@ -11,7 +11,7 @@ import { errorToFormState, parseForm, type FormState } from "@/lib/form-state";
 import { flushEmailsAfterResponse } from "@/lib/mail/dispatch";
 import { resendEmail } from "@/lib/mail/queue";
 import { githubUsernameOf, refreshGithubProfile, saveReview, verifyStudent } from "@/modules/applications/evaluation";
-import { applyRankingResults, manualDecision } from "@/modules/applications/selection-service";
+import { applyRankingResults, manualDecision, rejectStudent } from "@/modules/applications/selection-service";
 import { parseWeightsForm, reviewSchema } from "@/modules/applications/selection";
 
 async function run(
@@ -44,6 +44,19 @@ export async function verifyStudentAction(eventId: string, applicationId: string
     await verifyStudent(actor, applicationId, verified);
     return verified ? "Öğrencilik onaylandı." : "Onay kaldırıldı.";
   });
+}
+
+/** Kişisel e-postayla gelen başvuruda öğrencilik doğrulanamadı: başvuru reddedilir. */
+export async function rejectStudentAction(eventId: string, applicationId: string) {
+  return run(
+    eventId,
+    "applications.review",
+    async (actor) => {
+      await rejectStudent(actor, applicationId, appUrl());
+      return "Öğrencilik doğrulanmadı; başvuru reddedildi.";
+    },
+    { emails: true },
+  );
 }
 
 export async function refreshGithubAction(eventId: string, applicationId: string) {

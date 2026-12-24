@@ -8,6 +8,7 @@ import { escapeHtml } from "@/lib/mail/mailer";
 import { emailData } from "@/lib/mail/queue";
 import { isFilled, storeUpload } from "@/lib/storage/files";
 import { isAllowedStudentEmail } from "@/modules/accounts/email-domain";
+import { claimedNumberMismatch, isUnverifiedStudent, schoolEmailMatchesEvent } from "@/modules/accounts/personal-email-rules";
 import { isPhaseOpen } from "@/modules/events/queries";
 import type { ApplicationInput } from "./application.schema";
 import { validateDynamicAnswers } from "./dynamic-fields";
@@ -21,7 +22,10 @@ const isUniqueViolation = (err: unknown) => (err as { code?: string } | null)?.c
 export async function loadApplyContext(eventId: string, user: AuthUser) {
   const [event, account, phaseOpen, existing, fields, departments] = await Promise.all([
     prisma.event.findUniqueOrThrow({ where: { id: eventId }, include: { settings: true } }),
-    prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { emailVerifiedAt: true, studentNumber: true } }),
+    prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: { emailVerifiedAt: true, studentNumber: true, schoolEmail: true, claimedStudentNumber: true },
+    }),
     isPhaseOpen(eventId, "APPLICATION"),
     prisma.application.findUnique({
       where: { eventId_userId: { eventId, userId: user.id } },
@@ -36,17 +40,23 @@ export async function loadApplyContext(eventId: string, user: AuthUser) {
   ]);
 
   const allowedDomain = event.settings?.allowedEmailDomain ?? "";
+  // Kişisel e-postayla açılmış hesapta giriş adresi kişiseldir; alan adı beyan edilen okul adresine bakılır.
+  const personalAccount = isUnverifiedStudent(account);
   const blocker = applicationBlocker({
     eventStatus: event.status,
     applicationPhaseOpen: phaseOpen,
     emailVerified: Boolean(account.emailVerifiedAt),
-    emailDomainAllowed: isAllowedStudentEmail(user.email, allowedDomain ? [allowedDomain] : []),
+    emailDomainAllowed: personalAccount
+      ? schoolEmailMatchesEvent(account.schoolEmail!, allowedDomain)
+      : isAllowedStudentEmail(user.email, allowedDomain ? [allowedDomain] : []),
     allowedDomain,
+    personalAccount,
+    personalAllowed: event.settings?.allowPersonalEmail ?? false,
   });
   // Kabul/ret kararı verildikten sonra başvuru değiştirilemez.
   const editable = !blocker && (!existing || existing.status === "SUBMITTED");
 
-  return { event, account, phaseOpen, existing, fields, departments, blocker, editable };
+  return { event, account, personalAccount, phaseOpen, existing, fields, departments, blocker, editable };
 }
 
 function receivedMail(to: string, name: string, eventName: string, panelUrl: string) {
@@ -81,7 +91,13 @@ export async function submitApplication(params: {
   const department = ctx.departments.find((d) => d.id === input.departmentId);
   if (!department) throw new ValidationError("Bölüm bulunamadı.", { departmentId: ["Listeden bölümünüzü seçin."] });
 
-  if (ctx.account.studentNumber && ctx.account.studentNumber !== input.studentNumber) {
+  // Kişisel e-postayla açılmış hesap kayıtta beyan ettiği numarayla başvurur; numara hesaba yazılmaz
+  // (doğrulanmamış beyan, gerçek sahibinin numarasını kilitlememeli).
+  const claimedMismatch = ctx.personalAccount ? claimedNumberMismatch(ctx.account.claimedStudentNumber, input.studentNumber) : null;
+  if (claimedMismatch) {
+    throw new ValidationError("Öğrenci numarası kayıtta beyan ettiğinizle aynı olmalı.", { studentNumber: [claimedMismatch] });
+  }
+  if (!ctx.personalAccount && ctx.account.studentNumber && ctx.account.studentNumber !== input.studentNumber) {
     throw new ValidationError("Öğrenci numarası hesabınızdakiyle aynı olmalı.", {
       studentNumber: [`Hesabınızdaki öğrenci numarası: ${ctx.account.studentNumber}`],
     });
@@ -126,7 +142,7 @@ export async function submitApplication(params: {
 
   try {
     return await prisma.$transaction(async (tx) => {
-      if (!ctx.account.studentNumber) {
+      if (!ctx.personalAccount && !ctx.account.studentNumber) {
         await tx.user.update({ where: { id: user.id }, data: { studentNumber: input.studentNumber } });
       }
 
@@ -177,7 +193,7 @@ export async function submitApplication(params: {
           action: "application.submitted",
           entityType: "Application",
           entityId: application.id,
-          after: { category: input.category },
+          after: { category: input.category, ...(ctx.personalAccount ? { studentVerified: false } : {}) },
         }),
       });
       return { created: true };

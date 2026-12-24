@@ -64,6 +64,8 @@ export type PlannedDecision = "ACCEPT" | "RESERVE" | "REJECT";
 
 export interface PlanInput extends ApplicantScore {
   status: ApplicationStatus;
+  /** Kişisel e-postayla gelen başvuruda öğrencilik henüz doğrulanmadı: plana girmez (kabul/yedek yapılamaz). */
+  studentCheckPending?: boolean;
 }
 
 export interface PlanItem {
@@ -79,7 +81,7 @@ export interface PlanItem {
  * - zaten kabul edilmiş/onaylamış adaylar kontenjandan düşülür,
  * - boş kontenjan kadar aday kabul, sonraki "yedek sayısı" kadarı yedek, kalanlar ret.
  * Yalnızca karar bekleyen (SUBMITTED) ve yedekteki (RESERVE) başvurular plana girer;
- * değerlendirilmemiş (puanı olmayan) başvurulara dokunulmaz.
+ * değerlendirilmemiş (puanı olmayan) ve öğrenciliği doğrulanmayı bekleyen başvurulara dokunulmaz.
  */
 export function planSelection(
   candidates: readonly PlanInput[],
@@ -94,7 +96,7 @@ export function planSelection(
     let reserveRank = 0;
 
     const open = inCategory
-      .filter((c) => (c.status === "SUBMITTED" || c.status === "RESERVE") && c.reviewCount > 0)
+      .filter((c) => (c.status === "SUBMITTED" || c.status === "RESERVE") && c.reviewCount > 0 && !c.studentCheckPending)
       .sort(compareApplicants);
 
     for (const c of open) {

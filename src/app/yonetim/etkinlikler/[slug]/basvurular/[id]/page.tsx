@@ -11,7 +11,7 @@ import { CATEGORY_LABELS, CRITERION_LABELS, DECISION_LABELS, RUBRIC_KEYS } from 
 import type { GithubScoreBreakdown } from "@/modules/applications/scoring/github-score";
 import { loadManagedEvent } from "@/modules/events/guard";
 import { Loading, NoAccess, Section } from "../../../ui";
-import { manualDecisionAction, refreshGithubAction, saveReviewAction, verifyStudentAction } from "../actions";
+import { manualDecisionAction, refreshGithubAction, rejectStudentAction, saveReviewAction, verifyStudentAction } from "../actions";
 
 export default function ApplicationDetailPage({ params }: PageProps<"/yonetim/etkinlikler/[slug]/basvurular/[id]">) {
   return (
@@ -41,9 +41,12 @@ async function Content({ params }: { params: Promise<{ slug: string; id: string 
   if (!row) notFound();
   const a = row.application;
 
-  const [answers, transcript] = await Promise.all([
+  const [answers, transcript, applicant] = await Promise.all([
     prisma.applicationAnswer.findMany({ where: { applicationId: a.id }, include: { field: { select: { label: true } } } }),
     prisma.fileObject.findUnique({ where: { id: a.transcriptFileId }, select: { originalName: true, sizeBytes: true } }),
+    row.personalAccount
+      ? prisma.user.findUniqueOrThrow({ where: { id: a.userId }, select: { email: true, schoolEmail: true, claimedStudentNumber: true } })
+      : null,
   ]);
   const myReview = a.reviews.find((r) => r.reviewerId === actor.userId);
   const breakdown = (row.github?.breakdown ?? null) as unknown as GithubScoreBreakdown | null;
@@ -56,6 +59,33 @@ async function Content({ params }: { params: Promise<{ slug: string; id: string 
       </Link>
 
       <Section title={a.fullName} description={`${CATEGORY_LABELS[a.category]} · ${APPLICATION_STATUS_LABELS[a.status]}`}>
+        {applicant && (
+          <div
+            role="note"
+            aria-label="Öğrencilik doğrulaması"
+            className={`rounded-xl border px-4 py-3 text-sm ${
+              a.studentVerifiedAt
+                ? "border-emerald-300 bg-emerald-50 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100"
+                : "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
+            }`}
+          >
+            <p className="font-bold">
+              {a.studentVerifiedAt
+                ? `Kişisel e-postayla kayıt · öğrenciliği ${formatDateTime(a.studentVerifiedAt)} tarihinde transkriptle doğrulandı`
+                : "Kişisel e-postayla kayıt · öğrenciliği doğrulanmadı"}
+            </p>
+            <p className="mt-1">
+              Okul e-postasına doğrulama ulaşmadığını bildiren bir öğrenci. Giriş adresi: {applicant.email}. Beyan edilen okul adresi:{" "}
+              {applicant.schoolEmail} (doğrulanmadı), öğrenci no: {applicant.claimedStudentNumber ?? "—"} (doğrulanmadı).
+            </p>
+            {!a.studentVerifiedAt && (
+              <p className="mt-1">
+                Transkriptteki ad, numara ve bölümün başvuruyla aynı olduğunu kontrol edin. Öğrencilik doğrulanmadan başvuru kabul edilemez, asil
+                ya da yedek yapılamaz.
+              </p>
+            )}
+          </div>
+        )}
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <Item label="Öğrenci no" value={a.studentNumber} />
           <Item label="Telefon" value={a.personalDataPurgedAt ? "Silindi (saklama süresi doldu)" : a.phone} />
@@ -102,7 +132,22 @@ async function Content({ params }: { params: Promise<{ slug: string; id: string 
           {canReview && !a.personalDataPurgedAt && (
             <ActionForm action={verifyStudentAction.bind(null, event.id, a.id, !a.studentVerifiedAt)} className="flex">
               <SubmitButton variant="secondary" pendingText="…">
-                {a.studentVerifiedAt ? "Öğrenci onayını kaldır" : "Transkripti inceledim, öğrenciliği onayla"}
+                {a.studentVerifiedAt
+                  ? "Öğrenci onayını kaldır"
+                  : row.personalAccount
+                    ? "Öğrenciliği doğrula"
+                    : "Transkripti inceledim, öğrenciliği onayla"}
+              </SubmitButton>
+            </ActionForm>
+          )}
+          {canReview && row.studentCheckPending && a.status === "SUBMITTED" && (
+            <ActionForm action={rejectStudentAction.bind(null, event.id, a.id)} className="flex">
+              <SubmitButton
+                variant="secondary"
+                pendingText="…"
+                confirm="Öğrencilik doğrulanamadıysa başvuru reddedilir ve adaya ret e-postası gider. Devam edilsin mi?"
+              >
+                Öğrenciliği reddet
               </SubmitButton>
             </ActionForm>
           )}

@@ -5,6 +5,9 @@
 // aynı anda son yeri verirse ikinci işlem birincinin bitmesini bekler, sonra kontenjanı dolu bulur.
 //
 // Kabul testi 05 — davet bağlantısı tek kullanımlıktır: cevap verilince token özeti silinir.
+//
+// Kişisel e-postayla açılmış hesabın başvurusu, organizatör öğrenciliği doğrulamadan kabul edilemez, asil ya da
+// yedek yapılamaz. Kural burada, her kararın geçtiği applyDecision içinde uygulanır (arayüz atlansa da geçerli).
 
 import type { ApplicationCategory, ApplicationStatus, Prisma } from "@/generated/prisma/client";
 import { auditData } from "@/lib/audit";
@@ -15,6 +18,7 @@ import { prisma } from "@/lib/db";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { escapeHtml } from "@/lib/mail/mailer";
 import { emailData } from "@/lib/mail/queue";
+import { needsStudentCheck, STUDENT_NOT_VERIFIED, studentCheckBlocksDecision } from "@/modules/accounts/personal-email-rules";
 import { loadEvaluation } from "./evaluation";
 import { inviteDeadline, planSelection, requiresReason, type PlannedDecision } from "./selection";
 
@@ -72,9 +76,12 @@ interface DecisionContext {
 async function applyDecision(tx: Tx, applicationId: string, decision: PlannedDecision, ctx: DecisionContext) {
   const application = await tx.application.findUniqueOrThrow({
     where: { id: applicationId },
-    include: { event: { select: { id: true, name: true } }, user: { select: { email: true } } },
+    include: { event: { select: { id: true, name: true } }, user: { select: { email: true, schoolEmail: true } } },
   });
   const settings = await lockEventSettings(tx, application.eventId);
+  if (studentCheckBlocksDecision(decision, needsStudentCheck(application.user, application))) {
+    throw new ConflictError(STUDENT_NOT_VERIFIED);
+  }
   const now = new Date();
   const allowedFrom: ApplicationStatus[] = ["SUBMITTED", "RESERVE"];
   if (decision !== "ACCEPT") allowedFrom.push("ACCEPTED");
@@ -110,9 +117,9 @@ async function applyDecision(tx: Tx, applicationId: string, decision: PlannedDec
     mail = decisionMail("rejected", base);
   }
 
-  // Koşullu güncelleme: bu sırada başka bir işlem durumu değiştirdiyse hiçbir şey yazılmaz.
+  // Koşullu güncelleme: bu sırada başka bir işlem durumu (ya da öğrenci onayını) değiştirdiyse hiçbir şey yazılmaz.
   const updated = await tx.application.updateMany({
-    where: { id: application.id, status: application.status },
+    where: { id: application.id, status: application.status, studentVerifiedAt: application.studentVerifiedAt },
     data: { ...data, decidedAt: now, decidedById: ctx.actorId, decisionReason: ctx.reason ?? null } as Prisma.ApplicationUncheckedUpdateManyInput,
   });
   if (updated.count !== 1) throw new ConflictError("Başvuru bu sırada başka biri tarafından güncellendi. Sayfayı yenileyin.");
@@ -135,7 +142,7 @@ async function applyDecision(tx: Tx, applicationId: string, decision: PlannedDec
 export async function applyRankingResults(actor: EventActor, appUrl: string) {
   const { settings, rows } = await loadEvaluation(actor.eventId);
   const plan = planSelection(
-    rows.map((r) => ({ ...r.score, status: r.application.status })),
+    rows.map((r) => ({ ...r.score, status: r.application.status, studentCheckPending: r.studentCheckPending })),
     {
       PROGRAMMER: { main: settings.programmerQuota, reserve: settings.reserveCount },
       DESIGNER: { main: settings.designerQuota, reserve: settings.reserveCount },
@@ -169,7 +176,7 @@ export async function manualDecision(
   const row = rows.find((r) => r.application.id === applicationId);
   if (!row) throw new NotFoundError("Başvuru bulunamadı.");
   const plan = planSelection(
-    rows.map((r) => ({ ...r.score, status: r.application.status })),
+    rows.map((r) => ({ ...r.score, status: r.application.status, studentCheckPending: r.studentCheckPending })),
     {
       PROGRAMMER: { main: settings.programmerQuota, reserve: settings.reserveCount },
       DESIGNER: { main: settings.designerQuota, reserve: settings.reserveCount },
@@ -190,6 +197,34 @@ export async function manualDecision(
       reserveRank: decision === "RESERVE" ? (planned?.reserveRank ?? lastReserveRank + 1) : null,
     }),
   );
+}
+
+/**
+ * Organizatör transkripti inceledi, öğrencilik doğrulanamadı: başvuru reddedilir (ret e-postası gider) ve
+ * ayrı bir denetim kaydı yazılır. Yalnızca öğrenciliği doğrulanmayı bekleyen başvuruda kullanılır.
+ */
+export async function rejectStudent(actor: EventActor, applicationId: string, appUrl: string): Promise<void> {
+  const application = await prisma.application.findFirst({
+    where: { id: applicationId, eventId: actor.eventId },
+    include: { user: { select: { schoolEmail: true } } },
+  });
+  if (!application) throw new NotFoundError("Başvuru bulunamadı.");
+  if (!needsStudentCheck(application.user, application) || application.status !== "SUBMITTED") {
+    throw new ConflictError("Bu başvuruda doğrulanmayı bekleyen bir öğrencilik yok (öğrencilik doğrulanmış ya da başvuru karara bağlanmış).");
+  }
+  await prisma.$transaction(async (tx) => {
+    await applyDecision(tx, applicationId, "REJECT", { actorId: actor.userId, appUrl, reason: "Öğrencilik doğrulanamadı (transkript incelendi)." });
+    await tx.auditLog.create({
+      data: auditData({
+        actorId: actor.userId,
+        eventId: actor.eventId,
+        action: "application.student_rejected",
+        entityType: "Application",
+        entityId: applicationId,
+        after: { personalEmailAccount: true },
+      }),
+    });
+  });
 }
 
 export const INVALID_INVITE = "Davet bağlantısı geçersiz, daha önce kullanılmış ya da süresi dolmuş.";
@@ -245,7 +280,8 @@ export async function inviteNextReserve(eventId: string, category: ApplicationCa
   // çakışma alır ve sıradaki yedeği dener. Böylece boşalan yer davetsiz kalmaz, kimse iki kez davet edilmez.
   for (let attempt = 0; attempt < 3; attempt++) {
     const next = await prisma.application.findFirst({
-      where: { eventId, category, status: "RESERVE" },
+      // Öğrenciliği doğrulanmayı bekleyen başvuru yedekte olamaz; yine de kural gereği atlanır.
+      where: { eventId, category, status: "RESERVE", OR: [{ studentVerifiedAt: { not: null } }, { user: { schoolEmail: null } }] },
       orderBy: [{ selectionRank: { sort: "asc", nulls: "last" } }, { submittedAt: "asc" }],
     });
     if (!next) return false;
