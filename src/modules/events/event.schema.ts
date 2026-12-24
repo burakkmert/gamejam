@@ -48,8 +48,6 @@ export const settingsSchema = z
       .trim()
       .toLowerCase()
       .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/, "Geçerli bir alan adı girin (ör. ogr.balikesir.edu.tr)."),
-    // İşaret kutusu: işaretliyse "on" gelir, değilse alan hiç gelmez (kapalı).
-    allowPersonalEmail: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
     programmerQuota: count("Programcı kontenjanı"),
     designerQuota: count("Tasarımcı kontenjanı"),
     reserveCount: count("Yedek sayısı"),

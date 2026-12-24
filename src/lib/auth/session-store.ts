@@ -12,6 +12,7 @@ export const prismaSessionStore: SessionStore = {
         expiresAt: session.expiresAt,
         ipAddress: session.ipAddress ?? null,
         userAgent: session.userAgent ?? null,
+        viaRegistration: session.viaRegistration ?? false,
       },
     });
   },

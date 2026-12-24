@@ -58,12 +58,13 @@ model User {
   /// argon2id özeti. Hesap aktivasyonu bekleyen kullanıcıda boştur.
   passwordHash       String?
   studentNumber      String?   @unique
-  /// Okul e-postasına doğrulama ulaşmayan öğrencinin kişisel e-postayla kaydında yazdığı okul adresi.
-  /// Bu adres DOĞRULANMAMIŞTIR; öğrencilik organizatörün transkript incelemesiyle onaylanır.
+  /// Okul e-postasına doğrulama ulaşmayan öğrencinin kayıtta yazdığı okul adresi; öğrenci doğrulama
+  /// ekranında "Kişisel e-postamla devam et" deyince giriş adresi (email) kişisel adres olur, okul adresi
+  /// buraya taşınır. Bu adres DOĞRULANMAMIŞTIR; öğrencilik organizatörün transkript incelemesiyle onaylanır.
   /// Doluysa hesap "öğrenciliği doğrulanmadı" sayılır. Adresin gerçek sahibinin okul e-postasıyla
   /// normal kaydını engellemez (User.email ile ayrı sütun). Bkz. docs/auth.md.
   schoolEmail          String?  @unique
-  /// Kişisel e-postayla kayıtta beyan edilen öğrenci numarası (doğrulanmamış). studentNumber'dan ayrı
+  /// Kişisel e-postaya geçerken beyan edilen öğrenci numarası (doğrulanmamış). studentNumber'dan ayrı
   /// tutulur; böylece başkasının numarasını yazan biri gerçek sahibinin başvurusunu kilitleyemez.
   claimedStudentNumber String?  @unique
   phone              String?
@@ -158,6 +159,9 @@ model Session {
   lastSeenAt DateTime @default(now())
   ipAddress  String?
   userAgent  String?
+  /// Kayıt sırasında açılan oturum. Doğrulanmamış hesabın e-posta adresi bu oturumdan şifresiz
+  /// değiştirilebilir; sonradan girişle açılan oturumda şifre istenir (modules/accounts/verify-email-change.ts).
+  viaRegistration Boolean @default(false)
 
   @@index([userId])
   @@index([expiresAt])
@@ -295,9 +299,6 @@ model EventSettings {
   tieBreakCriterionId String?
   /// Katılım belgesi için oyun teslimi de şart mı? (Devam eşiği her zaman şarttır.)
   certificateRequiresSubmission Boolean @default(true)
-  /// Okul e-postasına ulaşamayan öğrenciler kişisel e-postayla kayıt olup bu etkinliğe (transkriptle,
-  /// organizatörün öğrencilik onayıyla) başvurabilir mi? Kapalıyken yalnızca okul e-postası geçerlidir.
-  allowPersonalEmail Boolean @default(false)
 
   updatedAt DateTime @updatedAt
 }

@@ -51,7 +51,6 @@ export async function loadApplyContext(eventId: string, user: AuthUser) {
       : isAllowedStudentEmail(user.email, allowedDomain ? [allowedDomain] : []),
     allowedDomain,
     personalAccount,
-    personalAllowed: event.settings?.allowPersonalEmail ?? false,
   });
   // Kabul/ret kararı verildikten sonra başvuru değiştirilemez.
   const editable = !blocker && (!existing || existing.status === "SUBMITTED");
