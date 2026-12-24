@@ -470,6 +470,11 @@ erDiagram
     }
 ```
 
+`RateLimitHit` ilişkisiz bir sayaç tablosudur: `key` (ör. `vote:user:…`, `gallery:comment:…`, `register:ip:…`)
+ve `createdAt`; `(key, createdAt)` indeksli. Veritabanında tutulan hız sınırları (halk oyu, galeri yükleme, yorum
+ve şikâyet, kayıt) birden çok sunucuda da ortak çalışır (`src/lib/rate-limit.ts`); iki günden eski kayıtları
+zamanlanmış iş siler.
+
 ## Duyuru, bildirim ve belgeler
 
 ```mermaid

@@ -19,7 +19,7 @@ const P95_LIMIT_MS = Number(process.env.PERF_P95_MS ?? 1500);
 const ERROR_LIMIT = Number(process.env.PERF_ERROR_RATE ?? 0.01);
 
 const PAGES = [
-  { name: "Stüdyo (ana sayfa)", path: "/" },
+  { name: "Oyun odası (ana sayfa)", path: "/" },
   { name: "Etkinlik sayfası", path: "/etkinlik/jam-2026-guz" },
   { name: "Eğitim programı", path: "/etkinlik/jam-2026-guz/program" },
   { name: "Galeri", path: "/etkinlik/jam-2026-guz/galeri" },

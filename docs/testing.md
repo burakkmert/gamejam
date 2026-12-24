@@ -29,6 +29,10 @@ aynı anda beşer sürüm yükler. Hiçbir kaydın kaybolmadığı ya da mükerr
 sürüm yüklemede kilit tutan işlemin ikinci bir veritabanı bağlantısı beklediği bir hatayı ortaya çıkardı.
 Yük altında bağlantı havuzu tükeniyordu; düzeltildi (`getJamTiming` artık işlemin kendi bağlantısını kullanır).
 
+**Zamanlanmış işler** (`tests/integration/scheduled-jobs.test.ts`): işler aynı anda ve arka arkaya
+çalıştırılır; her e-posta, hatırlatma ve davet bir kez gider, iki davetin süresi aynı anda dolsa da iki yer
+de sıradaki yedeklerle dolar. `BACKGROUND_JOBS=cron` ile GitHub özeti de bu işte yenilenir.
+
 **Veri saklama ve yedek** testleri: `tests/integration/retention.test.ts` saklama süresi dolan verinin
 silindiğini, korunması gerekenin kaldığını ve depo kesintisinde işin yarım bırakmadığını sınar. Yedekleme
 ve geri yükleme CI'da her gönderimde tatbik edilir ([backup.md](backup.md)).
@@ -36,7 +40,10 @@ ve geri yükleme CI'da her gönderimde tatbik edilir ([backup.md](backup.md)).
 **Uçtan uca testler** örnek veriyle kurulmuş uygulamada gerçek tarayıcıda çalışır. Kapsadıkları:
 - giriş ve çıkış, geçici şifreyle zorunlu şifre değişikliği (KT-05);
 - başkasının transkriptine ve yetkisiz etkinliğe erişim (KT-06, KT-07), başkasının ücreti (KT-18);
-- başvuru ve galeri akışları, telefonda menü ve taşma kontrolü;
+- başvuru ve galeri akışları, odaya giriş ve dönüş, takvim dosyası, telefonda menü ve taşma kontrolü;
+- role göre ekranlar, ekip kaydı ve onayı, davetle hesap açma (e-posta Mailpit'ten okunur);
+- kritik işlem onay penceresi (klavye, Esc, odak dönüşü), etkinlik temasının alt sayfalarda görünmesi;
+- yükleme ilerlemesi (ağ yavaşlatılarak gerçek yüzdeler) ve 12 MB'lık dosyanın bozulmadan saklanması;
 - güvenlik başlıkları ve sağlık kontrolü ucu.
 
 Her sayfada axe ile WCAG 2.1 AA erişilebilirlik taraması yapılır, açık ve koyu temada. Ciddi ya da kritik
