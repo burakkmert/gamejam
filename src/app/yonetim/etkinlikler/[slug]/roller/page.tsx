@@ -7,7 +7,7 @@ import { listEventRoleRequests } from "@/modules/accounts/role-requests";
 import { ASSIGNABLE_ROLES } from "@/modules/events/event.schema";
 import { loadManagedEvent } from "@/modules/events/guard";
 import { ROLE_LABELS } from "@/modules/events/labels";
-import { Loading, NoAccess, ReadOnlyNotice, Section } from "../../ui";
+import { Loading, NoAccess, ReadOnlyNotice, Rozet, Section } from "../../ui";
 import { RoleRequestList } from "../../../role-request-list";
 import { assignRoleAction, decideRoleRequestAction, removeRoleAction, resendInviteAction } from "../actions";
 
@@ -38,7 +38,16 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     <div className="flex flex-col gap-6">
       {canAssign && (
         <Section
-          title={`Bekleyen rol istekleri (${requests.length})`}
+          id="istekler"
+          vurgu={requests.length > 0 ? "turuncu" : undefined}
+          title={
+            <>
+              Bekleyen rol istekleri
+              <Rozet ton={requests.length > 0 ? "turuncu" : "gri"} nokta={requests.length > 0}>
+                {requests.length}
+              </Rozet>
+            </>
+          }
           description="Kayıt sırasında bu etkinlik için rol isteyen kişiler. Onaylanana kadar hiçbir yetkileri yoktur; e-postası doğrulanmamış istek onaylanamaz."
         >
           <RoleRequestList
@@ -51,16 +60,16 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
       )}
       <Section title="Rol atamaları" description="Bir kişinin aynı etkinlikte birden fazla rolü olabilir. Etkinliğin son organizatörü kaldırılamaz.">
         {!canAssign && <ReadOnlyNotice archived={event.status === "ARCHIVED"} />}
-        <ul className="divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+        <ul className="gj-kart divide-y divide-[var(--oda-kenar)] overflow-hidden">
           {assignments.map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <li key={a.id} className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 ${isInvitePending(a.user) ? "border-l-8 border-l-amber-400" : ""}`}>
               <div>
                 <p className="flex flex-wrap items-center gap-2 font-medium">
                   {a.user.name}
                   {isInvitePending(a.user) && (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">
+                    <Rozet ton="turuncu" nokta>
                       Davet bekliyor
-                    </span>
+                    </Rozet>
                   )}
                 </p>
                 <p className="text-xs text-zinc-500">{a.user.email}</p>
@@ -73,7 +82,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
                     </SubmitButton>
                   </ActionForm>
                 )}
-                <span className="rounded bg-zinc-100 px-2 py-0.5 text-sm dark:bg-zinc-800">{ROLE_LABELS[a.role]}</span>
+                <Rozet ton="mor">{ROLE_LABELS[a.role]}</Rozet>
                 {canAssign && (
                   <ActionForm action={removeRoleAction.bind(null, event.id, a.id)} className="flex items-center gap-2">
                     <SubmitButton variant="danger" pendingText="Kaldırılıyor…">
@@ -89,6 +98,8 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
       {canAssign && (
         <Section
+          id="rol-ata"
+          vurgu="mor"
           title="Rol ata"
           description="Kişinin hesabı varsa yalnızca rol atanır. Hesabı yoksa ad soyadını da girin: hesap açılır, rol verilir ve kişiye 72 saat geçerli bir davet bağlantısı e-postayla gider. Katılımcı ve başvuru sahibi rolleri başvuru sürecinde kendiliğinden verilir."
         >

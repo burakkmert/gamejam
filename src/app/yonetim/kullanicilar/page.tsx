@@ -11,7 +11,7 @@ import { listPendingRoleRequests } from "@/modules/accounts/role-requests";
 import { ASSIGNABLE_ROLES } from "@/modules/events/event.schema";
 import { ROLE_LABELS } from "@/modules/events/labels";
 import { parseUserListQuery, USER_STATUS_FILTERS, userListHref, type UserListQuery } from "@/modules/accounts/profile-rules";
-import { Loading, NoAccess } from "../etkinlikler/ui";
+import { AdminHead, Loading, NoAccess, Rozet, Section } from "../etkinlikler/ui";
 import { RoleRequestList } from "../role-request-list";
 import { decideRoleRequestAction, inviteUserAction, resendInviteAction, setUserActiveAction } from "./actions";
 
@@ -20,10 +20,7 @@ export const metadata: Metadata = { title: "Kullanıcılar" };
 export default function UsersPage({ searchParams }: PageProps<"/yonetim/kullanicilar">) {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
-      <Link href="/panel" className="text-sm text-zinc-500 hover:underline">
-        ← Panel
-      </Link>
-      <h1 className="text-2xl font-semibold">Kullanıcılar</h1>
+      <AdminHead back={{ href: "/panel", label: "Panel" }} title="Kullanıcılar" />
       <Suspense fallback={<Loading />}>
         <Content searchParams={searchParams} />
       </Suspense>
@@ -48,25 +45,27 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
         Pasifleştirilen hesap giriş yapamaz ve açık oturumları kapanır. Başvuru, oyun ve sertifika gibi verileri silinmez;
         hesap istendiğinde yeniden etkinleştirilebilir.
       </p>
-      <section id="istekler" aria-labelledby="istek-baslik" className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white/70 p-4 dark:border-white/10 dark:bg-white/5">
-        <h2 id="istek-baslik" className="text-lg font-semibold">
-          Bekleyen rol istekleri ({requests.length})
-        </h2>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Eğitmen, jüri ve ekip üyeleri /kayit sayfasından kendisi kaydolur ve bir rol ister. İstek onaylanana kadar hesap hiçbir
-          etkinlik yetkisi almaz. E-postası doğrulanmamış istek onaylanamaz.
-        </p>
+      <Section
+        id="istekler"
+        vurgu={requests.length > 0 ? "turuncu" : undefined}
+        title={
+          <>
+            Bekleyen rol istekleri
+            <Rozet ton={requests.length > 0 ? "turuncu" : "gri"} nokta={requests.length > 0}>
+              {requests.length}
+            </Rozet>
+          </>
+        }
+        description="Eğitmen, jüri ve ekip üyeleri /kayit sayfasından kendisi kaydolur ve bir rol ister. İstek onaylanana kadar hesap hiçbir etkinlik yetkisi almaz. E-postası doğrulanmamış istek onaylanamaz."
+      >
         <RoleRequestList requests={requests} showEvent decideAction={(id, d) => decideRoleRequestAction.bind(null, id, d)} canDecide={() => true} />
-      </section>
-      <section aria-labelledby="davet-baslik" className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white/70 p-4 dark:border-white/10 dark:bg-white/5">
-        <h2 id="davet-baslik" className="text-lg font-semibold">
-          Kişi davet et
-        </h2>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Eğitmen, yardımcı eğitmen, jüri ve organizatörlerin hesabı davetle açılır (öğrenciler /kayit ile kendisi kaydolur). Kişiye
-          72 saat geçerli, tek kullanımlık bir bağlantı gider; şifresini o bağlantıda belirleyene kadar giriş yapamaz. Bağlantı ve
-          şifre bu sayfada gösterilmez.
-        </p>
+      </Section>
+      <Section
+        id="davet"
+        vurgu="mor"
+        title="Kişi davet et"
+        description="Eğitmen, yardımcı eğitmen, jüri ve organizatörlerin hesabı davetle açılır (öğrenciler /kayit ile kendisi kaydolur). Kişiye 72 saat geçerli, tek kullanımlık bir bağlantı gider; şifresini o bağlantıda belirleyene kadar giriş yapamaz. Bağlantı ve şifre bu sayfada gösterilmez."
+      >
         <ActionForm action={inviteUserAction} resetOnSuccess>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field name="name" label="Ad soyad" autoComplete="off" />
@@ -84,7 +83,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
           </div>
           <SubmitButton pendingText="Gönderiliyor…">Davet gönder</SubmitButton>
         </ActionForm>
-      </section>
+      </Section>
 
       <form method="get" role="search" className="flex flex-wrap items-end gap-3">
         <div className="flex min-w-56 flex-1 flex-col gap-1">
@@ -96,7 +95,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
             name="q"
             defaultValue={query.q}
             placeholder="Ad, e-posta ya da öğrenci numarası"
-            className="rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+            className="gj-girdi"
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -107,7 +106,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
             id="durum"
             name="durum"
             defaultValue={query.status}
-            className="rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+            className="gj-girdi"
           >
             {Object.entries(USER_STATUS_FILTERS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -116,7 +115,7 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
             ))}
           </select>
         </div>
-        <button type="submit" className="rounded-md bg-lime-300 px-4 py-2 font-semibold text-zinc-950 hover:bg-lime-200">
+        <button type="submit" className="gj-dugme text-sm">
           Listele
         </button>
       </form>
@@ -126,22 +125,24 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
       </p>
 
       {rows.length === 0 ? (
-        <p className="rounded-md border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500 dark:border-zinc-700">
+        <p className="border-[var(--oda-kenar)] rounded-2xl border-2 border-dashed px-4 py-6 text-center text-sm text-zinc-500">
           Aramaya uyan kullanıcı yok.
         </p>
       ) : (
-        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white/70 dark:divide-white/10 dark:border-white/10 dark:bg-white/5">
+        <ul className="gj-kart divide-y divide-[var(--oda-kenar)] overflow-hidden">
           {rows.map((u) => (
-            <li key={u.id} className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 ${u.isActive ? "" : "opacity-70"}`}>
+            <li key={u.id} className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 ${u.isActive ? "" : "opacity-70"} ${u.invitePending ? "border-l-8 border-l-amber-400" : ""}`}>
               <div className="flex min-w-0 flex-col">
                 <span className="flex flex-wrap items-center gap-2 font-medium">
                   {u.name}
-                  {u.isSystemAdmin && <Badge tone="violet">Yönetici</Badge>}
-                  {!u.isActive && <Badge tone="red">Pasif</Badge>}
+                  {u.isSystemAdmin && <Rozet ton="mor">Yönetici</Rozet>}
+                  {!u.isActive && <Rozet ton="kirmizi">Pasif</Rozet>}
                   {u.invitePending ? (
-                    <Badge tone="amber">Davet bekliyor</Badge>
+                    <Rozet ton="turuncu" nokta>
+                      Davet bekliyor
+                    </Rozet>
                   ) : (
-                    !u.emailVerifiedAt && <Badge tone="amber">E-posta doğrulanmadı</Badge>
+                    !u.emailVerifiedAt && <Rozet ton="gri">E-posta doğrulanmadı</Rozet>
                   )}
                 </span>
                 <span className="break-all text-sm text-zinc-600 dark:text-zinc-400">
@@ -178,17 +179,8 @@ async function Content({ searchParams }: { searchParams: PageProps<"/yonetim/kul
   );
 }
 
-function Badge({ tone, children }: { tone: "violet" | "red" | "amber"; children: React.ReactNode }) {
-  const tones = {
-    violet: "bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-200",
-    red: "bg-red-100 text-red-800 dark:bg-red-400/15 dark:text-red-200",
-    amber: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200",
-  };
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
-}
-
 function Pagination({ query, page, pages }: { query: UserListQuery; page: number; pages: number }) {
-  const link = "rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-white/5";
+  const link = "gj-dugme-cizgi text-sm";
   return (
     <nav aria-label="Sayfalar" className="flex items-center justify-between gap-3">
       {page > 1 ? (

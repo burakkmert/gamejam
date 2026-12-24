@@ -6,6 +6,7 @@ import { ActionForm, SubmitButton } from "@/components/form";
 import type { FormAction } from "@/lib/form-state";
 import { formatDate } from "@/lib/datetime";
 import { ROLE_LABELS } from "@/modules/events/labels";
+import { Rozet } from "./etkinlikler/ui";
 
 export interface RoleRequestRow {
   id: string;
@@ -28,32 +29,30 @@ export function RoleRequestList({
 }) {
   if (requests.length === 0) return <p className="text-sm text-zinc-600 dark:text-zinc-400">Bekleyen istek yok.</p>;
   return (
-    <ul className="divide-y divide-zinc-200 rounded-md border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+    <ul className="gj-kart divide-y divide-[var(--oda-kenar)] overflow-hidden">
       {requests.map((r) => {
         const decidable = canDecide(r.role);
         const verified = Boolean(r.user.emailVerifiedAt);
         return (
-          <li key={r.id} className="flex flex-col gap-2 px-4 py-3" aria-label={`${r.user.name} rol isteği`}>
+          <li key={r.id} className="flex flex-col gap-2 border-l-8 border-l-amber-400 px-4 py-3" aria-label={`${r.user.name} rol isteği`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="flex flex-wrap items-center gap-2 font-medium">
                   {r.user.name}
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">
+                  <Rozet ton="turuncu" nokta>
                     Onay bekliyor
-                  </span>
+                  </Rozet>
                   {!verified && (
-                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-white/10 dark:text-zinc-300">
-                      E-posta doğrulanmadı
-                    </span>
+                    <Rozet ton="gri">E-posta doğrulanmadı</Rozet>
                   )}
                 </p>
                 <p className="text-xs text-zinc-500">
                   {r.user.email} · {formatDate(r.createdAt)}
                 </p>
               </div>
-              <p className="text-sm">
-                <span className="rounded bg-zinc-100 px-2 py-0.5 dark:bg-zinc-800">{ROLE_LABELS[r.role]}</span>
-                {showEvent && <span className="ml-2 text-zinc-600 dark:text-zinc-400">{r.event.name}</span>}
+              <p className="flex flex-wrap items-center gap-2 text-sm">
+                <Rozet ton="mor">{ROLE_LABELS[r.role]}</Rozet>
+                {showEvent && <span className="text-zinc-600 dark:text-zinc-400">{r.event.name}</span>}
               </p>
             </div>
             {decidable ? (
