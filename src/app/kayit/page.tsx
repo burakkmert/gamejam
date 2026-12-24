@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionForm, Field, SubmitButton } from "@/components/form";
-import { PASSWORD_HINT } from "@/modules/auth/password.schema";
-import { registerAction } from "./actions";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { AuthShell } from "@/components/auth-shell";
 import { RoomPageHead } from "@/components/room/page-head";
+import { openEventsForStaff } from "@/modules/accounts/register";
+import { REGISTER_KINDS, STAFF_ROLES } from "@/modules/accounts/role-request-rules";
+import { PASSWORD_HINT } from "@/modules/auth/password.schema";
+import { ROLE_LABELS } from "@/modules/events/labels";
+import { RegisterForm } from "./register-form";
 
 export const metadata: Metadata = { title: "Oyuncu kaydı" };
 
@@ -14,16 +18,12 @@ export default function RegisterPage() {
       <RoomPageHead
         zone="account"
         title="Yeni oyuncu"
-        lead="Öğrenci kaydı: üniversite öğrenci e-posta adresinizle kayıt olun. Adresinize bir doğrulama bağlantısı gönderilir."
+        lead="Öğrenciler üniversite e-postasıyla kayıt olur. Eğitmen, jüri ve organizasyon ekibi her e-postayla kayıt olabilir; rolleri onayla verilir."
       />
-      <ActionForm action={registerAction}>
-        <Field name="name" label="Ad soyad" autoComplete="name" />
-        <Field name="email" label="Öğrenci e-postası" type="email" autoComplete="email" />
-        <Field name="newPassword" label="Şifre" type="password" autoComplete="new-password" hint={PASSWORD_HINT} />
-        <Field name="confirmPassword" label="Şifre (tekrar)" type="password" autoComplete="new-password" />
-        <SubmitButton pendingText="Hesap açılıyor…">Kayıt ol</SubmitButton>
-      </ActionForm>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">Eğitmen ya da jüriyseniz hesabınızı organizasyon ekibi davetle açar.</p>
+      <Suspense fallback={<p className="text-zinc-500">Yükleniyor…</p>}>
+        <Form />
+      </Suspense>
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">Eğitmen ya da jüriyseniz hesabınızı organizasyon ekibi davetle de açabilir.</p>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         Hesabınız var mı?{" "}
         <Link href="/giris" className="font-bold text-zinc-900 underline-offset-4 hover:underline dark:text-white">
@@ -31,5 +31,18 @@ export default function RegisterPage() {
         </Link>
       </p>
     </AuthShell>
+  );
+}
+
+async function Form() {
+  await connection();
+  const events = await openEventsForStaff();
+  return (
+    <RegisterForm
+      kinds={REGISTER_KINDS}
+      roles={STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+      events={events.map((e) => ({ value: e.id, label: e.name }))}
+      passwordHint={PASSWORD_HINT}
+    />
   );
 }

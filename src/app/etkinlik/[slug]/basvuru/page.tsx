@@ -11,6 +11,7 @@ import { fileUrl } from "@/lib/storage/files";
 import { CATEGORY_OPTIONS } from "@/modules/applications/application.schema";
 import { fieldName, type DynamicField } from "@/modules/applications/dynamic-fields";
 import { APPLICATION_STATUS_LABELS } from "@/modules/applications/eligibility";
+import { getRoleView } from "@/modules/accounts/role-view";
 import { loadApplyContext } from "@/modules/applications/service";
 import { getEventBySlug } from "@/modules/events/queries";
 import { submitApplicationAction } from "./actions";
@@ -55,6 +56,24 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
             kayıt olun
           </Link>
           .
+        </p>
+      </>
+    );
+  }
+
+  // Başvuru öğrencilerin işidir. Görevliye form yerine paneli gösterilir; başvuru kuralı (öğrenci e-postası)
+  // sunucuda ayrıca, olduğu gibi denetlenir.
+  const view = await getRoleView();
+  if (!view.isStudent) {
+    return (
+      <>
+        {header}
+        <p className="text-sm">
+          Başvuru formu öğrenciler içindir. Bu etkinlikteki işleriniz{" "}
+          <Link href="/panel" className="font-medium underline">
+            {view.panelTitle ?? "panelinizde"}
+          </Link>{" "}
+          bölümünde.
         </p>
       </>
     );

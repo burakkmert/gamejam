@@ -98,6 +98,8 @@ model User {
   tasksAssigned   TeamTask[]          @relation("TaskAssignee")
   tasksCreated    TeamTask[]          @relation("TaskCreator")
   devlogs         Devlog[]
+  roleRequests    RoleRequest[]       @relation("RoleRequestUser")
+  roleRequestsDecided RoleRequest[]   @relation("RoleRequestDecider")
   ticketsOpened   SupportTicket[]     @relation("TicketOpener")
   ticketsClaimed  SupportTicket[]     @relation("TicketClaimer")
   gameVersions    GameVersion[]       @relation("GameVersionUploader")
@@ -194,6 +196,7 @@ model Event {
   settings        EventSettings?
   phases          EventPhase[]
   roleAssignments EventRoleAssignment[]
+  roleRequests    RoleRequest[]
   files           FileObject[]
   auditLogs       AuditLog[]
   sponsors        EventSponsor[]
@@ -347,6 +350,33 @@ model EventRoleAssignment {
 
   @@unique([eventId, userId, role])
   @@index([userId])
+}
+
+enum RoleRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Kendi kaydolan eğitmen, jüri ya da ekip üyesinin rol isteği. Onaylanana kadar hiçbir yetki vermez;
+/// onaylanınca aynı transaction'da EventRoleAssignment oluşturulur.
+model RoleRequest {
+  id      String            @id @default(cuid())
+  userId  String
+  user    User              @relation("RoleRequestUser", fields: [userId], references: [id], onDelete: Cascade)
+  eventId String
+  event   Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  role    EventRole
+  status  RoleRequestStatus @default(PENDING)
+
+  decidedById String?
+  decidedBy   User?     @relation("RoleRequestDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([userId, eventId, role])
+  @@index([eventId, status])
+  @@index([status, createdAt])
 }
 
 // ─────────────────────────────────────────────────────────────

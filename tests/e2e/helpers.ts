@@ -1,7 +1,7 @@
 // E2E yardımcıları. Demo hesaplar ve şifre örnek veriden gelir (npm run db:seed, DEMO_PASSWORD).
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 export const PASSWORD = process.env.DEMO_PASSWORD ?? "GameJam-Demo-2027";
 
@@ -9,6 +9,7 @@ export const ACCOUNTS = {
   admin: "admin@gamejam.local",
   organizer: "organizator@gamejam.local",
   instructor: "egitmen@gamejam.local",
+  assistant: "yardimci@gamejam.local",
   jury: "juri@gamejam.local",
   participant: "katilimci@ogr.gamejam.local",
   applicant: "basvuru@ogr.gamejam.local",
@@ -57,4 +58,29 @@ export async function expectAccessible(page: Page) {
 
 export async function noHorizontalOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+}
+
+/** Mailpit'in adresi: CI'da servis olarak 8025'te çalışır; yerelde MAIL_UI_PORT ile değişebilir. */
+export const MAILPIT = process.env.MAILPIT_URL ?? `http://localhost:${process.env.MAIL_UI_PORT ?? "8025"}`;
+
+/** Bu adrese gelen ve konusu `subject` olan e-postadaki, `path` ile başlayan bağlantıyı Mailpit'ten okur. */
+export async function mailLink(request: APIRequestContext, email: string, subject: string, path: string): Promise<string> {
+  let text = "";
+  await expect
+    .poll(
+      async () => {
+        const query = `to:"${email}" subject:"${subject}"`;
+        const search = await request.get(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(query)}`);
+        const { messages } = (await search.json()) as { messages: { ID: string }[] };
+        if (messages.length === 0) return false;
+        const message = await request.get(`${MAILPIT}/api/v1/message/${messages[0].ID}`);
+        text = ((await message.json()) as { Text: string }).Text;
+        return true;
+      },
+      { message: `${email} adresine "${subject}" e-postası gelmedi`, timeout: 20_000 },
+    )
+    .toBe(true);
+  const match = new RegExp(`https?://\\S+${path.replace(/[?]/g, "\\?")}\\S*`).exec(text);
+  expect(match, `e-postada ${path} bağlantısı yok`).not.toBeNull();
+  return match![0];
 }

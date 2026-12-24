@@ -1,32 +1,43 @@
-// Öğrenci hesabı açma ve e-posta doğrulama.
+// Hesap açma (kayıt) ve e-posta doğrulama.
 //
-// - Yalnızca yayındaki etkinliklerin izin verdiği üniversite e-posta alan adlarıyla kayıt olunur.
+// - Öğrenci kaydı: yalnızca yayındaki etkinliklerin izin verdiği üniversite e-posta alan adlarıyla.
+// - Ekip kaydı (eğitmen, jüri, organizasyon): her geçerli e-posta; istenen rol onaylanana kadar yetki vermez
+//   (role-requests.ts).
 // - Adresin gerçekten öğrenciye ait olduğu, e-postaya gönderilen tek kullanımlık bağlantıyla kanıtlanır.
 // - Öğrencilik durumu ayrıca organizatör tarafından transkript üzerinden onaylanır (OBS entegrasyonu yoktur).
 
-import { z } from "zod";
+import { auditData } from "@/lib/audit";
 import { hashPassword } from "@/lib/auth/password";
 import { generateToken, hashToken } from "@/lib/auth/tokens";
 import { prisma } from "@/lib/db";
 import { ConflictError, ValidationError } from "@/lib/errors";
 import { escapeHtml } from "@/lib/mail/mailer";
 import { emailData } from "@/lib/mail/queue";
-import { newPasswordField } from "@/modules/auth/password.schema";
+import { consumeRateLimit } from "@/lib/rate-limit";
+import type { Prisma } from "@/generated/prisma/client";
 import { emailDomain, isAllowedStudentEmail } from "./email-domain";
+import {
+  REGISTER_RATE_LIMIT,
+  registerSchema,
+  staffRegisterSchema,
+  type RegisterInput,
+  type StaffRegisterInput,
+} from "./role-request-rules";
+
+export { registerSchema, staffRegisterSchema, type RegisterInput, type StaffRegisterInput };
 
 export const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 export const MAX_VERIFY_MAILS_PER_HOUR = 3;
 
-export const registerSchema = z
-  .object({
-    name: z.string().trim().min(3, "Adınızı ve soyadınızı girin.").max(100, "En fazla 100 karakter olabilir."),
-    email: z.string().trim().toLowerCase().pipe(z.email("Geçerli bir e-posta adresi girin.")),
-    newPassword: newPasswordField,
-    confirmPassword: z.string(),
-  })
-  .refine((d) => d.newPassword === d.confirmPassword, { message: "Şifreler eşleşmiyor.", path: ["confirmPassword"] });
+const EMAIL_TAKEN = "Bu e-posta adresiyle zaten bir hesap var. Giriş yapın ya da şifrenizi sıfırlayın.";
 
-export type RegisterInput = z.infer<typeof registerSchema>;
+/**
+ * Kayıt denemesi sınırı: aynı IP adresinden saatte en fazla REGISTER_RATE_LIMIT.limit deneme.
+ * IP bilinmiyorsa (vekil sunucu yokken, yerelde) sınır uygulanmaz; sayaç herkes için ortak olmasın diye.
+ */
+async function limitRegistration(ipAddress: string | null | undefined): Promise<void> {
+  if (ipAddress) await consumeRateLimit(`register:ip:${ipAddress}`, REGISTER_RATE_LIMIT);
+}
 
 /** Kayıt olunabilecek alan adları: yayındaki etkinliklerin ayarlarından gelir. */
 export async function allowedStudentDomains(): Promise<string[]> {
@@ -59,7 +70,8 @@ function verifyMail(to: string, name: string, link: string) {
   };
 }
 
-export async function registerStudent(input: RegisterInput, appUrl: string): Promise<{ userId: string }> {
+export async function registerStudent(input: RegisterInput, appUrl: string, ipAddress?: string | null): Promise<{ userId: string }> {
+  await limitRegistration(ipAddress);
   const domains = await allowedStudentDomains();
   if (!isAllowedStudentEmail(input.email, domains)) {
     const hint = domains.length ? ` (@${domains.join(", @")})` : "";
@@ -67,8 +79,54 @@ export async function registerStudent(input: RegisterInput, appUrl: string): Pro
       email: [`Öğrenci e-posta adresinizi kullanın${hint}.`],
     });
   }
+  return createAccount(input, appUrl);
+}
+
+/** Yayındaki etkinlikler: ekip kaydında rol istenebilecek olanlar. */
+export async function openEventsForStaff() {
+  return prisma.event.findMany({
+    where: { status: "PUBLISHED" },
+    select: { id: true, name: true, year: true },
+    orderBy: [{ year: "desc" }, { name: "asc" }],
+  });
+}
+
+/**
+ * Eğitmen, jüri ya da ekip üyesinin kaydı: her geçerli e-posta kabul edilir. Hesap açılır ve doğrulama
+ * bağlantısı gider; istenen rol ise yalnızca "onay bekliyor" isteği olarak kaydedilir, hiçbir yetki vermez.
+ */
+export async function registerStaff(input: StaffRegisterInput, appUrl: string, ipAddress?: string | null): Promise<{ userId: string; requestId: string }> {
+  await limitRegistration(ipAddress);
+  const event = await prisma.event.findUnique({ where: { id: input.eventId }, select: { id: true, status: true } });
+  if (!event || event.status !== "PUBLISHED") {
+    throw new ValidationError("Yayındaki bir etkinlik seçin.", { eventId: ["Yayındaki bir etkinlik seçin."] });
+  }
+  let requestId = "";
+  const { userId } = await createAccount(input, appUrl, async (tx, userId) => {
+    const request = await tx.roleRequest.create({ data: { userId, eventId: event.id, role: input.role } });
+    requestId = request.id;
+    await tx.auditLog.create({
+      data: auditData({
+        actorId: userId,
+        eventId: event.id,
+        action: "role_request.created",
+        entityType: "RoleRequest",
+        entityId: request.id,
+        after: { role: input.role },
+      }),
+    });
+  });
+  return { userId, requestId };
+}
+
+/** Hesap, doğrulama bağlantısı, doğrulama e-postası ve (varsa) ek kayıtlar tek transaction'da yazılır. */
+async function createAccount(
+  input: RegisterInput,
+  appUrl: string,
+  extra?: (tx: Prisma.TransactionClient, userId: string) => Promise<void>,
+): Promise<{ userId: string }> {
   if (await prisma.user.findUnique({ where: { email: input.email }, select: { id: true } })) {
-    throw new ConflictError("Bu e-posta adresiyle zaten bir hesap var. Giriş yapın ya da şifrenizi sıfırlayın.");
+    throw new ConflictError(EMAIL_TAKEN);
   }
 
   const token = generateToken();
@@ -87,14 +145,13 @@ export async function registerStudent(input: RegisterInput, appUrl: string): Pro
       await tx.emailMessage.create({
         data: emailData(verifyMail(input.email, input.name, `${appUrl}/eposta-dogrula?token=${encodeURIComponent(token)}`)),
       });
+      if (extra) await extra(tx, created.id);
       return created;
     });
     return { userId: user.id };
   } catch (err) {
     // İki kayıt isteği aynı anda gelirse veritabanındaki benzersizlik kuralı ikincisini durdurur.
-    if ((err as { code?: string }).code === "P2002") {
-      throw new ConflictError("Bu e-posta adresiyle zaten bir hesap var. Giriş yapın ya da şifrenizi sıfırlayın.");
-    }
+    if ((err as { code?: string }).code === "P2002") throw new ConflictError(EMAIL_TAKEN);
     throw err;
   }
 }
@@ -103,7 +160,7 @@ export const INVALID_VERIFY_LINK =
   "Doğrulama bağlantısı geçersiz ya da süresi dolmuş. Panelinizden yeni bağlantı isteyebilirsiniz.";
 
 /** Bağlantı tek kullanımlıktır: token kullanıldı olarak işaretlenmeden hesap doğrulanmaz. */
-export async function verifyEmail(token: string): Promise<void> {
+export async function verifyEmail(token: string): Promise<{ userId: string }> {
   const now = new Date();
   const record = await prisma.authToken.findUnique({ where: { tokenHash: hashToken(token) } });
   if (!record || record.type !== "EMAIL_VERIFY") throw new ValidationError(INVALID_VERIFY_LINK);
@@ -118,6 +175,7 @@ export async function verifyEmail(token: string): Promise<void> {
     return true;
   });
   if (!ok) throw new ValidationError(INVALID_VERIFY_LINK);
+  return { userId: record.userId };
 }
 
 export async function resendVerification(userId: string, appUrl: string): Promise<void> {

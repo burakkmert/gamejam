@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { RoomTrail } from "@/components/room/page-head";
 import { getCurrentSession } from "@/lib/auth/server";
+import { getRoleView } from "@/modules/accounts/role-view";
 import { can } from "@/lib/authz/permissions";
 import { getEventActor } from "@/lib/authz/server";
 import { formatDate, formatDateTime } from "@/lib/datetime";
@@ -61,7 +62,7 @@ async function EventHome({
       ? await prisma.eventTheme.findUnique({ where: { id: event.activeThemeId } })
       : null;
 
-  const { phases, sponsors, faqs, people } = await getEventPageData(event.id);
+  const [{ phases, sponsors, faqs, people }, view] = await Promise.all([getEventPageData(event.id), getRoleView()]);
   const now = new Date();
   const layout = parseHomeLayout(theme?.homeLayout);
   const primary = theme?.primaryColor ?? "#18181B";
@@ -108,7 +109,8 @@ async function EventHome({
               Şu an: {PHASE_LABELS[active]}
             </span>
           )}
-          {active === "APPLICATION" && event.status === "PUBLISHED" && (
+          {/* "Başvur" ziyaretçi ve öğrenci içindir; görevli bu etkinlikte başvurmaz. */}
+          {active === "APPLICATION" && event.status === "PUBLISHED" && view.studentNav && (
             <Link
               href={`/etkinlik/${event.slug}/basvuru`}
               className="rounded-md bg-white px-4 py-2 text-sm font-semibold text-zinc-900 hover:bg-zinc-100"

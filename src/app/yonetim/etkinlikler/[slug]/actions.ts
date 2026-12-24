@@ -8,7 +8,9 @@ import { fromLocalInput } from "@/lib/datetime";
 import { ValidationError } from "@/lib/errors";
 import { errorToFormState, parseForm, type FormState } from "@/lib/form-state";
 import { flushEmailsAfterResponse } from "@/lib/mail/dispatch";
+import { appUrl } from "@/lib/app-url";
 import { assignRoleOrInvite, resendInviteForEvent } from "@/modules/accounts/invite";
+import { decideRoleRequestForEvent } from "@/modules/accounts/role-requests";
 import { eventRoleInviteSchema } from "@/modules/accounts/invite-rules";
 import {
   eventInfoSchema,
@@ -88,6 +90,16 @@ export async function resendInviteAction(eventId: string, userId: string) {
   const result = await run(eventId, "event.roles.assign", async (actor) => {
     await resendInviteForEvent(actor, userId);
     return "Davet yeniden gönderildi; önceki bağlantı artık çalışmaz.";
+  });
+  if (result.done) flushEmailsAfterResponse();
+  return result;
+}
+
+/** Etkinliğe gelen rol isteğini onaylar ya da reddeder (organizatör rolü isteği yalnızca sistem yöneticisinde). */
+export async function decideRoleRequestAction(eventId: string, requestId: string, decision: "approve" | "reject") {
+  const result = await run(eventId, "event.roles.assign", async (actor) => {
+    await decideRoleRequestForEvent(actor, requestId, decision, appUrl());
+    return decision === "approve" ? "İstek onaylandı; rol verildi ve kişiye e-posta gitti." : "İstek reddedildi; kişiye e-posta gitti.";
   });
   if (result.done) flushEmailsAfterResponse();
   return result;

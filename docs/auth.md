@@ -110,8 +110,8 @@ Yerelde e-postalar gerçekten gönderilmez; Mailpit yakalar ve http://localhost:
 
 ## Davetle hesap açma (öğrenci olmayanlar)
 
-`/kayit` yalnızca öğrenci e-postasıyla çalışır. Eğitmen, yardımcı eğitmen, jüri ve organizatörün hesabını
-organizasyon ekibi davetle açar; giriş herkes için aynı yerdendir (`/giris`).
+Eğitmen, yardımcı eğitmen, jüri ve organizatörün hesabını organizasyon ekibi davetle açabilir; kişi
+kendisi de kaydolabilir (aşağıdaki "Ekip kaydı ve rol onayı"). Giriş herkes için aynı yerdendir (`/giris`).
 
 1. **Davet eden:**
    - Sistem yöneticisi **Kullanıcılar** sayfasındaki "Kişi davet et" formunu kullanır (`/yonetim/kullanicilar`, `system.users.manage`). Formda ad soyad, e-posta ve isteğe bağlı olarak etkinlikle rol vardır.
@@ -137,11 +137,72 @@ Bekleyen davetler, Kullanıcılar ve Roller listelerinde "Davet bekliyor" olarak
 gönderilebilir. Sayfa ve sorgu dosyaları: `src/app/hesap-ac/`, `src/modules/accounts/invite.ts`. Veritabanından
 bağımsız kurallar `invite-rules.ts` dosyasındadır (birim testli).
 
+## Ekip kaydı ve rol onayı
+
+`/kayit` sayfasında önce seçim yapılır:
+
+- **Öğrenciyim:** bugünkü kural. Yalnızca yayındaki etkinliklerin izin verdiği üniversite öğrenci e-postası kabul edilir.
+- **Eğitmen, jüri veya ekiptenim:** her geçerli e-posta kabul edilir. Kişi istediği rolü (eğitmen, yardımcı eğitmen,
+  jüri, organizatör) ve yayındaki bir etkinliği seçer.
+
+Ekip kaydında hesap açılır ve doğrulama e-postası gider (öğrenci kaydıyla aynı bağlantı). İstenen rol **verilmez**;
+`RoleRequest` tablosuna `PENDING` ("onay bekliyor") olarak yazılır ve işlem kaydına `role_request.created` düşer.
+Hesap, istek ve doğrulama e-postası tek transaction'dadır.
+
+| Kural | Neden |
+| --- | --- |
+| İstek onaylanana kadar hiçbir yetki yoktur | Rol formdan gelir; formu herkes doldurabilir. Yetkiler yalnızca `EventRoleAssignment` kayıtlarından hesaplanır. |
+| İstenebilecek roller yalnızca `ASSIGNABLE_ROLES` | Katılımcı ve başvuru sahibi rolleri başvuru sürecinden gelir; sistem yöneticisi hiçbir yoldan istenemez. |
+| E-postası doğrulanmamış istek onaylanamaz (reddedilebilir) | Adresin kişiye ait olduğu kanıtlanmadan rol verilmez. |
+| Sistem yöneticisi her isteği, organizatör yalnızca kendi etkinliğindekileri karara bağlar | Yönetici **Kullanıcılar** sayfasında (`system.users.manage`), organizatör etkinliğin **Roller** sayfasında (`event.roles.assign`) görür. Başka etkinliğin isteği için "bulunamadı" denir. |
+| Organizatör rolü isteğini yalnızca sistem yöneticisi karara bağlar | Bir organizatör kendi yetkisinde başka organizatör yaratamaz. |
+| Onayda rol ataması, isteğin durumu, işlem kayıtları (`event.role_assigned`, `role_request.approved`) ve kişiye giden e-posta tek transaction'dadır | Yarım kalan onay olmaz. İstek `status = PENDING` şartıyla güncellenir; iki kişi aynı anda karar verirse yalnızca biri geçer. |
+| Ret de e-postayla bildirilir ve kaydedilir (`role_request.rejected`) | Kişi isteğinin sonucunu panelinde ve e-postada görür. |
+| Kayıtta IP başına saatte 5 deneme (öğrenci ve ekip kaydı birlikte) | Toplu hesap açma engellenir. IP bilinmiyorsa (vekil sunucusuz yerel çalışma) sınır uygulanmaz; tek ortak sayaç herkesi kilitlemesin diye. |
+| Etkinliğe başvuru kuralı değişmedi | Başvuru yine yalnızca etkinliğin öğrenci e-posta alan adıyla yapılır; ekip kaydı bu kuralı aşmaz. |
+
+Kod: `src/modules/accounts/register.ts` (kayıt), `role-requests.ts` (listeleme, onay, ret) ve veritabanından bağımsız
+kurallar `role-request-rules.ts` (birim testli). Ekranlar: `src/app/kayit/`, `src/app/yonetim/role-request-list.tsx`.
+
+## Role göre ekranlar
+
+Giriş yapan kişinin ne göreceğini tek bir sunucu fonksiyonu hesaplar: `getRoleView()` / `roleViewFor()`
+(`src/modules/accounts/role-view.ts`; kurallar `role-view-rules.ts`, birim testli). Panel, profil, üst menü,
+telefon menüsü, ana sayfadaki oda, etkinlik sayfası ve başvuru sayfası bunu kullanır. Birden fazla rolü olan kişi
+bütün rollerinin bölümlerini görür; panelin adı en önemli rolden gelir (yönetici › organizatör › eğitmen › jüri).
+
+**Bu yalnızca görünümdür.** Gizlenen bir bağlantı ya da alan yetki vermez veya almaz; sunucudaki yetki
+kontrolleri (`authorize`, `can`, `requireEventPermission`) aynen çalışır.
+
+- **Öğrenci:** katılımcı ya da başvuru sahibi rolü olan, ya da hiçbir görevi ve rol isteği olmayan hesap.
+  "Oyuncu Paneli" adı, öğrenci numarası alanı, menüdeki "Oyuna Katıl" / "Oyununu Teslim Et" ve etkinlik
+  sayfasındaki "Başvur" düğmesi yalnızca ziyaretçi ve öğrencide görünür.
+- **Hem katılımcı hem görevli** olan kişi yarışmacıdır: menüde öğrencinin işi kalır, panelde iki rolün bölümleri görünür.
+- **Görevlide** menünün ilk kaseti ve odadaki masa aynı yerde rolün ana işine gider; kaset tasarımı aynıdır.
+
+| Kim | Panelin adı | Paneldeki kartlar (en üstte) | Menüde ve odada ilk iş | Profil |
+| --- | --- | --- | --- | --- |
+| Ziyaretçi | — (giriş sayfası) | — | Oyuna Katıl / Oyununu Teslim Et | — |
+| Sistem yöneticisi | Yönetim Paneli | Etkinlik yönetimi, Kullanıcılar, Bekleyen istekler (sayı), Fakülteler | Yönetim | Öğrenci no yok; "organizatöre başvurun" notu yok |
+| Organizatör | Organizatör Paneli | Etkinliklerim (yönettiği etkinlikler) | Yönetim | Öğrenci no yok |
+| Eğitmen | Eğitmen Paneli | Eğitimlerim, Destek talepleri, Hakedişlerim (etkinlik başına) | Eğitimlerim | Öğrenci no yok |
+| Yardımcı eğitmen | Yardımcı Eğitmen Paneli | Eğitmenle aynı | Eğitimlerim | Öğrenci no yok |
+| Jüri | Jüri Paneli | Değerlendirilecek oyunlar (atanan sayı) | Değerlendirme | Öğrenci no yok |
+| Katılımcı | Oyuncu Paneli | Takımım, Program, Devam durumum, Oyun teslimi | Oyuna Katıl / Oyununu Teslim Et | Öğrenci no var |
+| Başvuru sahibi | Oyuncu Paneli | Başvurumun durumu | Oyuna Katıl / Oyununu Teslim Et | Öğrenci no var |
+| Onay bekleyen (ekip kaydı) | Ekip Paneli | Rol isteğim (durumu; doğrulama gerekiyorsa uyarı) | Rol İsteğim | Öğrenci no yok |
+
+Görevli başvuru sayfasını açarsa formu değil, panelinin yerini görür; başvuru kuralı (öğrenci e-postası) sunucuda
+aynen denetlenir. E-posta doğrulama mesajı da role göredir: öğrenciye "başvurabilirsiniz", onay bekleyene "isteğiniz
+artık onaylanabilir" der. Sekme başlığı role göre değişmesin diye `/panel` sekmesi yalnızca "Panel" der.
+
 ## Profil ve hesap durumu
 
-- **Profilim** (`/panel/profil`): kullanıcı ad soyad, telefon ve öğrenci numarasını düzenler. Telefon
-  boşluk ve tirelerden arındırılıp 10–15 rakam olarak saklanır; öğrenci numarası benzersizdir. E-posta
-  burada değişmez (doğrulama gerektirdiği için organizatör aracılığıyla). Her değişiklik işlem kaydına yazılır.
+- **Profilim** (`/panel/profil`): kullanıcı ad soyad ve telefonunu, öğrenciyse öğrenci numarasını düzenler. Telefon
+  boşluk ve tirelerden arındırılıp 10–15 rakam olarak saklanır; öğrenci numarası benzersizdir. Öğrenci numarası
+  alanı yalnızca öğrenciye gösterilir; öğrenci olmayanın formundan elle gönderilen değer sunucuda yok sayılır ve
+  kayıtlı değer silinmez. E-posta burada değişmez (doğrulama gerektirdiği için organizatör aracılığıyla; sistem
+  yöneticisine bu not gösterilmez). Her değişiklik işlem kaydına yazılır.
 - **Kullanıcılar** (`/yonetim/kullanicilar`, yalnızca sistem yöneticisi, `system.users.manage`): ad, e-posta
   ya da öğrenci numarasıyla arama, aktif/pasif filtresi ve sayfa başına 20 kayıtla sunucu tarafında sayfalama.
 - **Pasifleştirme:** hesap giriş yapamaz, açık oturumları hemen kapanır, şifre sıfırlama e-postası almaz.

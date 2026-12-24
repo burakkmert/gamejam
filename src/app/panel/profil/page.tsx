@@ -6,6 +6,7 @@ import { RoomPageHead } from "@/components/room/page-head";
 import { requireUser } from "@/lib/auth/server";
 import { formatDate } from "@/lib/datetime";
 import { loadProfile } from "@/modules/accounts/profile";
+import { roleViewFor } from "@/modules/accounts/role-view";
 import { updateProfileAction } from "./actions";
 
 export const metadata: Metadata = { title: "Profilim" };
@@ -13,11 +14,6 @@ export const metadata: Metadata = { title: "Profilim" };
 export default function ProfilePage() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
-      <RoomPageHead zone="desks" title="Profilim">
-        <Link href="/panel" className="w-fit text-sm font-bold underline-offset-4 hover:underline">
-          ← Oyuncu Paneli
-        </Link>
-      </RoomPageHead>
       <Suspense fallback={<p className="text-zinc-500">Yükleniyor…</p>}>
         <Content />
       </Suspense>
@@ -27,15 +23,22 @@ export default function ProfilePage() {
 
 async function Content() {
   const user = await requireUser();
-  const profile = await loadProfile(user.id);
+  const [profile, view] = await Promise.all([loadProfile(user.id), roleViewFor(user.id, user.isSystemAdmin)]);
+  const panelName = view.panelTitle ?? "Panel";
   return (
     <div className="flex flex-col gap-6">
+      <RoomPageHead zone="desks" name={panelName} title="Profilim">
+        <Link href="/panel" className="w-fit text-sm font-bold underline-offset-4 hover:underline">
+          ← {panelName}
+        </Link>
+      </RoomPageHead>
       <dl className="gj-kart grid gap-3 p-4 text-sm sm:grid-cols-2">
         <div>
           <dt className="text-zinc-500 dark:text-zinc-400">E-posta</dt>
           <dd className="font-medium break-all">{profile.email}</dd>
           <dd className="text-xs text-zinc-500 dark:text-zinc-400">
-            {profile.emailVerifiedAt ? "Doğrulandı" : "Doğrulanmadı"} · Değiştirmek için organizatöre başvurun.
+            {profile.emailVerifiedAt ? "Doğrulandı" : "Doğrulanmadı"}
+            {!view.isSystemAdmin && " · Değiştirmek için organizatöre başvurun."}
           </dd>
         </div>
         <div>
@@ -56,14 +59,16 @@ async function Content() {
           defaultValue={profile.phone ?? ""}
           hint="Etkinlik günü size ulaşmak için; yalnızca organizatörler görür."
         />
-        <Field
-          name="studentNumber"
-          label="Öğrenci numarası"
-          inputMode="numeric"
-          required={false}
-          defaultValue={profile.studentNumber ?? ""}
-          hint="Öğrenciyseniz doldurun; yoklama ve sertifikada kullanılır."
-        />
+        {view.isStudent && (
+          <Field
+            name="studentNumber"
+            label="Öğrenci numarası"
+            inputMode="numeric"
+            required={false}
+            defaultValue={profile.studentNumber ?? ""}
+            hint="Yoklama ve sertifikada kullanılır."
+          />
+        )}
         <SubmitButton>Kaydet</SubmitButton>
       </ActionForm>
 

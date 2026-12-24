@@ -17,6 +17,7 @@ import { areResultsVisible } from "@/modules/jury/rules";
 import { computeResults, resultsAt } from "@/modules/jury/service";
 import { listSessions } from "@/modules/trainings/service";
 import { studioZones, type FeaturedRef } from "@/components/site-links";
+import { getRoleView } from "@/modules/accounts/role-view";
 import type { RoomData, RoomPhase } from "./types";
 
 /** Yalnızca geliştirme ortamında aşamaları denemek için: ?sahne=jam ya da ?sahne=sonuc. */
@@ -32,7 +33,10 @@ export async function loadRoomData(preview: PhasePreview = null): Promise<RoomDa
   const realPhase: RoomPhase = featured ? currentPhase(featured.phases, now) : null;
   const phase: RoomPhase = featured && preview ? (preview === "jam" ? "COMPETITION" : "RESULTS") : realPhase;
   const ref: FeaturedRef | null = featured ? { slug: featured.slug, openPhase: phase, timelineVisible: featured.timelineVisible } : null;
-  const zones = studioZones(ref);
+  const view = await getRoleView();
+  // Görevlide masa (desks) rolünün ana işine gider; ziyaretçi ve öğrencide bugünkü gibi.
+  const staffJob = view.studentNav ? null : view.primary;
+  const zones = studioZones(ref, staffJob);
 
   const session = await getCurrentSession();
   const panelZone = zones.find((z) => z.id === "desks")?.href === "/panel";
@@ -40,7 +44,7 @@ export async function loadRoomData(preview: PhasePreview = null): Promise<RoomDa
     ? { href: "/giris", label: "Oyuncu Girişi" }
     : panelZone
       ? { href: "/belgelerim", label: "Belgelerim" }
-      : { href: "/panel", label: "Oyuncu Paneli" };
+      : { href: "/panel", label: view.panelTitle ?? "Panel" };
 
   const target = featured ? countdownTarget(featured.phases, now) : null;
   const countdown =
@@ -60,6 +64,7 @@ export async function loadRoomData(preview: PhasePreview = null): Promise<RoomDa
 
   return {
     phase,
+    staffDesk: staffJob !== null,
     event: featured
       ? {
           name: featured.name,
