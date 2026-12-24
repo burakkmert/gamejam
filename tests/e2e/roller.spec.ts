@@ -118,7 +118,9 @@ test("ekip kaydı: onay bekler, e-posta doğrulanmadan onaylanamaz; organizatör
   await page.getByLabel("Şifre", { exact: true }).fill(PASSWORD);
   await page.getByLabel("Şifre (tekrar)").fill(PASSWORD);
   await page.getByRole("button", { name: "Kayıt ol ve onaya gönder" }).click();
-  await page.waitForURL("**/panel");
+  // Kayıttan sonra doğrulama ekranı açılır (bütün rollerde).
+  await page.waitForURL("**/eposta-bekleniyor");
+  await expect(page.getByRole("button", { name: "Doğrulama mailine ulaşamadım" })).toBeVisible();
   await page.goto("/panel");
 
   // Onay bekleyen: yetki yok, panelde isteğin durumu, menüde öğrenci işi yok.

@@ -1,18 +1,20 @@
-// Kişisel e-postayla öğrenci kaydı, uçtan uca: organizatör etkinlik ayarını açar; okul e-postasına ulaşamayan
-// öğrenci kişisel adresiyle kayıt olur, doğrulama bağlantısı kişisel adrese gelir (Mailpit), transkriptle başvurur.
-// Organizatör uyarıyı görür, doğrulamadan kabul edemez, transkripti inceleyip öğrenciliği doğrular.
-// Testin sonunda ayar yeniden kapatılır (örnek verideki etkinlik bugünkü haline döner).
+// Doğrulama mailine ulaşamayan kişinin ikinci yolu, uçtan uca. Kayıt formunda kişisel e-posta seçeneği yok:
+// öğrenci okul adresiyle kayıt olur, doğrulama oraya gider (Mailpit). Doğrulama ekranında "Doğrulama mailine
+// ulaşamadım" → "Tekrar gönder" ya da "Kişisel e-postamla devam et". Kayıt oturumundan şifresiz, sonraki girişte
+// şifreyle; eski bağlantı geçersiz olur, sonraki girişler kişisel adresle yapılır. Ardından transkriptle başvuru,
+// doğrulanmadan kabulün reddi ve organizatörün öğrenciliği doğrulaması. Ekip de aynı ekranı görür.
 
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { ACCOUNTS, EVENTS, expectAccessible, login, MAILPIT, mailLink } from "./helpers";
+import { ACCOUNTS, EVENTS, expectAccessible, login, mailLink } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 // Kayıt IP başına saatte 5 denemeyle sınırlı. Bu dosyanın istekleri her çalıştırmada kendine özgü bir adresten
 // gelir; böylece aynı makinede tekrar çalıştırmak sınırı doldurmaz (sınırın kendisi entegrasyon testinde denetlenir).
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `198.18.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}` } });
 
-const SETTINGS = `/yonetim/etkinlikler/${EVENTS.camp}/ayarlar`;
-const OPTION = "Okul e-postama ulaşamıyorum";
+const UNREACHABLE = "Doğrulama mailine ulaşamadım";
+const PERSONAL = "Kişisel e-postamla devam et";
+const VERIFY_SUBJECT = "E-posta adresinizi doğrulayın";
 const stamp = Date.now();
 const student = {
   name: `Kişisel Öğrenci ${stamp}`,
@@ -22,97 +24,148 @@ const student = {
   password: "Kisisel-Sifre-2027",
 };
 
-async function setPersonalEmail(browser: Browser, on: boolean) {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await login(page, ACCOUNTS.organizer);
-  await page.goto(SETTINGS);
-  const box = page.getByRole("checkbox", { name: "Kişisel e-postayla başvuruya izin ver" });
-  await box.setChecked(on);
-  await page.getByRole("button", { name: "Ayarları kaydet" }).click();
-  await expect(page.getByText("Kaydedildi.")).toBeVisible();
-  await page.reload();
-  await expect(box).toBeChecked({ checked: on });
-  await context.close();
-}
-
 async function asOrganizer(browser: Browser): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
   await login(page, ACCOUNTS.organizer);
   return page;
 }
 
-test.afterAll(async ({ browser }) => {
-  await setPersonalEmail(browser, false);
-});
+async function registerStudent(page: Page, name: string, email: string, password: string) {
+  await page.goto("/kayit");
+  await page.getByLabel("Ad soyad").fill(name);
+  await page.getByLabel("Öğrenci e-postası").fill(email);
+  await page.getByLabel("Şifre", { exact: true }).fill(password);
+  await page.getByLabel("Şifre (tekrar)").fill(password);
+  await page.getByRole("button", { name: "Kayıt ol" }).click();
+  await page.waitForURL("**/eposta-bekleniyor");
+}
 
-test("ayar kapalıyken kayıt sayfasında seçenek çıkmaz", async ({ page }) => {
+async function openPersonal(page: Page) {
+  const unreachable = page.getByRole("button", { name: UNREACHABLE });
+  await expect(unreachable).toHaveAttribute("aria-expanded", "false");
+  await unreachable.click();
+  await expect(unreachable).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("button", { name: PERSONAL }).click();
+}
+
+test("kayıt formunda ve etkinlik ayarlarında kişisel e-posta seçeneği yok", async ({ browser, page }) => {
   await page.goto("/kayit");
   await expect(page.getByRole("radio", { name: "Öğrenciyim" })).toBeChecked();
-  await expect(page.getByRole("checkbox", { name: OPTION })).toHaveCount(0);
-});
-
-test("organizatör ayarı açar; öğrenci kişisel e-postayla kayıt olur, doğrulama kişisel adrese gider", async ({ browser, page, request }) => {
-  await setPersonalEmail(browser, true);
-
-  await page.goto("/kayit");
-  const option = page.getByRole("checkbox", { name: OPTION });
-  await expect(option).toBeVisible();
-  // Ekip yolunda seçenek yoktur.
-  await page.getByRole("radio", { name: "Eğitmen, jüri veya ekiptenim" }).check();
-  await expect(option).toHaveCount(0);
-  await page.getByRole("radio", { name: "Öğrenciyim" }).check();
+  await expect(page.getByText(/kişisel e-posta|Okul e-postama ulaşamıyorum/i)).toHaveCount(0);
   await expect(page.getByLabel("Okul e-postası")).toHaveCount(0);
 
-  // Klavyeyle seçilir; ek alanlar ve açıklama ekran okuyucuya bağlıdır.
-  await option.focus();
-  await page.keyboard.press("Space");
-  await expect(option).toBeChecked();
-  await expect(option).toHaveAccessibleDescription(/kişisel adresinize gider/);
+  const org = await asOrganizer(browser);
+  await org.goto(`/yonetim/etkinlikler/${EVENTS.camp}/ayarlar`);
+  await expect(org.getByRole("button", { name: "Ayarları kaydet" })).toBeVisible();
+  await expect(org.getByText("Kişisel e-postayla başvuruya izin ver")).toHaveCount(0);
+  await org.context().close();
+});
+
+test("öğrenci okul adresiyle kayıt olur; doğrulama ekranından tekrar gönderir ve kişisel e-postayla devam eder", async ({ page, request }) => {
+  await registerStudent(page, student.name, student.schoolEmail, student.password);
+
+  // Doğrulama ekranı: adres, düğme ve klavyeyle açılan seçenekler.
+  await expect(page.getByRole("heading", { name: "E-postanızı doğrulayın" })).toBeVisible();
+  await expect(page.getByText(student.schoolEmail)).toBeVisible();
+  const schoolLink = await mailLink(request, student.schoolEmail, VERIFY_SUBJECT, "/eposta-dogrula?token=");
+  const unreachable = page.getByRole("button", { name: UNREACHABLE });
+  await unreachable.focus();
+  await page.keyboard.press("Enter");
+  await expect(unreachable).toHaveAttribute("aria-expanded", "true");
+  const options = page.getByRole("group", { name: UNREACHABLE });
+  await expect(options.getByRole("button", { name: "Tekrar gönder" })).toBeVisible();
+  await expect(options.getByRole("button", { name: PERSONAL })).toBeVisible();
   await expectAccessible(page);
 
-  await page.getByLabel("Ad soyad").fill(student.name);
-  await page.getByLabel("Kişisel e-posta").fill(student.email);
-  await page.getByLabel("Okul e-postası").fill(student.schoolEmail);
-  await page.getByLabel("Öğrenci numarası").fill(student.number);
-  await page.getByLabel("Şifre", { exact: true }).fill(student.password);
-  await page.getByLabel("Şifre (tekrar)").fill(student.password);
-  await page.getByRole("button", { name: "Kayıt ol" }).click();
-  await page.waitForURL("**/panel");
+  await options.getByRole("button", { name: "Tekrar gönder" }).click();
+  await expect(page.getByText(`Yeni doğrulama bağlantısı ${student.schoolEmail} adresine gönderildi`)).toBeVisible();
 
-  // Panel okul adresini doğrulanmış gibi göstermez.
+  // Kişisel e-posta: kayıt oturumunda şifre istenmez; öğrenciden numara istenir.
+  await options.getByRole("button", { name: PERSONAL }).click();
+  await expect(page.getByLabel("Şifreniz")).toHaveCount(0);
+  await page.getByLabel("Kişisel e-posta").fill(student.email);
+  await page.getByLabel("Öğrenci numarası").fill(student.number);
+  await page.getByRole("button", { name: "Doğrulama bağlantısını bu adrese gönder" }).click();
+  await expect(page.getByText(`Doğrulama bağlantısı ${student.email} adresine gönderildi`)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(student.email)).toBeVisible();
+  // Okul adresi doğrulanmış gibi gösterilmez.
+  await expect(page.getByText(`Okul adresiniz (${student.schoolEmail}) doğrulanmadı`)).toBeVisible();
+
+  // Okul adresine giden eski bağlantı artık çalışmaz.
+  await page.goto(schoolLink);
+  await page.getByRole("button", { name: "E-postamı doğrula" }).click();
+  await expect(page.getByText(/Doğrulama bağlantısı geçersiz/)).toBeVisible();
+
+  // Çıkış; okul adresiyle giriş olmaz, kişisel adresle giriş doğrulama ekranını açar ve bu kez şifre ister.
+  await page.goto("/panel");
+  await page.getByRole("button", { name: "Çıkış yap" }).click();
+  await page.waitForURL("**/giris");
+  await page.goto("/giris");
+  await page.locator('input[name="email"]').fill(student.schoolEmail);
+  await page.locator('input[name="password"]').fill(student.password);
+  await page.locator('form button[type="submit"]').click();
+  await expect(page.getByText("E-posta veya şifre hatalı.")).toBeVisible();
+  await login(page, student.email, student.password);
+  await expect(page).toHaveURL(/\/eposta-bekleniyor$/);
+  await openPersonal(page);
+  await expect(page.getByLabel("Şifreniz")).toBeVisible();
+  await expect(page.getByLabel("Öğrenci numarası")).toHaveCount(0);
+
+  // Kişisel adrese gelen bağlantıyla doğrular; panel ve profil okul adresini doğrulanmış göstermez.
+  const link = await mailLink(request, student.email, VERIFY_SUBJECT, "/eposta-dogrula?token=");
+  await page.goto(link);
+  await page.getByRole("button", { name: "E-postamı doğrula" }).click();
+  await expect(page.getByText(/E-posta adresiniz doğrulandı\. Etkinliklere transkriptle başvurabilirsiniz/)).toBeVisible();
+  await page.goto("/eposta-bekleniyor");
+  await expect(page).toHaveURL(/\/panel$/);
   await expect(page.getByText(`okul adresiniz (${student.schoolEmail}) ve öğrenciliğiniz doğrulanmadı`)).toBeVisible();
   await page.goto("/panel/profil");
   await expect(page.getByText("Okul e-postası (beyan)")).toBeVisible();
-  await expect(page.getByText(/^Doğrulanmadı\. Kişisel e-postayla kayıt oldunuz/)).toBeVisible();
-
-  const link = await mailLink(request, student.email, "E-posta adresinizi doğrulayın", "/eposta-dogrula?token=");
-  // Okul adresine hiçbir e-posta gitmez.
-  const search = await request.get(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${student.schoolEmail}"`)}`);
-  expect(((await search.json()) as { messages: unknown[] }).messages).toHaveLength(0);
-  // Bağlantı yalnızca açılınca değil, düğmeye basınca doğrular (e-posta tarayıcılarının önizlemesi tüketmesin).
-  await page.goto(link);
-  await page.getByRole("button", { name: "E-postamı doğrula" }).click();
-  await expect(page.getByText(/E-posta adresiniz doğrulandı\. Kişisel e-postaya izin veren etkinliklere/)).toBeVisible();
-  await page.goto("/panel/profil");
-  await expect(page.getByText(/^Doğrulandı( ·|$)/)).toBeVisible();
-  // Kişisel adres doğrulandı; okul adresi hâlâ doğrulanmadı.
-  await expect(page.getByText(/^Doğrulanmadı\. Kişisel e-postayla kayıt oldunuz/)).toBeVisible();
+  await expect(page.getByText(/^Doğrulanmadı\. Kişisel e-postayla devam ediyorsunuz/)).toBeVisible();
 });
 
-test("aynı okul adresiyle ikinci kayıt açılmaz; hata kimin hesabı olduğunu söylemez", async ({ page }) => {
-  await page.goto("/kayit");
-  await page.getByRole("checkbox", { name: OPTION }).check();
-  await page.getByLabel("Ad soyad").fill("Başka Biri");
-  await page.getByLabel("Kişisel e-posta").fill(`baska-${stamp}@kisisel.example`);
-  await page.getByLabel("Okul e-postası").fill(student.schoolEmail);
+test("kullanılmış bir kişisel adrese geçilemez; hata kimin hesabı olduğunu söylemez", async ({ page }) => {
+  const school = `ogr2-${stamp}@ogr.gamejam.local`;
+  await registerStudent(page, "Başka Öğrenci", school, student.password);
+  await openPersonal(page);
+  await page.getByLabel("Kişisel e-posta").fill(student.email);
   await page.getByLabel("Öğrenci numarası").fill(String(stamp + 7).slice(-10));
+  await page.getByRole("button", { name: "Doğrulama bağlantısını bu adrese gönder" }).click();
+  await expect(page.getByText(/Bu bilgilerle devam edilemedi/)).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(student.name);
+  await page.reload();
+  await expect(page.getByText(school)).toBeVisible();
+});
+
+test("ekip kaydı da aynı ekranı görür; kişisel adrese geçerken numara istenmez", async ({ page, request }) => {
+  const work = `ekip-${stamp}@kurum.example`;
+  const personal = `ekip-kisi-${stamp}@kisisel.example`;
+  await page.goto(`/etkinlik/${EVENTS.jam}`);
+  const eventName = (await page.getByRole("heading", { level: 1 }).first().innerText()).trim();
+  await page.goto("/kayit");
+  await page.getByLabel("Eğitmen, jüri veya ekiptenim").check();
+  await page.getByLabel("Ad soyad").fill(`Ekip Üyesi ${stamp}`);
+  await page.getByLabel("E-posta", { exact: true }).fill(work);
+  await page.getByLabel("İstediğiniz rol").selectOption({ label: "Eğitmen" });
+  await page.getByLabel("Etkinlik").selectOption({ label: eventName });
   await page.getByLabel("Şifre", { exact: true }).fill(student.password);
   await page.getByLabel("Şifre (tekrar)").fill(student.password);
-  await page.getByRole("button", { name: "Kayıt ol" }).click();
-  await expect(page.getByText(/Bu bilgilerle hesap açılamadı/)).toBeVisible();
-  await expect(page.locator("body")).not.toContainText(student.name);
-  await expect(page).toHaveURL(/\/kayit/);
+  await page.getByRole("button", { name: "Kayıt ol ve onaya gönder" }).click();
+  await page.waitForURL("**/eposta-bekleniyor");
+  await expect(page.getByText(work)).toBeVisible();
+
+  await openPersonal(page);
+  await expect(page.getByLabel("Öğrenci numarası")).toHaveCount(0);
+  await page.getByLabel("Kişisel e-posta").fill(personal);
+  await page.getByRole("button", { name: "Doğrulama bağlantısını bu adrese gönder" }).click();
+  await expect(page.getByText(`Doğrulama bağlantısı ${personal} adresine gönderildi`)).toBeVisible();
+  await mailLink(request, personal, VERIFY_SUBJECT, "/eposta-dogrula?token=");
+  // Rol isteği beklemede kalır; panelden de bu ekrana dönülür.
+  await page.goto("/panel");
+  await expect(page.getByRole("region", { name: "Rol isteğim" })).toContainText("Onay bekliyor");
+  await page.getByRole("link", { name: UNREACHABLE }).click();
+  await expect(page).toHaveURL(/\/eposta-bekleniyor$/);
 });
 
 test("öğrenci transkriptle başvurur; organizatör doğrulamadan kabul edemez, transkripti inceleyip doğrular", async ({ browser, page }) => {

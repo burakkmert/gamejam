@@ -1,11 +1,14 @@
-// Kişisel e-postayla öğrenci kaydı ve başvurusu (gerçek veritabanı): etkinlik ayarı, kayıt, tekillik, gerçek
-// sahibin normal kaydı, başvuru kuralları, organizatörün öğrenciliği doğrulaması ve sunucudaki karar kuralı.
+// Doğrulama mailine ulaşamayan kişinin ikinci yolu (gerçek veritabanı): kayıt okul/ekip adresiyle başlar,
+// doğrulama ekranından "Kişisel e-postamla devam et" ile adres değişir. Şifre/kayıt oturumu kuralı, eski
+// bağlantıların geçersiz olması, hız sınırı, denetim kaydı, genel çakışma mesajı, okul adresi kilitleme koruması;
+// ardından başvuru kuralları, organizatörün öğrenciliği doğrulaması ve sunucudaki karar kuralı.
 // Yalnızca dosya deposu (S3) taklit edilir.
 
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { AuthUser } from "@/lib/auth/session";
 import { application, cleanup, event, member, tag } from "./acceptance/fixtures";
-import { cleanupUsers, db, describeDb } from "./helpers";
+import { cleanupUsers, createUser, db, describeDb } from "./helpers";
 
 vi.mock("@/lib/storage/s3", async (orig) => ({ ...(await orig<typeof import("@/lib/storage/s3")>()), putObject: vi.fn(async () => undefined) }));
 
@@ -14,15 +17,31 @@ const PASSWORD = "Kisisel-Sifre-2027";
 const SCHOOL = "int.gamejam.local";
 const emails: string[] = [];
 const ips: string[] = [];
+const userIds: string[] = [];
 const depts: { id: string; facultyId: string }[] = [];
+
+beforeAll(async () => {
+  // Öğrenci kaydı yayındaki bir etkinliğin alan adını ister.
+  await event();
+});
 
 afterAll(async () => {
   const prisma = await db();
-  const users = await prisma.user.findMany({ where: { OR: [{ email: { in: emails } }, { schoolEmail: { in: emails } }] }, select: { id: true } });
-  await prisma.emailMessage.deleteMany({ where: { to: { in: emails } } });
-  await prisma.rateLimitHit.deleteMany({ where: { key: { in: ips.map((ip) => `register:ip:${ip}`) } } });
-  await cleanup();
+  const users = await prisma.user.findMany({
+    where: { OR: [{ id: { in: userIds } }, { email: { in: emails } }, { schoolEmail: { in: emails } }] },
+    select: { id: true },
+  });
   const ids = users.map((u) => u.id);
+  await prisma.emailMessage.deleteMany({ where: { to: { in: emails } } });
+  await prisma.rateLimitHit.deleteMany({
+    where: {
+      OR: [
+        { key: { in: ips.flatMap((ip) => [`register:ip:${ip}`, `email-switch:ip:${ip}`]) } },
+        { key: { in: ids.map((id) => `email-switch:user:${id}`) } },
+      ],
+    },
+  });
+  await cleanup();
   await prisma.application.deleteMany({ where: { userId: { in: ids } } });
   await prisma.fileObject.deleteMany({ where: { uploadedById: { in: ids } } });
   for (const d of depts) {
@@ -45,18 +64,40 @@ function newIp() {
   return ip;
 }
 
-async function registerPersonal(over: Partial<{ email: string; schoolEmail: string; studentNumber: string }> = {}, ip = newIp()) {
-  const { registerStudentPersonal, personalRegisterSchema } = await import("@/modules/accounts/register");
-  const input = personalRegisterSchema.parse({
-    name: "Kişisel Öğrenci",
-    email: over.email ?? personalEmail(),
-    schoolEmail: over.schoolEmail ?? schoolEmail(),
-    studentNumber: over.studentNumber ?? studentNo(),
-    newPassword: PASSWORD,
-    confirmPassword: PASSWORD,
+/** Oturum satırı: kayıtta açılan (viaRegistration) ya da sonradan girişle açılan. */
+async function session(userId: string, viaRegistration: boolean) {
+  const prisma = await db();
+  const s = await prisma.session.create({
+    data: { id: `test-${randomUUID()}`, userId, expiresAt: new Date(Date.now() + 86_400_000), viaRegistration },
   });
-  const { userId } = await registerStudentPersonal(input, APP, ip);
-  return { userId, ...input };
+  return s.id;
+}
+
+/** Okul e-postasıyla normal öğrenci kaydı (doğrulama okul adresine gider) ve kayıt oturumu. */
+async function registerSchool(email = schoolEmail()) {
+  const { registerStudent } = await import("@/modules/accounts/register");
+  const { userId } = await registerStudent({ name: "Okul Öğrencisi", email, newPassword: PASSWORD, confirmPassword: PASSWORD }, APP, newIp());
+  userIds.push(userId);
+  return { userId, email, sessionId: await session(userId, true) };
+}
+
+async function switchEmail(
+  actor: { userId: string; sessionId: string },
+  input: { email: string; studentNumber?: string; password?: string },
+  ip = newIp(),
+) {
+  const { switchToPersonalEmail } = await import("@/modules/accounts/verify-email-change");
+  const { emailSwitchSchema } = await import("@/modules/accounts/personal-email-rules");
+  return switchToPersonalEmail(actor, emailSwitchSchema.parse(input), APP, ip);
+}
+
+/** Okul adresiyle kayıt + "Kişisel e-postamla devam et" (kayıt oturumundan, şifresiz). */
+async function registerPersonal(over: Partial<{ email: string; schoolEmail: string; studentNumber: string }> = {}) {
+  const r = await registerSchool(over.schoolEmail ?? schoolEmail());
+  const email = over.email ?? personalEmail();
+  const studentNumber = over.studentNumber ?? studentNo();
+  await switchEmail(r, { email, studentNumber });
+  return { userId: r.userId, sessionId: r.sessionId, email, schoolEmail: r.email, studentNumber };
 }
 
 async function verifiedPersonal() {
@@ -65,6 +106,15 @@ async function verifiedPersonal() {
   await prisma.user.update({ where: { id: r.userId }, data: { emailVerifiedAt: new Date() } });
   return r;
 }
+
+/** Kuyruktaki son doğrulama e-postasındaki token. */
+async function verifyToken(to: string) {
+  const prisma = await db();
+  const mail = await prisma.emailMessage.findFirstOrThrow({ where: { to, kind: "account.verify" }, orderBy: { createdAt: "desc" } });
+  return decodeURIComponent(mail.text.match(/token=([^\s&]+)/)![1]);
+}
+
+const failure = (p: Promise<unknown>) => p.then(() => "", (e: Error) => e.message);
 
 async function department() {
   const prisma = await db();
@@ -110,74 +160,188 @@ async function actions(entityId: string) {
   return (await prisma.auditLog.findMany({ where: { entityId }, orderBy: { createdAt: "asc" }, select: { action: true } })).map((a) => a.action);
 }
 
-describeDb("kişisel e-posta: ayar kapalıyken", () => {
-  it("hiçbir yayındaki etkinlikte açık değilse kayıt yolu kapalıdır; okul e-postasıyla kayıt bugünkü gibi sürer", async () => {
+describeDb("doğrulama mailine ulaşamadım: kişisel e-postamla devam et", () => {
+  it("kayıt okul adresiyle başlar; kayıt oturumundan şifresiz geçilir; eski bağlantı geçersiz, yeni adres doğrulanınca hesap doğrulanır", async () => {
+    const { verifyEmail, INVALID_VERIFY_LINK } = await import("@/modules/accounts/register");
     const prisma = await db();
-    // Bu blok, ayarı açık etkinlik oluşturulmadan önce çalışır; test veritabanında kalmış açık etkinlik olmamalı.
-    await prisma.eventSettings.updateMany({ where: { allowPersonalEmail: true }, data: { allowPersonalEmail: false } });
-    await event();
-    const { personalEmailOpen, registerStudent } = await import("@/modules/accounts/register");
-    const { PERSONAL_EMAIL_CLOSED } = await import("@/modules/accounts/personal-email-rules");
-    expect(await personalEmailOpen()).toBe(false);
-    await expect(registerPersonal()).rejects.toThrow(PERSONAL_EMAIL_CLOSED);
+    const r = await registerSchool();
+    // Doğrulama önce okul adresine gider.
+    const oldToken = await verifyToken(r.email);
+    const otherSession = await session(r.userId, false);
 
-    const email = schoolEmail();
-    const { userId } = await registerStudent({ name: "Okul Öğrencisi", email, newPassword: PASSWORD, confirmPassword: PASSWORD }, APP, newIp());
-    const u = await prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    expect(u).toMatchObject({ email, schoolEmail: null, claimedStudentNumber: null });
-    // Taslak ya da arşivdeki etkinliğin ayarı yolu açmaz.
-    await event({ status: "DRAFT", settings: { allowPersonalEmail: true } });
-    expect(await personalEmailOpen()).toBe(false);
-  });
-});
+    const email = personalEmail();
+    const number = studentNo();
+    await switchEmail(r, { email, studentNumber: number });
 
-describeDb("kişisel e-posta: kayıt", () => {
-  beforeAll(async () => {
-    await event({ settings: { allowPersonalEmail: true } });
-  });
-
-  it("hesap kişisel adresle açılır, doğrulama kişisel adrese gider; okul adresi ve numara beyan olarak saklanır", async () => {
-    const prisma = await db();
-    const r = await registerPersonal();
     const u = await prisma.user.findUniqueOrThrow({ where: { id: r.userId } });
-    expect(u).toMatchObject({ email: r.email, schoolEmail: r.schoolEmail, claimedStudentNumber: r.studentNumber, studentNumber: null, emailVerifiedAt: null });
-    expect(await prisma.emailMessage.count({ where: { to: r.email, kind: "account.verify" } })).toBe(1);
-    expect(await prisma.emailMessage.count({ where: { to: r.schoolEmail } })).toBe(0);
-    const log = await prisma.auditLog.findFirstOrThrow({ where: { entityId: r.userId, action: "account.personal_email_registered" } });
-    // Denetim kaydında okul adresi değil, yalnızca alan adı vardır.
-    expect(log.after).toEqual({ schoolEmailDomain: SCHOOL, studentVerified: false });
-  });
+    expect(u).toMatchObject({ email, schoolEmail: r.email, claimedStudentNumber: number, studentNumber: null, emailVerifiedAt: null });
+    // Eski bağlantı artık çalışmaz; diğer oturumlar kapanır, bu oturum açık kalır.
+    await expect(verifyEmail(oldToken)).rejects.toThrow(INVALID_VERIFY_LINK);
+    expect(await prisma.session.findUnique({ where: { id: otherSession } })).toBeNull();
+    expect(await prisma.session.findUnique({ where: { id: r.sessionId } })).not.toBeNull();
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: r.userId } })).emailVerifiedAt).toBeNull();
 
-  it("okul adresinin alan adı bugünkü kuralla denetlenir; okul alan adındaki adres kişisel adres olamaz", async () => {
-    const { ValidationError } = await import("@/lib/errors");
-    const wrong = registerPersonal({ schoolEmail: remember(`ogr-${tag()}@baska-okul.edu.tr`) });
-    await expect(wrong).rejects.toBeInstanceOf(ValidationError);
-    await expect(registerPersonal({ schoolEmail: remember(`ogr-${tag()}@kotu-${SCHOOL}`) })).rejects.toMatchObject({
-      fieldErrors: { schoolEmail: [expect.stringContaining(`@${SCHOOL}`)] },
+    // Denetim kaydında adres değil, alan adı vardır.
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { entityId: r.userId, action: "account.verification_email_changed" } });
+    expect(log.before).toEqual({ emailDomain: SCHOOL });
+    expect(log.after).toEqual({
+      emailDomain: "kisisel.example",
+      kind: "student-first",
+      studentVerified: false,
+      schoolEmailDomain: SCHOOL,
+      byRegistrationSession: true,
     });
-    await expect(registerPersonal({ email: schoolEmail() })).rejects.toMatchObject({ fieldErrors: { email: [expect.any(String)] } });
+    expect(JSON.stringify([log.before, log.after])).not.toContain(r.email);
+
+    // Yeni bağlantı kişisel adrese gitti; açılınca hesap doğrulanır. Giriş artık kişisel adresle.
+    await verifyEmail(await verifyToken(email));
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: r.userId } })).emailVerifiedAt).not.toBeNull();
+    expect(await prisma.user.findUnique({ where: { email: r.email } })).toBeNull();
+    const { loginService } = await import("@/modules/auth/login-store");
+    const login = await loginService.login({ email, password: PASSWORD, ipAddress: newIp() });
+    expect(login.user.id).toBe(r.userId);
+    await expect(loginService.login({ email: r.email, password: PASSWORD, ipAddress: newIp() })).rejects.toThrow(/hatalı/);
   });
 
-  it("aynı okul adresi ya da öğrenci numarasıyla ikinci hesap açılmaz; hata hangi bilginin kimde olduğunu söylemez", async () => {
-    const { PERSONAL_REGISTER_CONFLICT } = await import("@/modules/accounts/personal-email-rules");
-    const { createUser } = await import("./helpers");
+  it("girişle açılan oturumda doğru şifre gerekir; yanlış şifre ve doğrulanmış hesap reddedilir", async () => {
+    const { PASSWORD_REQUIRED, WRONG_PASSWORD, ALREADY_VERIFIED } = await import("@/modules/accounts/personal-email-rules");
+    const prisma = await db();
+    const r = await registerSchool();
+    const loginSession = await session(r.userId, false);
+    const actor = { userId: r.userId, sessionId: loginSession };
+
+    await expect(switchEmail(actor, { email: personalEmail(), studentNumber: studentNo() })).rejects.toMatchObject({ fieldErrors: { password: [PASSWORD_REQUIRED] } });
+    await expect(switchEmail(actor, { email: personalEmail(), studentNumber: studentNo(), password: "Yanlis-Sifre-2027" })).rejects.toMatchObject({ fieldErrors: { password: [WRONG_PASSWORD] } });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: r.userId } })).email).toBe(r.email);
+
+    const email = personalEmail();
+    await switchEmail(actor, { email, studentNumber: studentNo(), password: PASSWORD });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: r.userId } })).email).toBe(email);
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { entityId: r.userId, action: "account.verification_email_changed" } });
+    expect(log.after).toMatchObject({ byRegistrationSession: false });
+
+    // Girişle açılan oturumdan yapılan değişiklik diğer oturumları (kayıt oturumu dahil) kapattı.
+    expect(await prisma.session.findUnique({ where: { id: r.sessionId } })).toBeNull();
+    await prisma.user.update({ where: { id: r.userId }, data: { emailVerifiedAt: new Date() } });
+    await expect(switchEmail(actor, { email: personalEmail(), password: PASSWORD })).rejects.toThrow(ALREADY_VERIFIED);
+  });
+
+  it("başkasının oturumuyla, davet bekleyen ya da pasif hesapta yapılamaz", async () => {
+    const prisma = await db();
+    const r = await registerSchool();
+    const other = await registerSchool();
+    // Oturum başka hesaba ait.
+    await expect(switchEmail({ userId: r.userId, sessionId: other.sessionId }, { email: personalEmail(), studentNumber: studentNo() })).rejects.toThrow(/yetkiniz yok/);
+    // Davetle açılmış (şifresi olmayan) hesap.
+    const invited = await createUser();
+    userIds.push(invited.id);
+    await expect(switchEmail({ userId: invited.id, sessionId: await session(invited.id, true) }, { email: personalEmail(), studentNumber: studentNo() })).rejects.toThrow(/yetkiniz yok/);
+    await prisma.user.update({ where: { id: r.userId }, data: { isActive: false } });
+    await expect(switchEmail(r, { email: personalEmail(), studentNumber: studentNo() })).rejects.toThrow(/yetkiniz yok/);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: r.userId } })).email).toBe(r.email);
+  });
+
+  it("eski şifre sıfırlama bağlantıları da geçersiz olur", async () => {
+    const { generateToken, hashToken } = await import("@/lib/auth/tokens");
+    const prisma = await db();
+    const r = await registerSchool();
+    const reset = await prisma.authToken.create({
+      data: { userId: r.userId, type: "PASSWORD_RESET", tokenHash: hashToken(generateToken()), expiresAt: new Date(Date.now() + 3_600_000) },
+    });
+    await switchEmail(r, { email: personalEmail(), studentNumber: studentNo() });
+    expect((await prisma.authToken.findUniqueOrThrow({ where: { id: reset.id } })).usedAt).not.toBeNull();
+  });
+
+  it("öğrenciden numara istenir; kişisel adres okul alan adında olamaz; ikinci geçişte beyan değişmez", async () => {
+    const prisma = await db();
+    const r = await registerSchool();
+    await expect(switchEmail(r, { email: personalEmail() })).rejects.toMatchObject({ fieldErrors: { studentNumber: [expect.any(String)] } });
+    await expect(switchEmail(r, { email: schoolEmail(), studentNumber: studentNo() })).rejects.toMatchObject({ fieldErrors: { email: [expect.any(String)] } });
+    const number = studentNo();
+    await switchEmail(r, { email: personalEmail(), studentNumber: number });
+    // Yanlış yazdı: yeniden değiştirir; okul adresi ve numara beyanı aynı kalır.
+    const again = personalEmail();
+    await switchEmail(r, { email: again, studentNumber: studentNo() });
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: r.userId } })).toMatchObject({ email: again, schoolEmail: r.email, claimedStudentNumber: number });
+  });
+
+  it("eğitmen, jüri ve ekip de kişisel adrese geçer; rol isteği bekler, adres doğrulanmadan onaylanamaz", async () => {
+    const { registerStaff, verifyEmail } = await import("@/modules/accounts/register");
+    const { decideRoleRequestForEvent } = await import("@/modules/accounts/role-requests");
+    const { EMAIL_NOT_VERIFIED } = await import("@/modules/accounts/role-request-rules");
+    const prisma = await db();
+    const ev = await event();
+    const { actor } = await member(ev.id, "ORGANIZER");
+    const work = remember(`jur-${tag()}@kurum.example`);
+    const { userId, requestId } = await registerStaff(
+      { name: "Jüri Adayı", email: work, role: "JURY", eventId: ev.id, newPassword: PASSWORD, confirmPassword: PASSWORD },
+      APP,
+      newIp(),
+    );
+    userIds.push(userId);
+    const personal = personalEmail();
+    await switchEmail({ userId, sessionId: await session(userId, true) }, { email: personal });
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: userId } })).toMatchObject({ email: personal, schoolEmail: null, claimedStudentNumber: null });
+    const log = await prisma.auditLog.findFirstOrThrow({ where: { entityId: userId, action: "account.verification_email_changed" } });
+    expect(log.after).toEqual({ emailDomain: "kisisel.example", kind: "staff", byRegistrationSession: true });
+
+    await expect(decideRoleRequestForEvent(actor, requestId, "approve", APP)).rejects.toThrow(EMAIL_NOT_VERIFIED);
+    await verifyEmail(await verifyToken(personal));
+    await decideRoleRequestForEvent(actor, requestId, "approve", APP);
+    expect((await prisma.roleRequest.findUniqueOrThrow({ where: { id: requestId } })).status).toBe("APPROVED");
+    await prisma.eventRoleAssignment.deleteMany({ where: { userId } });
+    await prisma.roleRequest.deleteMany({ where: { userId } });
+  });
+
+  it("çakışmalarda tek genel mesaj: kişisel adres, okul adresi ya da numara başka bir hesapta; hesap değişmez", async () => {
+    const { EMAIL_SWITCH_CONFLICT } = await import("@/modules/accounts/personal-email-rules");
     const prisma = await db();
     const first = await registerPersonal();
-    const message = (p: Promise<unknown>) => p.then(() => "", (e: Error) => e.message);
-
-    const sameSchool = await message(registerPersonal({ schoolEmail: first.schoolEmail }));
-    const sameNumber = await message(registerPersonal({ studentNumber: first.studentNumber }));
-    const samePersonal = await message(registerPersonal({ email: first.email }));
-    // Okul adresi normal yoldan açılmış bir hesabın adresiyse ya da numara bir hesabın numarasıysa da aynı.
     const owner = await createUser();
+    userIds.push(owner.id);
     const ownerNumber = studentNo();
-    await prisma.user.update({ where: { id: owner.id }, data: { studentNumber: ownerNumber } });
-    const schoolIsAccount = await message(registerPersonal({ schoolEmail: owner.email }));
-    const numberIsAccount = await message(registerPersonal({ studentNumber: ownerNumber }));
-    await cleanupUsers([owner.id]);
+    const ownerEmail = personalEmail();
+    await prisma.user.update({ where: { id: owner.id }, data: { studentNumber: ownerNumber, email: ownerEmail } });
 
-    for (const m of [sameSchool, sameNumber, samePersonal, schoolIsAccount, numberIsAccount]) expect(m).toBe(PERSONAL_REGISTER_CONFLICT);
-    expect(await prisma.user.count({ where: { OR: [{ schoolEmail: first.schoolEmail }, { claimedStudentNumber: first.studentNumber }] } })).toBe(1);
+    const r = await registerSchool();
+    const messages = [
+      await failure(switchEmail(r, { email: first.email, studentNumber: studentNo() })),
+      await failure(switchEmail(r, { email: ownerEmail, studentNumber: studentNo() })),
+      await failure(switchEmail(r, { email: personalEmail(), studentNumber: first.studentNumber })),
+      await failure(switchEmail(r, { email: personalEmail(), studentNumber: ownerNumber })),
+    ];
+    // Okul adresini başkası zaten beyan etmişse (gerçek sahip normal kayıt olmuş, şimdi kişisel adrese geçmek istiyor).
+    const realOwner = await registerSchool(first.schoolEmail);
+    messages.push(await failure(switchEmail(realOwner, { email: personalEmail(), studentNumber: studentNo() })));
+    // Ekip hesabı her adrese geçebilir; ama başkasının beyan ettiği okul adresine geçemez.
+    const { registerStaff } = await import("@/modules/accounts/register");
+    const ev = await event();
+    const staff = await registerStaff(
+      { name: "Ekip Üyesi", email: remember(`ekip-${tag()}@kurum.example`), role: "INSTRUCTOR", eventId: ev.id, newPassword: PASSWORD, confirmPassword: PASSWORD },
+      APP,
+      newIp(),
+    );
+    userIds.push(staff.userId);
+    messages.push(await failure(switchEmail({ userId: staff.userId, sessionId: await session(staff.userId, true) }, { email: first.schoolEmail })));
+    await prisma.roleRequest.deleteMany({ where: { userId: staff.userId } });
+    expect(messages).toHaveLength(6);
+    for (const m of messages) expect(m).toBe(EMAIL_SWITCH_CONFLICT);
+    // Öğrenci okul alan adındaki bir adrese geçemez; hata yalnızca alanı işaretler, kimin hesabı olduğunu söylemez.
+    await expect(switchEmail(r, { email: first.schoolEmail, studentNumber: studentNo() })).rejects.toMatchObject({
+      fieldErrors: { email: ["Okul adresi değil, kişisel e-posta adresinizi yazın."] },
+    });
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: r.userId } })).email).toBe(r.email);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: realOwner.userId } })).email).toBe(first.schoolEmail);
+  });
+
+  it("kişi başına saatlik sınır var; yanlış şifre denemeleri de sayılır", async () => {
+    const { RateLimitError } = await import("@/lib/errors");
+    const r = await registerSchool();
+    const actor = { userId: r.userId, sessionId: await session(r.userId, false) };
+    for (let i = 0; i < 5; i++) {
+      await expect(switchEmail(actor, { email: personalEmail(), studentNumber: studentNo(), password: `Yanlis-${i}-2027` })).rejects.toThrow(/Şifre hatalı/);
+    }
+    await expect(switchEmail(actor, { email: personalEmail(), studentNumber: studentNo(), password: PASSWORD })).rejects.toBeInstanceOf(RateLimitError);
   });
 
   it("başkasının okul adresini yazan biri, adresin gerçek sahibinin okul e-postasıyla normal kaydını kilitleyemez", async () => {
@@ -188,37 +352,37 @@ describeDb("kişisel e-posta: kayıt", () => {
     await registerPersonal({ schoolEmail: victim, studentNumber: number });
 
     const { userId } = await registerStudent({ name: "Gerçek Sahip", email: victim, newPassword: PASSWORD, confirmPassword: PASSWORD }, APP, newIp());
-    expect(await prisma.emailMessage.count({ where: { to: victim, kind: "account.verify" } })).toBe(1);
+    userIds.push(userId);
     // Gerçek sahip adresini doğrular; beyan edilen numarayla da başvurabilir (numara beyanı kilitlemez).
-    const token = (await prisma.emailMessage.findFirstOrThrow({ where: { to: victim, kind: "account.verify" } })).text.match(/token=([^\s&]+)/)![1];
-    await verifyEmail(decodeURIComponent(token));
-    const ev = await event({ settings: { allowPersonalEmail: true } });
+    await verifyEmail(await verifyToken(victim));
+    const ev = await event();
     const app = await apply(ev.id, userId, number);
     expect(app.studentNumber).toBe(number);
     expect((await prisma.user.findUniqueOrThrow({ where: { id: userId } })).studentNumber).toBe(number);
   });
 
-  it("kişisel e-posta yolu kayıt hız sınırını öğrenci ve ekip kaydıyla paylaşır", async () => {
+  it("kayıt hız sınırı ve kaydın kendisi değişmedi: öğrenci okul adresiyle, sınır öğrenci ve ekip kaydında ortak", async () => {
     const { RateLimitError } = await import("@/lib/errors");
     const { registerStudent } = await import("@/modules/accounts/register");
+    const prisma = await db();
     const ip = newIp();
-    for (let i = 0; i < 3; i++) await registerPersonal({}, ip);
-    await registerStudent({ name: "Okul Öğrencisi", email: schoolEmail(), newPassword: PASSWORD, confirmPassword: PASSWORD }, APP, ip);
+    for (let i = 0; i < 4; i++) {
+      const { userId } = await registerStudent({ name: "Okul Öğrencisi", email: schoolEmail(), newPassword: PASSWORD, confirmPassword: PASSWORD }, APP, ip);
+      userIds.push(userId);
+      expect(await prisma.user.findUniqueOrThrow({ where: { id: userId } })).toMatchObject({ schoolEmail: null, claimedStudentNumber: null });
+    }
     await expect(registerStudent({ name: "Ad Soyad", email: remember(`x-${tag()}@baska.example`), newPassword: PASSWORD, confirmPassword: PASSWORD }, APP, ip)).rejects.toThrow(/öğrenci e-posta/);
-    await expect(registerPersonal({}, ip)).rejects.toBeInstanceOf(RateLimitError);
+    await expect(registerStudent({ name: "Ad Soyad", email: schoolEmail(), newPassword: PASSWORD, confirmPassword: PASSWORD }, APP, ip)).rejects.toBeInstanceOf(RateLimitError);
   });
 });
 
 describeDb("kişisel e-posta: başvuru ve öğrencilik doğrulaması", () => {
-  it("yalnızca ayarı açık etkinliğe başvurabilir; numara beyanla aynı olmalı ve hesaba yazılmaz", async () => {
-    const { PERSONAL_NOT_ALLOWED } = await import("@/modules/applications/eligibility");
+  it("ayar olmadan her etkinliğe başvurabilir; okul adresi alan adı uymalı, numara beyanla aynı olmalı ve hesaba yazılmaz", async () => {
     const prisma = await db();
-    const open = await event({ settings: { allowPersonalEmail: true } });
-    const closed = await event();
-    const other = await event({ settings: { allowPersonalEmail: true, allowedEmailDomain: "baska-okul.edu.tr" } });
+    const open = await event();
+    const other = await event({ settings: { allowedEmailDomain: "baska-okul.edu.tr" } });
     const r = await verifiedPersonal();
 
-    await expect(apply(closed.id, r.userId, r.studentNumber)).rejects.toThrow(PERSONAL_NOT_ALLOWED);
     await expect(apply(other.id, r.userId, r.studentNumber)).rejects.toThrow(/@baska-okul\.edu\.tr/);
     await expect(apply(open.id, r.userId, studentNo())).rejects.toMatchObject({ fieldErrors: { studentNumber: [expect.stringContaining(r.studentNumber)] } });
 
@@ -229,7 +393,7 @@ describeDb("kişisel e-posta: başvuru ve öğrencilik doğrulaması", () => {
   });
 
   it("e-postası doğrulanmamış kişisel hesap başvuramaz", async () => {
-    const ev = await event({ settings: { allowPersonalEmail: true } });
+    const ev = await event();
     const r = await registerPersonal();
     await expect(apply(ev.id, r.userId, r.studentNumber)).rejects.toThrow(/e-posta adresinizi doğrulamalısınız/);
   });
@@ -239,7 +403,7 @@ describeDb("kişisel e-posta: başvuru ve öğrencilik doğrulaması", () => {
     const { verifyStudent } = await import("@/modules/applications/evaluation");
     const { STUDENT_NOT_VERIFIED, UNVERIFY_BLOCKED } = await import("@/modules/accounts/personal-email-rules");
     const prisma = await db();
-    const ev = await event({ settings: { allowPersonalEmail: true } });
+    const ev = await event();
     const { user: organizer, actor } = await member(ev.id, "ORGANIZER");
     const r = await verifiedPersonal();
     const app = await apply(ev.id, r.userId, r.studentNumber);
@@ -269,7 +433,7 @@ describeDb("kişisel e-posta: başvuru ve öğrencilik doğrulaması", () => {
   it("organizatör öğrenciliği reddeder: başvuru reddedilir, ret e-postası ve denetim kaydı yazılır", async () => {
     const { rejectStudent } = await import("@/modules/applications/selection-service");
     const prisma = await db();
-    const ev = await event({ settings: { allowPersonalEmail: true } });
+    const ev = await event();
     const { actor } = await member(ev.id, "ORGANIZER");
     const r = await verifiedPersonal();
     const app = await apply(ev.id, r.userId, r.studentNumber);
@@ -290,7 +454,7 @@ describeDb("kişisel e-posta: başvuru ve öğrencilik doğrulaması", () => {
     const { registerStudent } = await import("@/modules/accounts/register");
     const { CLAIM_TAKEN } = await import("@/modules/accounts/personal-email-rules");
     const prisma = await db();
-    const ev = await event({ settings: { allowPersonalEmail: true } });
+    const ev = await event();
     const { actor } = await member(ev.id, "ORGANIZER");
     const r = await verifiedPersonal();
     const app = await apply(ev.id, r.userId, r.studentNumber);
@@ -307,7 +471,7 @@ describeDb("kişisel e-posta: başvuru ve öğrencilik doğrulaması", () => {
   it("yedekten otomatik davet öğrenciliği doğrulanmamış başvuruyu atlar", async () => {
     const { inviteNextReserve } = await import("@/modules/applications/selection-service");
     const prisma = await db();
-    const ev = await event({ settings: { allowPersonalEmail: true, programmerQuota: 1 } });
+    const ev = await event({ settings: { programmerQuota: 1 } });
     const r = await verifiedPersonal();
     const app = await apply(ev.id, r.userId, r.studentNumber);
     // Kurala aykırı bir durumu (eski veri) taklit eder: doğrulanmamış başvuru yedekte.
@@ -319,7 +483,7 @@ describeDb("kişisel e-posta: başvuru ve öğrencilik doğrulaması", () => {
   it("normal hesabın başvurusu bugünkü gibi: öğrenci onayı olmadan da kabul edilebilir", async () => {
     const { manualDecision } = await import("@/modules/applications/selection-service");
     const prisma = await db();
-    const ev = await event({ settings: { allowPersonalEmail: true } });
+    const ev = await event();
     const { actor } = await member(ev.id, "ORGANIZER");
     const { application: a } = await application(ev.id);
     await manualDecision(actor, a.id, "ACCEPT", "Elle karar: gerekçe yazıldı", APP);
@@ -330,7 +494,7 @@ describeDb("kişisel e-posta: başvuru ve öğrencilik doğrulaması", () => {
     const { updateProfile } = await import("@/modules/accounts/profile");
     const prisma = await db();
     const r = await verifiedPersonal();
-    const ev = await event({ settings: { allowPersonalEmail: true } });
+    const ev = await event();
     await apply(ev.id, r.userId, r.studentNumber);
     await updateProfile(r.userId, { name: "Yeni Ad Soyad", phone: null, studentNumber: studentNo() });
     expect(await prisma.user.findUniqueOrThrow({ where: { id: r.userId } })).toMatchObject({ name: "Yeni Ad Soyad", studentNumber: null, claimedStudentNumber: r.studentNumber });
