@@ -2,7 +2,7 @@
 
 Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayın tarihidir.
 
-## Yayımlanmadı
+## 1.1.0 — 2026-12-25
 
 ### Eklenenler
 - Ekip kaydı: `/kayit` sayfasında "Öğrenciyim" ya da "Eğitmen, jüri veya ekiptenim" seçilir. Ekip kaydı her geçerli e-postayla yapılır; kişi istediği rolü ve yayındaki bir etkinliği seçer. Hesap açılır, e-posta doğrulanır ama rol verilmez: istek "onay bekliyor" olarak kaydedilir. Sistem yöneticisi Kullanıcılar sayfasında, organizatör etkinliğin Roller sayfasında onaylar ya da reddeder; organizatör rolünü yalnızca sistem yöneticisi onaylar. Kayıtta IP başına saatlik sınır var. (Veritabanı: `RoleRequest` tablosu, migrasyon `20261224120000_rol_istekleri`.)
@@ -26,6 +26,14 @@ Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayı
 - Menü ve oda adları: Oyuna Katıl, Görev Haritası, Oyun Salonu, Kupa Odası, Anı Duvarı, Kayıtlı Oyunlar. Adresler aynı kaldı.
 - Giriş sayfası öğrenci, eğitmen, jüri ve organizatörün aynı yerden girdiğini; kayıt sayfası eğitmen ve jüri hesaplarının davetle açıldığını söyler. E-posta kuyruğu, gönderimden hemen önce metni tamamlayabilir (davet bağlantısı kuyrukta saklanmaz).
 - Üst menü oyun konsolunun ön yüzü oldu: bağlantılar piksel resimli kasetler, bulunulan sayfanın kaseti yuvaya oturur, alttaki ışık şeridi etkinliğin aşamasına göre renk değiştirir. Logo bardan kalktı; geri sayım ana sayfada TV'nin üstündeki saate taşındı. Telefonda menü kaset tepsisi olarak açılır.
+
+### Kaldırılanlar
+- Ana sayfa oyun odasına geçtiğinden beri hiçbir yerden çağrılmayan eski stüdyo dosyaları: stüdyo sahnesi, paralaks, sahne çizimi, `studio.css`, oda arka planı ve arşiv odası çizimi. 404 sayfasının kampüs çizimi ve arşiv sayaçları kullanıldığı için kaldı.
+
+### Belgeler
+- README ve `docs/design.md` oyun odası arayüzünü anlatıyor (eski "oyun stüdyosu" anlatımı kaldırıldı).
+- `docs/security-report.md` ve `docs/test-report.md` bu sürümün commit'iyle yeniden çalıştırılan test, `npm audit` ve ölçüm sonuçlarını içeriyor; geçmişte artık bulunmayan commit ve dal adları kaldırıldı.
+- Belgeler kodla karşılaştırıldı: `api.md` (yükleme ucu, CSRF), `architecture.md` (zamanlanmış işler), `testing.md` (test kapsamı), `threat-model.md`, ER diyagramında eksik `RateLimitHit`.
 
 ### Düzeltilenler
 - Zamanlanmış iş üst üste çalıştığında iki davetin süresi aynı anda dolarsa iki çalıştırma aynı yedeği seçebiliyor, biri çakışma alınca boşalan yer davetsiz kalıyordu; artık sıradaki yedeği dener (kontenjan doluysa durur).

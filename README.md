@@ -9,7 +9,9 @@ Platform, bir oyun geliştirme kampının ve game jam'in bütün yaşam döngüs
 - jüri değerlendirmesi, halk oylaması ve sonuçlar;
 - sertifika, bütçe raporları ve geçmiş etkinliklerin arşivi.
 
-Arayüz, katları ve odaları olan etkileşimli bir **oyun stüdyosu** olarak tasarlandı. Her oda bir modüle açılır.
+Arayüz bir **oyun odası** olarak tasarlandı: ana sayfada konsolda oynayan bir çocuğun odası var; TV, atari
+makineleri, kupa dolabı, fotoğraf ipi, görev haritası ve kaset rafı birer modüle açılır. Üst menü konsolun ön
+yüzüdür, bağlantıları kasetlerdir. Ayrıntı: [docs/design.md](docs/design.md).
 
 - **Canlı uygulama:** _yayına alındığında eklenecek_
 - **Kaynak kod:** https://github.com/burakkmert/gamejam
@@ -60,7 +62,8 @@ ve canlıya alma: [docs/deployment.md](docs/deployment.md).
 
 ## Demo hesaplar
 
-Hepsinin şifresi `GameJam-Demo-2027`. Canlı ortamda bu şifre `DEMO_PASSWORD` ile değiştirilir.
+Hepsinin şifresi `GameJam-Demo-2027`. Bu şifre yalnızca yerel veritabanı içindir: veritabanı yerel değilse örnek
+veri ancak `DEMO_PASSWORD` ile verilen başka bir şifreyle yüklenir, aksi hâlde `npm run db:seed` hiçbir şey yazmadan durur.
 
 | Rol | E-posta |
 | --- | --- |

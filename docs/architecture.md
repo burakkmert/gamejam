@@ -79,14 +79,21 @@ fonksiyonlarıyla kullanır.
 
 | Servis | Kesintide ne olur |
 | --- | --- |
-| SMTP | E-posta işle aynı transaction içinde kuyruğa (`EmailMessage`) yazılır. Gönderim zamanlanmış işte yapılır; başarısız olursa artan bekleme süresiyle yeniden denenir. Kabul kaydı korunur (KT-04). |
+| SMTP | E-posta işle aynı transaction içinde kuyruğa (`EmailMessage`) yazılır. Gönderim cevaptan hemen sonra (`after()`) ya da `BACKGROUND_JOBS=cron` ise zamanlanmış işte yapılır; başarısız olursa zamanlanmış iş artan bekleme süresiyle yeniden dener. Kabul kaydı korunur (KT-04). |
 | GitHub API | Başvuru puanı GitHub verisi olmadan hesaplanır ve "veri alınamadı" olarak işaretlenir. Organizatör elle puan verebilir (KT-21). |
 | ClamAV | `CLAMAV_HOST` verilmişse ve tarayıcıya ulaşılamıyorsa yükleme reddedilir. Taranmamış dosya kabul edilmez (KT-19). |
 | Dosya deposu | Yükleme hata mesajıyla reddedilir. Saklama işi depoya ulaşamazsa kaydı işaretlemez, sonraki çalıştırmada yeniden dener. |
 | PDF ve küçük görsel | Sertifika PDF'i ve galeri küçük görselleri kuyruktan arka planda üretilir. İstek beklemez. |
 
-Zamanlanmış işler tek bir uçtan çalışır: `POST /api/cron/jobs`. Canlıda bir zamanlayıcı bu ucu
-birkaç dakikada bir çağırır. Her iş idempotenttir: aynı anda iki kez çalışsa da aynı sonucu verir.
+Zamanlanmış işler tek bir uçtan çalışır: `POST /api/cron/jobs`; işlerin listesi `src/modules/jobs/scheduled.ts`
+içindedir (`npm run jobs:run` de aynı listeyi çalıştırır). Canlıda bir zamanlayıcı bu ucu çağırır; Cloud Run'da
+Cloud Scheduler dakikada bir. Her iş kaydı önce koşullu bir güncellemeyle sahiplenilir, bu yüzden üst üste ya da
+arka arkaya çalışan iki çalıştırma bir e-postayı, hatırlatmayı ya da daveti iki kez göndermez
+(`tests/integration/scheduled-jobs.test.ts`).
+
+Cloud Run cevap gönderildikten sonra işlemci vermez. Orada `BACKGROUND_JOBS=cron` kullanılır: cevaptan sonra
+yapılan işler (e-posta gönderimi, GitHub özeti yenileme) yapılmaz, hepsi zamanlanmış işe kalır
+(`src/lib/background.ts`).
 
 ## Ortamların ayrılması
 
@@ -94,7 +101,7 @@ birkaç dakikada bir çağırır. Her iş idempotenttir: aynı anda iki kez çal
 | --- | --- | --- | --- |
 | Geliştirme | `docker compose`: `db` (5432) | RustFS (yerel S3) | Mailpit (gönderilmez, arayüzde görünür) |
 | Test | `db-test` (5433, bellekte), `TEST_DATABASE_URL` | Testte taklit edilir | Kuyruğa yazılır, gönderilmez |
-| Üretim | Yönetilen PostgreSQL | Yönetilen S3 (ör. Cloudflare R2) | Gerçek SMTP |
+| Üretim | Yönetilen PostgreSQL (önerilen: Supabase) | S3 uyumlu depo (önerilen: Supabase Storage) | Gerçek SMTP; `gamejam.local` demo adreslerine gönderilmez |
 
 Ortam değişkenleri başlangıçta Zod şemasıyla doğrulanır (`src/lib/env-schema.ts`). Eksik ya da hatalı
 değişkenle uygulama açılmaz. Gizli anahtarlar yalnızca sunucuda okunur ve istemci koduna girmez.
@@ -111,7 +118,7 @@ değişkenle uygulama açılmaz. Gizli anahtarlar yalnızca sunucuda okunur ve i
 | **S3 uyumlu depo** | Dosyalar uygulama sunucusunda değil depoda. Özel dosyalar kısa ömürlü imzalı bağlantıyla sunulur. Genel, özel ve oyun dosyaları ayrı kovalardadır. Yerelde RustFS, canlıda herhangi bir S3 servisi. | Sunucu diskine yazmak: yedekleme, ölçekleme ve izolasyon zor |
 | **Argon2id** | Parola özeti için güncel öneri (OWASP). Bellek açısından pahalı olduğundan kaba kuvvet saldırısı yavaşlar. | bcrypt |
 | **Kendi oturum yönetimi** | Veritabanında tutulan oturum anında iptal edilebilir (şifre değişince diğer bütün oturumlar kapanır). Çerezde yalnızca rastgele bir değer, veritabanında onun özeti durur. | JWT: süresi dolmadan iptal edilemez |
-| **Tailwind CSS** | Etkinliğe özel tema renkleri CSS değişkenleriyle. Tasarım tutarlılığı ortak bileşenlerle sağlanır. | Bileşen kütüphanesi: özgün stüdyo tasarımına uymuyor |
+| **Tailwind CSS** | Etkinliğe özel tema renkleri CSS değişkenleriyle. Tasarım tutarlılığı ortak bileşenlerle sağlanır. | Bileşen kütüphanesi: özgün oyun odası tasarımına uymuyor |
 | **Vitest + Playwright** | Saf kurallar için hızlı birim testleri, gerçek PostgreSQL'de entegrasyon testleri, gerçek tarayıcıda uçtan uca ve erişilebilirlik testleri. | Jest: ESM ve TypeScript ayarı daha zahmetli |
 
 ## Klasör düzeni
@@ -122,7 +129,7 @@ src/
     api/               JSON, dosya ve zamanlanmış iş uçları
     yonetim/           organizatör ve yönetici paneli
     etkinlik/[slug]/   katılımcı tarafı: başvuru, program, takım, galeri, jüri
-  components/          ortak arayüz: form, stüdyo sahnesi, odalar, başlık, menü
+  components/          ortak arayüz: form ve onay penceresi, oyun odası (room/), konsol menüsü, tema şeridi
   modules/<alan>/      rules.ts (saf kurallar) + service.ts (veri) + şemalar
   lib/                 auth, authz, storage, mail, errors, env, güvenlik başlıkları
   proxy.ts             her istekte güvenlik başlıkları, hız sınırı, korumalı sayfa yönlendirmesi
