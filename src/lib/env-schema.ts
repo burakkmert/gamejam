@@ -6,6 +6,8 @@ export const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_URL: z.url(),
   DATABASE_URL: z.string().min(1),
+  /** Veritabanı bağlantı havuzunun üst sınırı; boşsa sürücünün varsayılanı (10). */
+  DB_POOL_MAX: z.union([z.literal(""), z.coerce.number().int().positive()]).optional(),
   S3_ENDPOINT: z.url(),
   S3_REGION: z.string().min(1),
   S3_ACCESS_KEY: z.string().min(1),
