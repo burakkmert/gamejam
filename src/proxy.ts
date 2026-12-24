@@ -12,7 +12,7 @@ import { securityHeaders, storageOriginFrom } from "@/lib/security-headers";
 import { appUrl } from "@/lib/app-url";
 import { gamesOrigin } from "@/modules/games/origin";
 
-const PROTECTED = [/^\/panel(\/|$)/, /^\/sifre-degistir$/, /^\/yonetim(\/|$)/];
+const PROTECTED = [/^\/panel(\/|$)/, /^\/sifre-degistir$/, /^\/eposta-bekleniyor$/, /^\/yonetim(\/|$)/];
 const limiter = createRequestLimiter();
 
 function headersFor(): Record<string, string> {

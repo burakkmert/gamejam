@@ -193,8 +193,8 @@ async function PanelContent() {
 
       {account.schoolEmail && (
         <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Kişisel e-postayla kayıt oldunuz; okul adresiniz ({account.schoolEmail}) ve öğrenciliğiniz doğrulanmadı. Yalnızca kişisel
-          e-postaya izin veren etkinliklere transkriptle başvurabilirsiniz; öğrenciliğinizi organizasyon ekibi transkripti inceleyerek doğrular.
+          Kişisel e-postayla devam ediyorsunuz; okul adresiniz ({account.schoolEmail}) ve öğrenciliğiniz doğrulanmadı. Etkinliklere
+          transkriptle başvurabilirsiniz; öğrenciliğinizi organizasyon ekibi transkripti inceleyerek doğrular.
         </p>
       )}
 
@@ -206,11 +206,16 @@ async function PanelContent() {
               ? "Etkinliklere başvurmak için e-postanızdaki bağlantıyı açın."
               : "Rol isteğinizin onaylanabilmesi için e-postanızdaki bağlantıyı açın."}
           </p>
-          <ActionForm action={resendVerificationAction}>
-            <SubmitButton variant="secondary" pendingText="Gönderiliyor…">
-              Doğrulama bağlantısını yeniden gönder
-            </SubmitButton>
-          </ActionForm>
+          <div className="flex flex-wrap items-center gap-3">
+            <ActionForm action={resendVerificationAction}>
+              <SubmitButton variant="secondary" pendingText="Gönderiliyor…">
+                Doğrulama bağlantısını yeniden gönder
+              </SubmitButton>
+            </ActionForm>
+            <Link href="/eposta-bekleniyor" className="font-bold underline underline-offset-4">
+              Doğrulama mailine ulaşamadım
+            </Link>
+          </div>
         </div>
       )}
 
