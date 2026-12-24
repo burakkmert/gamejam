@@ -54,7 +54,7 @@ npm run dev                       # http://localhost:3000
 Uygulamanın gönderdiği e-postalar http://localhost:8025 (Mailpit) adresinde görünür.
 
 Bu portlardan biri başka bir projede kullanılıyorsa (`port is already allocated`), `.env` içinde `DB_PORT`,
-`DB_TEST_PORT`, `MAIL_SMTP_PORT` ve `MAIL_UI_PORT` ile başka port seçin; `DATABASE_URL`, `DATABASE_URL_TEST` ve
+`DB_TEST_PORT`, `MAIL_SMTP_PORT` ve `MAIL_UI_PORT` ile başka port seçin; `DATABASE_URL`, `TEST_DATABASE_URL` ve
 `SMTP_PORT` da aynı portları göstermelidir. Mailpit bu durumda `http://localhost:<MAIL_UI_PORT>` adresindedir. Ayrıntılı kurulum
 ve canlıya alma: [docs/deployment.md](docs/deployment.md).
 

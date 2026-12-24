@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm, Field, FileField, Select, SubmitButton, TextArea } from "@/components/form";
 import { GamePlayer } from "@/components/game-player";
+import { RoomPageHead } from "@/components/room/page-head";
 import { formatDateTime } from "@/lib/datetime";
 import { NotFoundError } from "@/lib/errors";
 import { fileUrl } from "@/lib/storage/files";
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Oyun teslimi" };
 
 export default function GameSubmissionPage({ params, searchParams }: PageProps<"/etkinlik/[slug]/takim/[teamId]/oyun">) {
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 py-10 sm:px-6">
       <Suspense fallback={<p className="text-sm text-zinc-500">Yükleniyor…</p>}>
         <Content params={params} searchParams={searchParams} />
       </Suspense>
@@ -49,81 +50,90 @@ async function Content({
 
   return (
     <>
-      <div>
-        <Link href={`/etkinlik/${slug}/takim/${team.id}`} className="text-sm text-zinc-500 hover:underline">
+      <RoomPageHead
+        zone="desks"
+        name="Oyununu Teslim Et"
+        title="Oyun teslimi"
+        lead={
+          <>
+            {event.name} · Son teslim: {timing.deadline ? formatDateTime(timing.deadline) : "—"}
+            {game ? ` · Durum: ${GAME_STATUS_LABELS[game.status]}` : ""}
+            {game?.status === "PUBLISHED" && (
+              <>
+                {" · "}
+                <Link href={`/oyunlar/${game.slug}`} className="font-bold underline">
+                  Oyun sayfası
+                </Link>
+              </>
+            )}
+          </>
+        }
+      >
+        <Link href={`/etkinlik/${slug}/takim/${team.id}`} className="w-fit text-sm font-bold underline-offset-4 hover:underline">
           ← {team.name}
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Oyun teslimi</h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {event.name} · Son teslim: {timing.deadline ? formatDateTime(timing.deadline) : "—"}
-          {game ? ` · Durum: ${GAME_STATUS_LABELS[game.status]}` : ""}
-          {game?.status === "PUBLISHED" && (
-            <>
-              {" · "}
-              <Link href={`/oyunlar/${game.slug}`} className="underline">
-                Oyun sayfası
-              </Link>
-            </>
-          )}
-        </p>
-      </div>
+      </RoomPageHead>
 
       {!submission.open && (
-        <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">{submission.message}</p>
+        <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">{submission.message}</p>
       )}
       {game && game.status !== "DRAFT" && (
-        <p className="rounded-md border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-900">
+        <p className="rounded-2xl border-2 border-sky-300 bg-sky-50 px-4 py-2.5 text-sm text-sky-900">
           Jüriye gidecek sürüm kesinleşti: Sürüm {final?.number}. Oyun ve sürümler kilitli.
         </p>
       )}
 
       {preview && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-medium">Önizleme: Sürüm {preview.number}</h2>
-          <GamePlayer versionId={preview.id} entryPath={preview.entryPath ?? "index.html"} title={game?.title ?? team.name} />
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-extrabold">Önizleme: Sürüm {preview.number}</h2>
+          <div className="oda-tv-cerceve">
+            <GamePlayer versionId={preview.id} entryPath={preview.entryPath ?? "index.html"} title={game?.title ?? team.name} />
+          </div>
         </section>
       )}
 
-      <section className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
-        <h2 className="text-lg font-medium">Sürüm geçmişi</h2>
+      <section className="gj-kart flex flex-col gap-3 p-5">
+        <h2 className="text-xl font-extrabold">Sürüm geçmişi</h2>
         {versions.length === 0 ? (
           <p className="text-sm text-zinc-500">Henüz sürüm yok.</p>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-zinc-500">
-              <tr>
-                <th className="py-1 pr-3">Sürüm</th>
-                <th className="py-1 pr-3">Teslim zamanı</th>
-                <th className="py-1 pr-3">Yükleyen</th>
-                <th className="py-1 pr-3">İçerik</th>
-                <th className="py-1 pr-3">Not</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-900">
-              {versions.map((v) => (
-                <tr key={v.id}>
-                  <td className="py-1 pr-3">
-                    {v.number}
-                    {final?.id === v.id && <span className="ml-1 rounded bg-sky-100 px-1.5 text-xs text-sky-900">jüriye</span>}
-                  </td>
-                  <td className="py-1 pr-3">{formatDateTime(v.createdAt)}</td>
-                  <td className="py-1 pr-3">{v.createdBy.name}</td>
-                  <td className="py-1 pr-3">
-                    {v.kind === "HTML5" ? (
-                      <Link href={`${base}?surum=${v.id}`} className="underline">
-                        HTML5 · {v.fileCount} dosya · {sizeText(v.totalBytes)}
-                      </Link>
-                    ) : (
-                      <a href={v.linkUrl ?? "#"} target="_blank" rel="noopener noreferrer nofollow" className="underline">
-                        Bağlantı
-                      </a>
-                    )}
-                  </td>
-                  <td className="py-1 pr-3">{v.note}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs font-bold uppercase tracking-wide text-zinc-600 dark:text-zinc-400">
+                <tr>
+                  <th className="py-2 pr-3">Sürüm</th>
+                  <th className="py-2 pr-3">Teslim zamanı</th>
+                  <th className="py-2 pr-3">Yükleyen</th>
+                  <th className="py-2 pr-3">İçerik</th>
+                  <th className="py-2 pr-3">Not</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y-2 divide-[var(--oda-kenar)]">
+                {versions.map((v) => (
+                  <tr key={v.id}>
+                    <td className="py-2 pr-3">
+                      {v.number}
+                      {final?.id === v.id && <span className="gj-cip ml-2 border-sky-300 bg-sky-50 text-sky-900">jüriye</span>}
+                    </td>
+                    <td className="py-2 pr-3">{formatDateTime(v.createdAt)}</td>
+                    <td className="py-2 pr-3">{v.createdBy.name}</td>
+                    <td className="py-2 pr-3">
+                      {v.kind === "HTML5" ? (
+                        <Link href={`${base}?surum=${v.id}`} className="underline">
+                          HTML5 · {v.fileCount} dosya · {sizeText(v.totalBytes)}
+                        </Link>
+                      ) : (
+                        <a href={v.linkUrl ?? "#"} target="_blank" rel="noopener noreferrer nofollow" className="underline">
+                          Bağlantı
+                        </a>
+                      )}
+                    </td>
+                    <td className="py-2 pr-3">{v.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         {canSubmit && versions.length > 0 && (
           <ActionForm action={finalizeAction.bind(null, event.id, team.id)} className="flex flex-wrap items-end gap-3">
@@ -135,8 +145,8 @@ async function Content({
 
       {canSubmit && game && (
         <div className="grid gap-6 md:grid-cols-2">
-          <section className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
-            <h2 className="text-lg font-medium">HTML5 sürümü yükle</h2>
+          <section className="gj-kart flex flex-col gap-3 p-5">
+            <h2 className="text-xl font-extrabold">HTML5 sürümü yükle</h2>
             <p className="text-xs text-zinc-500">Kökünde index.html olan zip (en fazla 25 MB). Her yükleme yeni bir sürüm oluşturur.</p>
             <ActionForm action={uploadHtml5Action.bind(null, event.id, team.id)} resetOnSuccess>
               <FileField name="zip" label="Oyun zip'i" accept=".zip,application/zip" />
@@ -144,8 +154,8 @@ async function Content({
               <SubmitButton pendingText="Yükleniyor…">Yükle</SubmitButton>
             </ActionForm>
           </section>
-          <section className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
-            <h2 className="text-lg font-medium">İndirme bağlantısıyla sürüm</h2>
+          <section className="gj-kart flex flex-col gap-3 p-5">
+            <h2 className="text-xl font-extrabold">İndirme bağlantısıyla sürüm</h2>
             <p className="text-xs text-zinc-500">Masaüstü oyunlar için (ör. itch.io sayfası).</p>
             <ActionForm action={addLinkAction.bind(null, event.id, team.id)} resetOnSuccess>
               <Field name="linkUrl" label="Bağlantı" />
@@ -156,17 +166,17 @@ async function Content({
         </div>
       )}
 
-      <section className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
-        <h2 className="text-lg font-medium">Oyun bilgileri</h2>
+      <section className="gj-kart flex flex-col gap-3 p-5">
+        <h2 className="text-xl font-extrabold">Oyun bilgileri</h2>
         {game?.coverFileId && (
           // eslint-disable-next-line @next/next/no-img-element -- dosya erişim kontrollü adresten gelir
-          <img src={fileUrl(game.coverFileId)} alt={`${game.title} kapak görseli`} className="max-h-48 w-fit rounded-md" />
+          <img src={fileUrl(game.coverFileId)} alt={`${game.title} kapak görseli`} className="max-h-48 w-fit rounded-2xl border-2 border-[var(--oda-kenar)]" />
         )}
         {game && game.screenshots.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {game.screenshots.map((s) => (
               // eslint-disable-next-line @next/next/no-img-element -- dosya erişim kontrollü adresten gelir
-              <img key={s.id} src={fileUrl(s.fileId)} alt="Ekran görüntüsü" className="h-24 rounded" />
+              <img key={s.id} src={fileUrl(s.fileId)} alt="Ekran görüntüsü" className="h-24 rounded-xl border-2 border-[var(--oda-kenar)]" />
             ))}
           </div>
         )}
@@ -190,7 +200,7 @@ async function Content({
             <FileField name="screenshot2" label="Ekran görüntüsü 2" accept="image/png,image/jpeg,image/webp" />
             <FileField name="screenshot3" label="Ekran görüntüsü 3" accept="image/png,image/jpeg,image/webp" />
             <fieldset className="flex flex-col gap-2 sm:col-span-2">
-              <legend className="mb-1 text-sm font-medium">Üyeler ve görevleri</legend>
+              <legend className="mb-1 text-sm font-extrabold">Üyeler ve görevleri</legend>
               {team.members.map((m) => (
                 <Field key={m.userId} name={`role_${m.userId}`} label={m.user.name} defaultValue={roleOf(m.userId)} hint="Ör. oynanış programlama, karakter çizimi" />
               ))}
@@ -203,7 +213,7 @@ async function Content({
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-xs text-zinc-500">Oyun</dt>
-              <dd className="font-medium">{game.title}</dd>
+              <dd className="font-bold">{game.title}</dd>
             </div>
             <div>
               <dt className="text-xs text-zinc-500">Tür / motor</dt>
