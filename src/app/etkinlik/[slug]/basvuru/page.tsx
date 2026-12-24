@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm, Checkbox, Field, FileField, Select, SubmitButton, TextArea } from "@/components/form";
+import { CharacterCardForm } from "@/components/room/character-card";
+import { RoomPageHead } from "@/components/room/page-head";
 import { getCurrentSession } from "@/lib/auth/server";
 import { formatDateTime } from "@/lib/datetime";
 import { fileUrl } from "@/lib/storage/files";
@@ -13,11 +15,11 @@ import { loadApplyContext } from "@/modules/applications/service";
 import { getEventBySlug } from "@/modules/events/queries";
 import { submitApplicationAction } from "./actions";
 
-export const metadata: Metadata = { title: "Başvuru" };
+export const metadata: Metadata = { title: "Oyuna Katıl: başvuru" };
 
 export default function ApplyPage({ params }: PageProps<"/etkinlik/[slug]/basvuru">) {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-4 py-10 sm:px-6">
       <Suspense fallback={<p className="text-sm text-zinc-500">Yükleniyor…</p>}>
         <Content params={params} />
       </Suspense>
@@ -31,12 +33,11 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   if (!event || event.status === "DRAFT") notFound();
 
   const header = (
-    <div className="flex flex-col gap-1">
-      <Link href={`/etkinlik/${slug}`} className="text-sm text-zinc-500 hover:underline">
+    <RoomPageHead zone="desks" name="Oyuna Katıl" title="Başvuru formu" lead="Karakterini yarat: bilgilerini doldur, transkriptini yükle, oyuna katıl.">
+      <Link href={`/etkinlik/${slug}`} className="w-fit text-sm font-bold underline-offset-4 hover:underline">
         ← {event.name}
       </Link>
-      <h1 className="text-2xl font-semibold">Başvuru formu</h1>
-    </div>
+    </RoomPageHead>
   );
 
   const session = await getCurrentSession();
@@ -44,13 +45,13 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
     return (
       <>
         {header}
-        <p className="text-sm">
+        <p className="gj-kart px-5 py-4 text-sm">
           Başvurmak için{" "}
-          <Link href="/giris" className="font-medium underline">
+          <Link href="/giris" className="font-bold underline">
             giriş yapın
           </Link>{" "}
           ya da öğrenci e-postanızla{" "}
-          <Link href="/kayit" className="font-medium underline">
+          <Link href="/kayit" className="font-bold underline">
             kayıt olun
           </Link>
           .
@@ -62,22 +63,35 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
   const ctx = await loadApplyContext(event.id, session.user);
   const existing = ctx.existing;
   const answerOf = (fieldId: string) => existing?.answers.find((a) => a.fieldId === fieldId)?.value;
+  // Karakter kartının saydığı zorunlu alanlar (forma alan eklenmez; yalnızca mevcut name değerleri okunur).
+  const requiredNames = [
+    "fullName",
+    "studentNumber",
+    "phone",
+    "departmentId",
+    "grade",
+    "gpa",
+    "category",
+    ...(existing ? [] : ["transcript"]),
+    ...ctx.fields.filter((f) => f.required).map((f) => fieldName(f.id)),
+  ];
+  const categoryLabels = Object.fromEntries(CATEGORY_OPTIONS.map((o) => [o.value, o.label]));
 
   return (
     <>
       {header}
 
       {existing && (
-        <div className="rounded-md border border-zinc-200 px-4 py-3 text-sm dark:border-zinc-800">
+        <div className="gj-kart flex flex-col gap-1 px-5 py-4 text-sm">
           <p>
-            Durum: <strong>{APPLICATION_STATUS_LABELS[existing.status]}</strong>
+            Durum: <span className="gj-cip">{APPLICATION_STATUS_LABELS[existing.status]}</span>
           </p>
           <p className="text-zinc-500">
             Gönderildi: {formatDateTime(existing.submittedAt)} · Son güncelleme: {formatDateTime(existing.updatedAt)}
           </p>
           <p>
             Transkript:{" "}
-            <a href={fileUrl(existing.transcriptFile.id)} className="underline" target="_blank" rel="noopener noreferrer">
+            <a href={fileUrl(existing.transcriptFile.id)} className="font-bold underline" target="_blank" rel="noopener noreferrer">
               {existing.transcriptFile.originalName}
             </a>
           </p>
@@ -85,92 +99,94 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
       )}
 
       {ctx.blocker && (
-        <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
           {ctx.blocker}
           {existing ? " Başvurunuz bu haliyle değerlendirilecek." : ""}
         </p>
       )}
 
       {ctx.editable && (
-        <ActionForm action={submitApplicationAction.bind(null, event.id)}>
-          <fieldset className="flex flex-col gap-4">
-            <legend className="mb-2 font-medium">Kişisel bilgiler</legend>
-            <Field name="fullName" label="Ad soyad" defaultValue={existing?.fullName ?? session.user.name} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                name="studentNumber"
-                label="Öğrenci numarası"
-                inputMode="numeric"
-                defaultValue={existing?.studentNumber ?? ctx.account.studentNumber ?? ""}
-              />
-              <Field name="phone" label="Telefon" type="tel" autoComplete="tel" defaultValue={existing?.phone ?? ""} />
-            </div>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">E-posta: {session.user.email}</p>
-          </fieldset>
-
-          <fieldset className="flex flex-col gap-4">
-            <legend className="mb-2 font-medium">Öğrenim bilgileri</legend>
-            <Select
-              name="departmentId"
-              label="Fakülte / bölüm"
-              defaultValue={existing?.departmentId ?? ""}
-              options={[
-                { value: "", label: "Seçin" },
-                ...ctx.departments.map((d) => ({ value: d.id, label: `${d.faculty.name} — ${d.name}` })),
-              ]}
-            />
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Select
-                name="grade"
-                label="Sınıf"
-                defaultValue={existing ? String(existing.grade) : ""}
-                options={[{ value: "", label: "Seçin" }, ...[1, 2, 3, 4, 5, 6].map((g) => ({ value: String(g), label: `${g}. sınıf` }))]}
-              />
-              <Field
-                name="gpa"
-                label="Genel not ortalaması"
-                inputMode="decimal"
-                hint="4'lük sistemde, ör. 3,25"
-                defaultValue={existing ? String(existing.gpa) : ""}
-              />
-              <Select
-                name="category"
-                label="Kategori"
-                defaultValue={existing?.category ?? ""}
-                options={[{ value: "", label: "Seçin" }, ...CATEGORY_OPTIONS]}
-              />
-            </div>
-            <FileField
-              name="transcript"
-              label={existing ? "Yeni transkript (değiştirmek istemiyorsanız boş bırakın)" : "Transkript"}
-              accept="application/pdf"
-              hint="PDF, en fazla 10 MB. Yalnızca siz ve etkinlik organizatörleri görebilir."
-              required={!existing}
-            />
-          </fieldset>
-
-          <fieldset className="flex flex-col gap-4">
-            <legend className="mb-2 font-medium">Deneyim (isteğe bağlı)</legend>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field name="githubUrl" label="GitHub" required={false} hint="Kullanıcı adı ya da github.com adresi" defaultValue={existing?.githubUrl ?? ""} />
-              <Field name="portfolioUrl" label="Portfolyo" type="url" required={false} defaultValue={existing?.portfolioUrl ?? ""} />
-            </div>
-            <TextArea name="experience" label="Önceki deneyim" defaultValue={existing?.experience} />
-            <TextArea name="technologies" label="Bildiğiniz teknolojiler ve araçlar" rows={3} defaultValue={existing?.technologies} />
-            <TextArea name="motivation" label="Neden katılmak istiyorsunuz?" defaultValue={existing?.motivation} />
-          </fieldset>
-
-          {ctx.fields.length > 0 && (
-            <fieldset className="flex flex-col gap-4">
-              <legend className="mb-2 font-medium">Ek sorular</legend>
-              {ctx.fields.map((f) => (
-                <DynamicInput key={f.id} field={f} value={answerOf(f.id)} />
-              ))}
+        <CharacterCardForm required={requiredNames} categoryLabels={categoryLabels}>
+          <ActionForm action={submitApplicationAction.bind(null, event.id)} className="gj-kart flex flex-col gap-6 p-5 sm:p-6">
+            <fieldset className="flex min-w-0 flex-col gap-4">
+              <legend className="mb-2 text-lg font-extrabold">Kişisel bilgiler</legend>
+              <Field name="fullName" label="Ad soyad" defaultValue={existing?.fullName ?? session.user.name} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  name="studentNumber"
+                  label="Öğrenci numarası"
+                  inputMode="numeric"
+                  defaultValue={existing?.studentNumber ?? ctx.account.studentNumber ?? ""}
+                />
+                <Field name="phone" label="Telefon" type="tel" autoComplete="tel" defaultValue={existing?.phone ?? ""} />
+              </div>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">E-posta: {session.user.email}</p>
             </fieldset>
-          )}
-
-          <SubmitButton pendingText="Gönderiliyor…">{existing ? "Başvurumu güncelle" : "Başvuruyu gönder"}</SubmitButton>
-        </ActionForm>
+  
+            <fieldset className="flex min-w-0 flex-col gap-4">
+              <legend className="mb-2 text-lg font-extrabold">Öğrenim bilgileri</legend>
+              <Select
+                name="departmentId"
+                label="Fakülte / bölüm"
+                defaultValue={existing?.departmentId ?? ""}
+                options={[
+                  { value: "", label: "Seçin" },
+                  ...ctx.departments.map((d) => ({ value: d.id, label: `${d.faculty.name} — ${d.name}` })),
+                ]}
+              />
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Select
+                  name="grade"
+                  label="Sınıf"
+                  defaultValue={existing ? String(existing.grade) : ""}
+                  options={[{ value: "", label: "Seçin" }, ...[1, 2, 3, 4, 5, 6].map((g) => ({ value: String(g), label: `${g}. sınıf` }))]}
+                />
+                <Field
+                  name="gpa"
+                  label="Genel not ortalaması"
+                  inputMode="decimal"
+                  hint="4'lük sistemde, ör. 3,25"
+                  defaultValue={existing ? String(existing.gpa) : ""}
+                />
+                <Select
+                  name="category"
+                  label="Kategori"
+                  defaultValue={existing?.category ?? ""}
+                  options={[{ value: "", label: "Seçin" }, ...CATEGORY_OPTIONS]}
+                />
+              </div>
+              <FileField
+                name="transcript"
+                label={existing ? "Yeni transkript (değiştirmek istemiyorsanız boş bırakın)" : "Transkript"}
+                accept="application/pdf"
+                hint="PDF, en fazla 10 MB. Yalnızca siz ve etkinlik organizatörleri görebilir."
+                required={!existing}
+              />
+            </fieldset>
+  
+            <fieldset className="flex min-w-0 flex-col gap-4">
+              <legend className="mb-2 text-lg font-extrabold">Deneyim (isteğe bağlı)</legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field name="githubUrl" label="GitHub" required={false} hint="Kullanıcı adı ya da github.com adresi" defaultValue={existing?.githubUrl ?? ""} />
+                <Field name="portfolioUrl" label="Portfolyo" type="url" required={false} defaultValue={existing?.portfolioUrl ?? ""} />
+              </div>
+              <TextArea name="experience" label="Önceki deneyim" defaultValue={existing?.experience} />
+              <TextArea name="technologies" label="Bildiğiniz teknolojiler ve araçlar" rows={3} defaultValue={existing?.technologies} />
+              <TextArea name="motivation" label="Neden katılmak istiyorsunuz?" defaultValue={existing?.motivation} />
+            </fieldset>
+  
+            {ctx.fields.length > 0 && (
+              <fieldset className="flex min-w-0 flex-col gap-4">
+                <legend className="mb-2 text-lg font-extrabold">Ek sorular</legend>
+                {ctx.fields.map((f) => (
+                  <DynamicInput key={f.id} field={f} value={answerOf(f.id)} />
+                ))}
+              </fieldset>
+            )}
+  
+            <SubmitButton pendingText="Gönderiliyor…">{existing ? "Başvurumu güncelle" : "Başvuruyu gönder"}</SubmitButton>
+          </ActionForm>
+        </CharacterCardForm>
       )}
     </>
   );
