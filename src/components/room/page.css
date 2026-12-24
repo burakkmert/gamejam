@@ -32,7 +32,7 @@
   text-transform: uppercase;
   color: var(--oda-ikincil);
 }
-.oda-geri {
+.oda-sayfa-geri {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
@@ -46,10 +46,10 @@
   font-weight: 750;
   transition: border-color 0.15s ease;
 }
-.oda-geri:hover {
+.oda-sayfa-geri:hover {
   border-color: var(--oda-mor);
 }
-.oda-baslik {
+.oda-sayfa-baslik {
   font-family: var(--font-display);
   font-size: clamp(2rem, 1.35rem + 2.6vw, 3.25rem);
   font-weight: 850;

@@ -1,60 +1,43 @@
-// Üst menü. Öne çıkan etkinliğin bağlantıları ve geri sayımı veritabanından gelir;
-// giriş yapan kullanıcı okunmamış bildirim sayısını görür.
-// Dar ekranlarda menü, odaları ve sayfaları içeren tam boy bir panele dönüşür (mobile-menu.tsx).
+// Üst menü: odadaki oyun konsolunun ön yüzü (console-bar.css). Menü bağlantıları kasetlerdir,
+// altındaki ışık şeridi öne çıkan etkinliğin aşamasına göre renk değiştirir. Bağlantılar ve aşama
+// veritabanından gelir; giriş yapan kullanıcı okunmamış bildirim sayısını görür.
+// Dar ekranlarda menü, kaset tepsisine dönüşür (mobile-menu.tsx). Geri sayım ana sayfadaki odada, TV'nin üstündedir.
 
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { getCurrentSession } from "@/lib/auth/server";
-import { countdownTarget } from "@/modules/events/featured";
 import { currentPhase } from "@/modules/events/phases";
 import { getFeaturedEvent } from "@/modules/events/queries";
 import { unreadCount } from "@/modules/notify/service";
-import { BrandLockup } from "./brand-lockup";
-import { CountdownPill } from "./countdown-pill";
 import { MobileMenu } from "./mobile-menu";
 import { NavLinkList, NavLinks } from "./nav-links";
 import { mainNav, studioZones, type FeaturedRef, type NavLink } from "./site-links";
 import { ThemeToggle } from "./theme-toggle";
-
-const navLink =
-  "whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-200/60 hover:text-zinc-900 dark:text-zinc-100 dark:hover:bg-white/10 dark:hover:text-white";
+import "./console-bar.css";
 
 const STATIC_NAV: NavLink[] = mainNav(null);
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-[color-mix(in_oklab,var(--background)_82%,transparent)] backdrop-blur-md dark:border-white/10">
-      <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-2.5 sm:px-6">
-        {/* Bağlantının adı görünen yazıdan oluşur (sesli komutla "BAÜN Game Jam" denince bulunur); yazı gizliyken ekran okuyucuya ayrı ad. */}
-        <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-md">
-          <span className="sr-only min-[420px]:hidden">BAÜN Game Jam ana sayfa</span>
-          <BrandLockup />
-          <span className="hidden flex-col leading-none min-[420px]:flex">
-            <span className="font-display text-base leading-none text-zinc-900 dark:text-white">BAÜN Game Jam</span>
-            <span className="mt-1 hidden text-[11px] text-zinc-500 sm:block dark:text-zinc-400">
-              Balıkesir Üniversitesi
-            </span>
-          </span>
-        </Link>
-
+    <header className="kb">
+      <div className="kb-ic">
         <Suspense fallback={<NavLinkList links={STATIC_NAV} />}>
           <FeaturedNav />
         </Suspense>
-
-        <div className="ml-auto flex items-center gap-2">
-          <Suspense fallback={null}>
-            <HeaderCountdown />
-          </Suspense>
+        <Suspense fallback={<MenuPlaceholder />}>
+          <FeaturedMobileNav />
+        </Suspense>
+        <div className="kb-sag">
           <ThemeToggle />
           <Suspense fallback={<SignInLink />}>
             <UserLinks />
           </Suspense>
-          <Suspense fallback={<MenuPlaceholder />}>
-            <FeaturedMobileNav />
-          </Suspense>
         </div>
       </div>
+      <Suspense fallback={<PhaseLight phase={null} />}>
+        <FeaturedPhaseLight />
+      </Suspense>
     </header>
   );
 }
@@ -75,44 +58,36 @@ async function FeaturedMobileNav() {
   return <MobileMenu links={mainNav(ref)} zones={studioZones(ref)} />;
 }
 
+async function FeaturedPhaseLight() {
+  const ref = await featuredRef();
+  return <PhaseLight phase={ref?.openPhase ?? null} />;
+}
+
+/** Barın altındaki ışık şeridi: kasetlerin girdiği yarık; rengi aşamadan gelir. */
+function PhaseLight({ phase }: { phase: FeaturedRef["openPhase"] }) {
+  return <span className="kb-led" data-asama={phase ?? undefined} aria-hidden />;
+}
+
 /** Menü verisi gelene kadar aynı yerde duran (henüz açılmayan) düğme; düzen kaymaz. */
 function MenuPlaceholder() {
   return (
-    <span aria-hidden className="flex size-10 items-center justify-center rounded-lg border border-zinc-300 text-zinc-400 xl:hidden dark:border-white/10">
+    <span aria-hidden className="kb-tus kb-menu">
       <span className="burger-lines">
         <i />
         <i />
         <i />
       </span>
+      Menü
     </span>
-  );
-}
-
-async function HeaderCountdown() {
-  await connection();
-  const featured = await getFeaturedEvent();
-  if (!featured) return null;
-  const now = new Date();
-  const target = countdownTarget(featured.phases, now);
-  if (!target) return null;
-  return (
-    // Menüyle birlikte sığmadığı için yalnızca çok geniş ekranda; geri sayım ana sayfada ve etkinlik sayfasında da var.
-    <div className="hidden 2xl:block">
-      <CountdownPill
-        target={target.at.toISOString()}
-        label={`${featured.name} · ${target.label}`}
-        initialRemainingMs={target.at.getTime() - now.getTime()}
-      />
-    </div>
   );
 }
 
 function SignInLink() {
   return (
-    <Link
-      href="/giris"
-      className="whitespace-nowrap rounded-full border-2 border-neon bg-neon px-3.5 py-1.5 text-sm font-bold text-ink transition-colors [font-stretch:108%] hover:bg-lime-200 dark:bg-transparent dark:text-white dark:hover:bg-neon dark:hover:text-ink"
-    >
+    <Link className="kb-tus kb-basla" href="/giris">
+      <span className="kb-1p" aria-hidden>
+        1P
+      </span>
       Oyuncu Girişi
     </Link>
   );
@@ -122,35 +97,29 @@ async function UserLinks() {
   const session = await getCurrentSession();
   if (!session) return <SignInLink />;
   const unread = await unreadCount(session.user.id);
+  const name = session.user.name;
   return (
     <>
-      <Link
-        href="/bildirimler"
-        className="relative flex size-9 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-white/5"
-        aria-label={`Bildirimler, ${unread} okunmamış`}
-      >
-        <svg viewBox="0 0 16 16" className="size-4" aria-hidden fill="currentColor">
-          <path d="M8 1.5a4 4 0 0 0-4 4v2.7L2.6 11h10.8L12 8.2V5.5a4 4 0 0 0-4-4ZM6.3 12.5a1.8 1.8 0 0 0 3.4 0Z" />
+      <Link href="/bildirimler" className="kb-tus" aria-label={`Bildirimler, ${unread} okunmamış`}>
+        <svg viewBox="0 0 8 8" fill="currentColor" shapeRendering="crispEdges" aria-hidden>
+          <path d="M3 0h2v1h1v1h1v3h1v1H0V5h1V2h1V1h1zM3 7h2v1H3z" />
         </svg>
         {unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 rounded-full bg-rose-600 px-1.5 text-[10px] font-semibold leading-4 text-white" aria-hidden>
+          <span className="kb-rozet" aria-hidden>
             {unread > 99 ? "99+" : unread}
           </span>
         )}
       </Link>
-      <Link href="/belgelerim" className={`${navLink} hidden sm:block`}>
-        Belgelerim
+      <Link href="/belgelerim" className="kb-tus kb-belge" aria-label="Belgelerim" title="Belgelerim">
+        <svg viewBox="0 0 8 8" fill="currentColor" fillRule="evenodd" shapeRendering="crispEdges" aria-hidden>
+          <path d="M1 0h4v1h1v1h1v6H1zM2 3h4v1H2zM2 5h4v1H2z" />
+        </svg>
       </Link>
-      {/* Dar ekranda yalnızca baş harf (yer kazanmak için); geniş ekranda ad. */}
-      <Link
-        href="/panel"
-        aria-label={`Panel: ${session.user.name}`}
-        className="flex size-9 shrink-0 items-center justify-center rounded-full border border-violet-400/60 bg-violet-500/15 text-sm font-semibold uppercase text-violet-700 hover:bg-violet-500/25 sm:size-auto sm:max-w-40 sm:rounded-md sm:px-3 sm:py-1.5 sm:normal-case dark:text-violet-100"
-      >
-        <span aria-hidden className="sm:hidden">
-          {session.user.name.trim().charAt(0) || "?"}
-        </span>
-        <span className="hidden truncate sm:block">{session.user.name}</span>
+      {/* Yer dar olduğunda yalnızca "1P" görünür; ad ekran okuyucuya aria-label ile söylenir. */}
+      <Link className="kb-tus kb-oyuncu" href="/panel" aria-label={`Panel: ${name}`}>
+        {/* "1P" yazısı console-bar.css'ten gelir; böylece görünen yazı tuşun adıyla çelişmez. */}
+        <span className="kb-1p" aria-hidden />
+        <span className="kb-oyuncu-ad">{name}</span>
       </Link>
     </>
   );

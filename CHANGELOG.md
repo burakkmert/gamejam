@@ -7,6 +7,7 @@ Biçim: her sürümde eklenenler, değişenler ve düzeltilenler. Tarihler yayı
 ### Değişenler
 - Oyun odası arayüzünün temeli: Archivo yazı tipi, neon yeşil ve lacivert renkler, açık ve koyu temada yeni üst menü.
 - Menü ve oda adları: Oyuna Katıl, Görev Haritası, Oyun Salonu, Kupa Odası, Anı Duvarı, Kayıtlı Oyunlar. Adresler aynı kaldı.
+- Üst menü oyun konsolunun ön yüzü oldu: bağlantılar piksel resimli kasetler, bulunulan sayfanın kaseti yuvaya oturur, alttaki ışık şeridi etkinliğin aşamasına göre renk değiştirir. Logo bardan kalktı; geri sayım ana sayfada TV'nin üstündeki saate taşındı. Telefonda menü kaset tepsisi olarak açılır.
 
 ### Düzeltilenler
 - Yetki matrisi testi Windows'ta satır sonları yüzünden düşüyordu; metin dosyaları artık her sistemde LF ile açılır.

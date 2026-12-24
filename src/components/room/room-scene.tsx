@@ -58,6 +58,30 @@ function clock(ms: number) {
   return `${two(p.days * 24 + p.hours)}:${two(p.minutes)}:${two(p.seconds)}`;
 }
 
+/** TV'nin üstünde duran geri sayım saati. Rakamlar iki hanelidir; ekran okuyucu tek cümle duyar. */
+function RoomClock({ label, remaining, phase, hidden }: { label: string; remaining: number; phase: RoomData["phase"]; hidden: boolean }) {
+  const p = parts(remaining);
+  return (
+    <div
+      className={`oda-saat${hidden ? " gizli" : ""}`}
+      data-asama={phase ?? undefined}
+      role="timer"
+      aria-label={`${label}: ${p.days} gün ${p.hours} saat ${p.minutes} dakika`}
+    >
+      <em aria-hidden>{label}</em>
+      <span aria-hidden>
+        <b>{two(p.days)}</b>gün
+      </span>
+      <span aria-hidden>
+        <b>{two(p.hours)}</b>saat
+      </span>
+      <span aria-hidden>
+        <b>{two(p.minutes)}</b>dk
+      </span>
+    </div>
+  );
+}
+
 // --- tarayıcı tercihleri (sunucuda varsayılan değer)
 const motionQuery = "(prefers-reduced-motion: reduce)";
 const tallQuery = "(max-aspect-ratio: 11/10)";
@@ -611,10 +635,13 @@ export function RoomScene({ data }: { data: RoomData }) {
   const stage = zone("stage");
   const preview = (item: TvItem): React.ReactNode => {
     if (item === "stage") {
-      if (phase === "COMPETITION" && remaining !== null)
+      // Kalan süre hemen üstteki saatte yazıyor; önizleme onu tekrarlamaz.
+      if (phase === "COMPETITION")
         return (
-          <h2 className="oda-sure">
-            <b>{clock(remaining)}</b>KALDI
+          <h2>
+            JAM
+            <br />
+            SÜRÜYOR
           </h2>
         );
       if (phase === "RESULTS")
@@ -1150,6 +1177,8 @@ export function RoomScene({ data }: { data: RoomData }) {
               ))}
             </button>
           </div>
+
+          {remaining !== null && data.countdown && <RoomClock label={data.countdown.label} remaining={remaining} phase={phase} hidden={tvOpen} />}
 
           <div className={`oda-tv${tvOpen ? " acik" : ""}`} style={{ transform: TV_MATRIX }}>
             <canvas ref={tvCanvas} width={960} height={540} aria-hidden />
