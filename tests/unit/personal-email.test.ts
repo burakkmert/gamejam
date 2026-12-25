@@ -1,63 +1,76 @@
-// Kişisel e-postayla öğrenci kaydı: kayıt formu kuralları, başvuru uygunluğu, karar kuralı ve sıralama planı.
+// Doğrulama mailine ulaşamayan kişinin ikinci yolu: geçiş kuralları, başvuru uygunluğu, karar kuralı, sıralama planı.
 
 import { describe, expect, it } from "vitest";
 import {
   claimedNumberMismatch,
+  EMAIL_SWITCH_CONFLICT,
+  emailSwitchProblem,
+  emailSwitchSchema,
   isUnverifiedStudent,
   needsStudentCheck,
-  PERSONAL_REGISTER_CONFLICT,
-  personalRegisterProblem,
-  personalRegisterSchema,
+  PERSONAL_OPTION,
+  RESEND_OPTION,
   schoolEmailMatchesEvent,
   studentCheckBlocksDecision,
+  switchKind,
+  UNREACHABLE_BUTTON,
   unverifyBlocked,
 } from "@/modules/accounts/personal-email-rules";
 import { registerKind } from "@/modules/accounts/role-request-rules";
-import { applicationBlocker, PERSONAL_NOT_ALLOWED } from "@/modules/applications/eligibility";
+import { applicationBlocker } from "@/modules/applications/eligibility";
 import type { ApplicantScore } from "@/modules/applications/scoring/application-score";
 import { planSelection, type PlanInput } from "@/modules/applications/selection";
 import { settingsSchema } from "@/modules/events/event.schema";
 
 const DOMAINS = ["ogr.balikesir.edu.tr"];
-const form = {
-  name: "Ayşe Yılmaz",
-  email: "Ayse.Yilmaz@Kisisel.example ",
-  schoolEmail: " 2026001@OGR.balikesir.edu.tr",
-  studentNumber: "2026001",
-  newPassword: "Guclu-Sifre-2027",
-  confirmPassword: "Guclu-Sifre-2027",
-};
+const SCHOOL = "2026001@ogr.balikesir.edu.tr";
 
-describe("kişisel e-postayla kayıt formu", () => {
-  it("adresleri küçük harfe çevirir; kişisel adres, okul adresi ve numara zorunludur", () => {
-    const parsed = personalRegisterSchema.parse(form);
-    expect(parsed).toMatchObject({ email: "ayse.yilmaz@kisisel.example", schoolEmail: "2026001@ogr.balikesir.edu.tr", studentNumber: "2026001" });
-    for (const missing of ["email", "schoolEmail", "studentNumber"] as const) {
-      expect(personalRegisterSchema.safeParse({ ...form, [missing]: "" }).success).toBe(false);
-    }
-    expect(personalRegisterSchema.safeParse({ ...form, studentNumber: "12a45" }).success).toBe(false);
+describe("kişisel e-postamla devam et: form ve kurallar", () => {
+  it("ekrandaki düğme ve seçenekler", () => {
+    expect([UNREACHABLE_BUTTON, RESEND_OPTION, PERSONAL_OPTION]).toEqual([
+      "Doğrulama mailine ulaşamadım",
+      "Tekrar gönder",
+      "Kişisel e-postamla devam et",
+    ]);
   });
 
-  it("kişisel adres okul adresiyle aynı olamaz; şifreler eşleşmeli", () => {
-    const same = personalRegisterSchema.safeParse({ ...form, email: form.schoolEmail });
-    expect(same.success).toBe(false);
-    expect(same.error?.issues.map((i) => i.path.join("."))).toContain("email");
-    expect(personalRegisterSchema.safeParse({ ...form, confirmPassword: "baska" }).success).toBe(false);
+  it("adres küçük harfe çevrilir ve geçerli olmalı; numara ve şifre boş gelebilir (türüne göre istenir)", () => {
+    expect(emailSwitchSchema.parse({ email: " Ayse@Kisisel.Example " })).toEqual({ email: "ayse@kisisel.example", studentNumber: "", password: "" });
+    expect(emailSwitchSchema.safeParse({ email: "gecersiz" }).success).toBe(false);
+    expect(emailSwitchSchema.safeParse({ email: "" }).success).toBe(false);
   });
 
-  it("okul adresinin alan adı bugünkü kuralla (tam eşleşme) denetlenir; okul alan adı kişisel adres olamaz", () => {
-    expect(personalRegisterProblem({ email: "a@kisisel.example", schoolEmail: "x@ogr.balikesir.edu.tr" }, DOMAINS)).toBeNull();
-    expect(personalRegisterProblem({ email: "a@kisisel.example", schoolEmail: "x@kotu-ogr.balikesir.edu.tr" }, DOMAINS)).toHaveProperty("schoolEmail");
-    expect(personalRegisterProblem({ email: "a@kisisel.example", schoolEmail: "x@ogr.balikesir.edu.tr.kotu.com" }, DOMAINS)).toHaveProperty("schoolEmail");
-    expect(personalRegisterProblem({ email: "a@ogr.balikesir.edu.tr", schoolEmail: "x@ogr.balikesir.edu.tr" }, DOMAINS)).toHaveProperty("email");
-    expect(personalRegisterProblem({ email: "a@kisisel.example", schoolEmail: "x@ogr.balikesir.edu.tr" }, [])).toHaveProperty("schoolEmail");
+  it("hesap türü: rol isteği olan ekip, olmayan öğrenci; okul adresi beyan edilmişse ikinci geçiş", () => {
+    expect(switchKind({ schoolEmail: null, roleRequestCount: 0 })).toBe("student-first");
+    expect(switchKind({ schoolEmail: null, roleRequestCount: 1 })).toBe("staff");
+    expect(switchKind({ schoolEmail: SCHOOL, roleRequestCount: 0 })).toBe("student-again");
+  });
+
+  it("öğrenciden numara istenir; kişisel adres okul alan adında olamaz ve şu anki adresle aynı olamaz", () => {
+    const ctx = { kind: "student-first" as const, currentEmail: SCHOOL, schoolDomains: DOMAINS };
+    expect(emailSwitchProblem({ email: "a@kisisel.example", studentNumber: "2026001" }, ctx)).toBeNull();
+    expect(emailSwitchProblem({ email: "a@kisisel.example", studentNumber: "" }, ctx)).toHaveProperty("studentNumber");
+    expect(emailSwitchProblem({ email: "a@kisisel.example", studentNumber: "12a45" }, ctx)).toHaveProperty("studentNumber");
+    expect(emailSwitchProblem({ email: "b@ogr.balikesir.edu.tr", studentNumber: "2026001" }, ctx)).toHaveProperty("email");
+    expect(emailSwitchProblem({ email: SCHOOL, studentNumber: "2026001" }, ctx)).toHaveProperty("email");
+    // Kayıttan sonra etkinlik yayından kalksa da okul adresinin kendi alan adı kişisel adres sayılmaz.
+    expect(emailSwitchProblem({ email: "b@ogr.balikesir.edu.tr", studentNumber: "2026001" }, { ...ctx, schoolDomains: [] })).toHaveProperty("email");
+  });
+
+  it("ekipten numara istenmez, her adres kabul edilir; ikinci geçişte numara yeniden istenmez", () => {
+    const staff = { kind: "staff" as const, currentEmail: "jur@kurum.example", schoolDomains: DOMAINS };
+    expect(emailSwitchProblem({ email: "jur@kisisel.example", studentNumber: "" }, staff)).toBeNull();
+    expect(emailSwitchProblem({ email: "jur@kurum.example", studentNumber: "" }, staff)).toHaveProperty("email");
+    const again = { kind: "student-again" as const, currentEmail: "a@kisisel.example", schoolDomains: DOMAINS };
+    expect(emailSwitchProblem({ email: "a2@kisisel.example", studentNumber: "" }, again)).toBeNull();
+    expect(emailSwitchProblem({ email: "c@ogr.balikesir.edu.tr", studentNumber: "" }, again)).toHaveProperty("email");
   });
 
   it("çakışma mesajı hangi bilginin kimde kayıtlı olduğunu söylemez", () => {
-    expect(PERSONAL_REGISTER_CONFLICT).not.toMatch(/okul adresi.*kayıtlı|numara.*kayıtlı|zaten bir hesap var/i);
+    expect(EMAIL_SWITCH_CONFLICT).not.toMatch(/okul adresi|numara|zaten bir hesap var|kayıtlı/i);
   });
 
-  it("kayıt türü yalnızca öğrenci ya da ekip olabilir (kişisel e-posta öğrenci yolunun seçeneğidir)", () => {
+  it("kayıt türü yalnızca öğrenci ya da ekip olabilir; kayıt formunda kişisel e-posta seçeneği yok", () => {
     expect(registerKind("student")).toBe("student");
     expect(registerKind("personal")).toBe("student");
     expect(registerKind("staff")).toBe("staff");
@@ -110,16 +123,15 @@ describe("başvuru uygunluğu (kişisel hesap)", () => {
     allowedDomain: "ogr.balikesir.edu.tr",
   };
 
-  it("kapalıyken bugünkü davranış: okul e-postalı hesap için hiçbir şey değişmez", () => {
+  it("okul e-postalı hesap için hiçbir şey değişmez", () => {
     expect(applicationBlocker(base)).toBeNull();
-    expect(applicationBlocker({ ...base, personalAccount: false, personalAllowed: false })).toBeNull();
+    expect(applicationBlocker({ ...base, personalAccount: false })).toBeNull();
     expect(applicationBlocker({ ...base, emailDomainAllowed: false })).toMatch(/öğrenci e-postasıyla/);
   });
 
-  it("kişisel hesap yalnızca ayarı açık etkinliğe, okul adresi alan adı uyuyorsa ve kişisel adresi doğrulanmışsa başvurur", () => {
-    const p = { ...base, personalAccount: true, personalAllowed: true };
+  it("kişisel hesap her etkinliğe başvurur; yeter ki okul adresi alan adı uysun ve kişisel adresi doğrulanmış olsun", () => {
+    const p = { ...base, personalAccount: true };
     expect(applicationBlocker(p)).toBeNull();
-    expect(applicationBlocker({ ...p, personalAllowed: false })).toBe(PERSONAL_NOT_ALLOWED);
     expect(applicationBlocker({ ...p, emailDomainAllowed: false })).toMatch(/okul adresi/);
     expect(applicationBlocker({ ...p, emailVerified: false })).toMatch(/doğrula/);
     expect(applicationBlocker({ ...p, applicationPhaseOpen: false })).toMatch(/dönemi/);
@@ -176,9 +188,8 @@ describe("etkinlik ayarı", () => {
     designersPerTeam: "1",
   };
 
-  it("'Kişisel e-postayla başvuruya izin ver' varsayılan kapalıdır; işaretlenince açılır", () => {
-    expect(settingsSchema.parse(valid).allowPersonalEmail).toBe(false);
-    expect(settingsSchema.parse({ ...valid, allowPersonalEmail: "on" }).allowPersonalEmail).toBe(true);
-    expect(settingsSchema.parse({ ...valid, allowPersonalEmail: "" }).allowPersonalEmail).toBe(false);
+  it("'Kişisel e-postayla başvuruya izin ver' ayarı kaldırıldı: formdan gelse de saklanmaz", () => {
+    expect(settingsSchema.parse(valid)).not.toHaveProperty("allowPersonalEmail");
+    expect(settingsSchema.parse({ ...valid, allowPersonalEmail: "on" })).not.toHaveProperty("allowPersonalEmail");
   });
 });

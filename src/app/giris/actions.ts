@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { setSessionCookie } from "@/lib/auth/server";
+import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { getClientIp } from "@/lib/http/client-ip";
 import { loginSchema } from "@/modules/auth/login.schema";
@@ -44,6 +45,13 @@ export async function loginAction(
   }
 
   await setSessionCookie(result.token, result.expiresAt);
+  if (result.user.mustChangePassword) redirect("/sifre-degistir");
+  // E-postası doğrulanmamış hesap (her rolde) önce doğrulama ekranını görür: yeniden gönderebilir ya da
+  // kişisel e-postayla devam edebilir.
+  const { emailVerifiedAt } = await prisma.user.findUniqueOrThrow({
+    where: { id: result.user.id },
+    select: { emailVerifiedAt: true },
+  });
   // redirect() bir istisna fırlatarak çalışır; bu yüzden try bloğunun dışında.
-  redirect(result.user.mustChangePassword ? "/sifre-degistir" : "/panel");
+  redirect(emailVerifiedAt ? "/panel" : "/eposta-bekleniyor");
 }

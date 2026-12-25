@@ -26,7 +26,9 @@ export interface SessionRecord {
 }
 
 export interface SessionStore {
-  create(session: SessionRecord & { ipAddress?: string | null; userAgent?: string | null }): Promise<void>;
+  create(
+    session: SessionRecord & { ipAddress?: string | null; userAgent?: string | null; viaRegistration?: boolean },
+  ): Promise<void>;
   findWithUser(id: string): Promise<{ session: SessionRecord; user: AuthUser } | null>;
   updateExpiry(id: string, expiresAt: Date): Promise<void>;
   delete(id: string): Promise<void>;
@@ -45,7 +47,7 @@ export function createSessionService(store: SessionStore, now: () => Date = () =
     /** Yeni oturum açar. Dönen token çereze yazılır, veritabanına sadece özeti gider. */
     async create(
       userId: string,
-      meta: { ipAddress?: string | null; userAgent?: string | null } = {},
+      meta: { ipAddress?: string | null; userAgent?: string | null; viaRegistration?: boolean } = {},
     ): Promise<{ token: string; session: SessionRecord }> {
       const token = generateToken();
       const session: SessionRecord = {

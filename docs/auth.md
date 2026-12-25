@@ -142,9 +142,6 @@ bağımsız kurallar `invite-rules.ts` dosyasındadır (birim testli).
 `/kayit` sayfasında önce seçim yapılır:
 
 - **Öğrenciyim:** bugünkü kural. Yalnızca yayındaki etkinliklerin izin verdiği üniversite öğrenci e-postası kabul edilir.
-  Yayındaki bir etkinlikte "Kişisel e-postayla başvuruya izin ver" açıksa "Okul e-postama ulaşamıyorum" seçeneği çıkar:
-  kişisel adres doğrulanır, okul adresi ve öğrenci numarası yalnızca beyan olarak saklanır ve öğrencilik organizatör
-  transkripti inceleyince doğrulanır ([applications.md](applications.md#okul-e-postasına-ulaşamayan-öğrenci-kişisel-e-postayla-kayıt)).
 - **Eğitmen, jüri veya ekiptenim:** her geçerli e-posta kabul edilir. Kişi istediği rolü (eğitmen, yardımcı eğitmen,
   jüri, organizatör) ve yayındaki bir etkinliği seçer.
 
@@ -161,11 +158,32 @@ Hesap, istek ve doğrulama e-postası tek transaction'dadır.
 | Organizatör rolü isteğini yalnızca sistem yöneticisi karara bağlar | Bir organizatör kendi yetkisinde başka organizatör yaratamaz. |
 | Onayda rol ataması, isteğin durumu, işlem kayıtları (`event.role_assigned`, `role_request.approved`) ve kişiye giden e-posta tek transaction'dadır | Yarım kalan onay olmaz. İstek `status = PENDING` şartıyla güncellenir; iki kişi aynı anda karar verirse yalnızca biri geçer. |
 | Ret de e-postayla bildirilir ve kaydedilir (`role_request.rejected`) | Kişi isteğinin sonucunu panelinde ve e-postada görür. |
-| Kayıtta IP başına saatte 5 deneme (öğrenci, kişisel e-postalı öğrenci ve ekip kaydı birlikte) | Toplu hesap açma engellenir. IP bilinmiyorsa (vekil sunucusuz yerel çalışma) sınır uygulanmaz; tek ortak sayaç herkesi kilitlemesin diye. |
+| Kayıtta IP başına saatte 5 deneme (öğrenci ve ekip kaydı birlikte) | Toplu hesap açma engellenir. IP bilinmiyorsa (vekil sunucusuz yerel çalışma) sınır uygulanmaz; tek ortak sayaç herkesi kilitlemesin diye. |
 | Etkinliğe başvuru kuralı değişmedi | Başvuru yine yalnızca etkinliğin öğrenci e-posta alan adıyla yapılır; ekip kaydı bu kuralı aşmaz. |
 
 Kod: `src/modules/accounts/register.ts` (kayıt), `role-requests.ts` (listeleme, onay, ret) ve veritabanından bağımsız
 kurallar `role-request-rules.ts` (birim testli). Ekranlar: `src/app/kayit/`, `src/app/yonetim/role-request-list.tsx`.
+
+## Doğrulama ekranı ve kişisel e-postayla devam
+
+Kayıttan sonra ve e-postası doğrulanmamış hesapla girişte (bütün rollerde) `/eposta-bekleniyor` açılır. Ekranda
+doğrulamanın gittiği adres ve **Doğrulama mailine ulaşamadım** düğmesi vardır; düğme **Tekrar gönder** ve
+**Kişisel e-postamla devam et** seçeneklerini açar. Doğrulama e-postası hesapla aynı transaction'da kuyruğa yazılır;
+gönderim hata verse de hesap kalır ve ekran açılır.
+
+| Kural | Neden |
+| --- | --- |
+| Adres yalnızca e-postası doğrulanmamış, kendi kaydıyla açılmış (şifresi olan) etkin hesapta değişir | Doğrulanmış adres bu yoldan değiştirilemez; davetle açılan hesap şifresini davet bağlantısında belirler, bu yol ona kapalıdır. |
+| Kayıt oturumundan (`Session.viaRegistration`) şifresiz, girişle açılmış oturumdan doğru şifreyle | Kaydı yapan kişi formu yeniden doldurmaz; açık kalmış başka bir oturumla adres ele geçirilemez. |
+| Eski doğrulama ve şifre sıfırlama bağlantıları geçersiz olur, diğer oturumlar kapanır | Eski adrese giden bağlantıyla hesap doğrulanamaz ya da şifresi değiştirilemez. |
+| Yeni adres doğrulanana kadar hesap doğrulanmış sayılmaz | Başvuru ve rol onayı yine e-posta doğrulaması ister. |
+| Kişi başına saatte 5, IP başına saatte 20 deneme; yanlış şifre de sayılır | Şifre tahmini ve toplu deneme sınırlanır. |
+| Çakışmada tek genel mesaj | Hangi adresin ya da numaranın başka bir hesapta olduğu açık edilmez. |
+| Denetim kaydı `account.verification_email_changed`: yalnızca alan adları | Adresler kişisel veridir. |
+
+Öğrencide ilk okul adresi ve öğrenci numarası "doğrulanmadı" olarak saklanır ve öğrencilik organizatörün transkript
+incelemesiyle onaylanır ([applications.md](applications.md#doğrulama-mailine-ulaşamayan-kişi-kişisel-e-postayla-devam)).
+Kod: `src/modules/accounts/verify-email-change.ts`, kurallar `personal-email-rules.ts`, ekran `src/app/eposta-bekleniyor/`.
 
 ## Role göre ekranlar
 

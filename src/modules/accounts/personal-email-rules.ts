@@ -1,67 +1,81 @@
-// Kişisel e-postayla öğrenci kaydı: veritabanından bağımsız kurallar.
+// Doğrulama e-postasına ulaşamayan kişinin ikinci yolu: veritabanından bağımsız kurallar.
 //
-// Yönerge üniversite e-postasıyla kaydı ve öğrenci durumunun doğrulanmasını ister. Okul e-postasına doğrulama
-// ulaşmayan öğrenci için istisna yolu:
-// - Yalnızca yayındaki en az bir etkinlik "Kişisel e-postayla başvuruya izin ver" ayarını açtıysa kullanılır.
-// - Doğrulama bağlantısı kişisel adrese gider. Okul adresi ve öğrenci numarası yalnızca beyandır, doğrulanmaz;
-//   hesap "öğrenciliği doğrulanmadı" sayılır (User.schoolEmail dolu).
-// - Böyle bir hesap yalnızca ayarı açık etkinliğe, transkriptle başvurabilir. Organizatör transkripti inceleyip
-//   öğrenciliği onaylamadan başvuru kabul edilemez, asil ya da yedek yapılamaz (sunucuda, applyDecision).
-// - Okul adresi ve numara bu yolda ikinci kez kullanılamaz; ama başkasının adresini yazan biri adresin gerçek
-//   sahibinin okul e-postasıyla normal kaydını engelleyemez (iki değer User.email/studentNumber'dan ayrı sütundadır).
+// Yönerge üniversite e-postasıyla kaydı ve öğrenci durumunun doğrulanmasını ister. Kayıt her zaman o adresle
+// başlar (öğrenci okul e-postası, ekip kendi e-postası); doğrulama önce oraya gider. Bağlantı gelmezse kişi
+// doğrulama ekranında "Doğrulama mailine ulaşamadım" der: ya yeniden gönderir ya da kişisel e-postayla devam eder.
+// - Kişisel adrese geçiş yalnızca doğrulanmamış hesapta, kaydı yapan oturumdan ya da doğru şifreyle yapılır.
+//   Eski bağlantılar geçersiz olur; yeni adres doğrulanmadan hesap doğrulanmış sayılmaz.
+// - Öğrencide ilk yazdığı okul adresi ve öğrenci numarası yalnızca beyandır; hesap "öğrenciliği doğrulanmadı"
+//   sayılır (User.schoolEmail dolu). Transkriptle başvurur; organizatör öğrenciliği onaylamadan başvuru kabul
+//   edilemez, asil ya da yedek yapılamaz (sunucuda, applyDecision).
+// - Okul adresi ve numara ikinci kez beyan edilemez; ama başkasının adresini yazan biri adresin gerçek sahibinin
+//   okul e-postasıyla normal kaydını engelleyemez: geçişte okul adresi User.email'den çıkar, ayrı sütuna taşınır.
 
 import { z } from "zod";
 import type { ApplicationStatus } from "@/generated/prisma/client";
-import { newPasswordField } from "@/modules/auth/password.schema";
 import { emailDomain, isAllowedStudentEmail } from "./email-domain";
 
-/** Formdaki "Okul e-postama ulaşamıyorum" seçeneği. */
-export const PERSONAL_EMAIL_OPTION = "Okul e-postama ulaşamıyorum";
+/** Doğrulama ekranındaki düğme ve seçenekler (bütün rollerde aynı). */
+export const UNREACHABLE_BUTTON = "Doğrulama mailine ulaşamadım";
+export const RESEND_OPTION = "Tekrar gönder";
+export const PERSONAL_OPTION = "Kişisel e-postamla devam et";
 
-const email = (message: string) => z.string().trim().toLowerCase().pipe(z.email(message));
+/** Doğrulanmamış hesabın adres değişikliği: kişi başına ve IP başına saatlik sınır (şifre denemeleri de sayılır). */
+export const EMAIL_SWITCH_USER_LIMIT = { limit: 5, windowMs: 60 * 60 * 1000 } as const;
+export const EMAIL_SWITCH_IP_LIMIT = { limit: 20, windowMs: 60 * 60 * 1000 } as const;
 
-export const personalRegisterSchema = z
-  .object({
-    name: z.string().trim().min(3, "Adınızı ve soyadınızı girin.").max(100, "En fazla 100 karakter olabilir."),
-    email: email("Geçerli bir kişisel e-posta adresi girin."),
-    schoolEmail: email("Geçerli bir okul e-posta adresi girin."),
-    studentNumber: z
-      .string()
-      .trim()
-      .regex(/^\d{5,12}$/, "Öğrenci numarası 5–12 haneli bir sayı olmalı."),
-    newPassword: newPasswordField,
-    confirmPassword: z.string(),
-  })
-  .refine((d) => d.newPassword === d.confirmPassword, { message: "Şifreler eşleşmiyor.", path: ["confirmPassword"] })
-  .refine((d) => d.email !== d.schoolEmail, {
-    message: "Kişisel e-posta okul adresinizden farklı olmalı.",
-    path: ["email"],
-  });
+const optionalText = z.preprocess((v) => (typeof v === "string" ? v.trim() : ""), z.string());
 
-export type PersonalRegisterInput = z.infer<typeof personalRegisterSchema>;
+export const emailSwitchSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email("Geçerli bir kişisel e-posta adresi girin.")),
+  studentNumber: optionalText,
+  password: z.preprocess((v) => (typeof v === "string" ? v : ""), z.string().max(200)),
+});
+export type EmailSwitchInput = z.infer<typeof emailSwitchSchema>;
+
+export type SwitchKind =
+  /** Öğrenci, okul adresinden ilk kez kişisel adrese geçiyor: numara istenir, okul adresi beyan olur. */
+  | "student-first"
+  /** Öğrenci zaten kişisel adreste; yalnızca kişisel adres değişir (ör. yanlış yazılmış). */
+  | "student-again"
+  /** Eğitmen, jüri ya da ekip: yalnızca giriş adresi değişir. */
+  | "staff";
+
+/** Hesabın türü: ekip kaydı her zaman bir rol isteği bırakır; isteği olmayan kendi kayıtlı hesap öğrencidir. */
+export function switchKind(account: { schoolEmail: string | null; roleRequestCount: number }): SwitchKind {
+  if (account.schoolEmail !== null) return "student-again";
+  return account.roleRequestCount > 0 ? "staff" : "student-first";
+}
 
 /**
- * Bu yolda kayıt çakışırsa (kişisel adres, okul adresi ya da öğrenci numarası başka bir hesapta) tek ve aynı
- * mesaj döner: hangi bilginin kimde kayıtlı olduğu açık edilmez.
+ * Bu yoldaki bütün çakışmalarda (kişisel adres, okul adresi ya da öğrenci numarası başka bir hesapta) tek ve
+ * aynı mesaj döner: hangi bilginin kimde kayıtlı olduğu açık edilmez.
  */
-export const PERSONAL_REGISTER_CONFLICT =
-  "Bu bilgilerle hesap açılamadı. Hesabınız varsa giriş yapın ya da şifrenizi sıfırlayın. Okul e-postanıza ulaşabiliyorsanız normal kayıt yolunu kullanın; sorun sürerse organizasyon ekibine yazın.";
+export const EMAIL_SWITCH_CONFLICT =
+  "Bu bilgilerle devam edilemedi. Başka bir kişisel adres deneyin; sorun sürerse organizasyon ekibine yazın.";
+export const ALREADY_VERIFIED = "E-posta adresiniz zaten doğrulanmış; adres bu ekrandan değiştirilemez.";
+export const WRONG_PASSWORD = "Şifre hatalı.";
+export const PASSWORD_REQUIRED = "Güvenliğiniz için şifrenizi girin.";
 
-export const PERSONAL_EMAIL_CLOSED = "Şu an kişisel e-postayla kayıt açık değil. Okul e-posta adresinizle kayıt olun.";
-
-/** Kayıt yolunun hataları (null = sorun yok). Alan adı bugünkü kuralla, yayındaki etkinliklerin alan adlarıyla denetlenir. */
-export function personalRegisterProblem(
-  input: { email: string; schoolEmail: string },
-  allowedDomains: readonly string[],
+/** Alan hataları (null = sorun yok). `schoolDomains`: yayındaki etkinliklerin öğrenci alan adları. */
+export function emailSwitchProblem(
+  input: { email: string; studentNumber: string },
+  context: { kind: SwitchKind; currentEmail: string; schoolDomains: readonly string[] },
 ): Record<string, string[]> | null {
   const errors: Record<string, string[]> = {};
-  if (!isAllowedStudentEmail(input.schoolEmail, allowedDomains)) {
-    const hint = allowedDomains.length ? ` (@${allowedDomains.join(", @")})` : "";
-    errors.schoolEmail = [`Üniversitenin öğrenci e-posta adresini yazın${hint}.`];
+  if (input.email === context.currentEmail) {
+    errors.email = ["Şu anki adresinizden farklı bir adres yazın."];
+  } else if (context.kind !== "staff") {
+    // Okul alan adındaki bir adres kişisel adres olamaz: okul adresi doğrulanmış sayılabilirdi.
+    const domains = [...context.schoolDomains, emailDomain(context.currentEmail)];
+    if (context.kind === "student-first" && isAllowedStudentEmail(input.email, domains)) {
+      errors.email = ["Okul adresi değil, kişisel e-posta adresinizi yazın."];
+    } else if (context.kind === "student-again" && isAllowedStudentEmail(input.email, context.schoolDomains)) {
+      errors.email = ["Okul adresi değil, kişisel e-posta adresinizi yazın."];
+    }
   }
-  // Okul alan adındaki bir adres kişisel adres olamaz: o adrese doğrulama gidebiliyorsa normal yol kullanılmalı.
-  if (isAllowedStudentEmail(input.email, allowedDomains)) {
-    errors.email = ["Okul adresinize ulaşabiliyorsanız normal kayıt yolunu kullanın; burada kişisel adresinizi yazın."];
+  if (context.kind === "student-first" && !/^\d{5,12}$/.test(input.studentNumber)) {
+    errors.studentNumber = ["Öğrenci numarası 5–12 haneli bir sayı olmalı."];
   }
   return Object.keys(errors).length ? errors : null;
 }
@@ -104,7 +118,7 @@ export function claimedNumberMismatch(claimed: string | null, given: string): st
   return claimed !== null && claimed !== given ? `Kayıtta beyan ettiğiniz öğrenci numarası: ${claimed}` : null;
 }
 
-/** Ayarı açık etkinliğin alan adı okul adresiyle eşleşmeli. */
+/** Etkinliğin alan adı beyan edilen okul adresiyle eşleşmeli. */
 export function schoolEmailMatchesEvent(schoolEmail: string, allowedDomain: string): boolean {
   return allowedDomain !== "" && emailDomain(schoolEmail) === allowedDomain.toLowerCase();
 }

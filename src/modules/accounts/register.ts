@@ -1,8 +1,8 @@
 // Hesap açma (kayıt) ve e-posta doğrulama.
 //
 // - Öğrenci kaydı: yalnızca yayındaki etkinliklerin izin verdiği üniversite e-posta alan adlarıyla.
-// - İstisna (personal-email-rules.ts): okul e-postasına ulaşamayan öğrenci, ayarı açık bir etkinlik varsa
-//   kişisel e-postayla kayıt olur; okul adresi ve numara beyan olarak saklanır, öğrencilik doğrulanmadı sayılır.
+// - Doğrulama bağlantısı gelmezse kişi doğrulama ekranından yeniden gönderir ya da kişisel e-postayla devam eder
+//   (verify-email-change.ts). Öğrencide okul adresi ve numara beyan olarak kalır, öğrencilik doğrulanmadı sayılır.
 // - Ekip kaydı (eğitmen, jüri, organizasyon): her geçerli e-posta; istenen rol onaylanana kadar yetki vermez
 //   (role-requests.ts).
 // - Adresin gerçekten öğrenciye ait olduğu, e-postaya gönderilen tek kullanımlık bağlantıyla kanıtlanır.
@@ -19,13 +19,6 @@ import { consumeRateLimit } from "@/lib/rate-limit";
 import type { Prisma } from "@/generated/prisma/client";
 import { emailDomain, isAllowedStudentEmail } from "./email-domain";
 import {
-  PERSONAL_EMAIL_CLOSED,
-  PERSONAL_REGISTER_CONFLICT,
-  personalRegisterProblem,
-  personalRegisterSchema,
-  type PersonalRegisterInput,
-} from "./personal-email-rules";
-import {
   REGISTER_RATE_LIMIT,
   registerSchema,
   staffRegisterSchema,
@@ -33,7 +26,7 @@ import {
   type StaffRegisterInput,
 } from "./role-request-rules";
 
-export { personalRegisterSchema, registerSchema, staffRegisterSchema, type PersonalRegisterInput, type RegisterInput, type StaffRegisterInput };
+export { registerSchema, staffRegisterSchema, type RegisterInput, type StaffRegisterInput };
 
 export const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 export const MAX_VERIFY_MAILS_PER_HOUR = 3;
@@ -58,7 +51,7 @@ export async function allowedStudentDomains(): Promise<string[]> {
   return rows.map((r) => r.allowedEmailDomain);
 }
 
-function verifyMail(to: string, name: string, link: string) {
+export function verifyMail(to: string, name: string, link: string) {
   return {
     kind: "account.verify",
     to,
@@ -89,60 +82,6 @@ export async function registerStudent(input: RegisterInput, appUrl: string, ipAd
     });
   }
   return createAccount(input, appUrl);
-}
-
-/** Yayındaki en az bir etkinlik kişisel e-postayla başvuruya izin veriyor mu? (/kayit sayfasındaki seçenek.) */
-export async function personalEmailOpen(): Promise<boolean> {
-  const count = await prisma.eventSettings.count({ where: { allowPersonalEmail: true, event: { status: "PUBLISHED" } } });
-  return count > 0;
-}
-
-/**
- * Okul e-postasına ulaşamayan öğrencinin kaydı. Doğrulama bağlantısı kişisel adrese gider; okul adresi ve
- * öğrenci numarası beyan olarak saklanır (doğrulanmaz). Çakışmada hangi bilginin kimde olduğu söylenmez.
- */
-export async function registerStudentPersonal(
-  input: PersonalRegisterInput,
-  appUrl: string,
-  ipAddress?: string | null,
-): Promise<{ userId: string }> {
-  await limitRegistration(ipAddress);
-  if (!(await personalEmailOpen())) throw new ValidationError(PERSONAL_EMAIL_CLOSED);
-  const problem = personalRegisterProblem(input, await allowedStudentDomains());
-  if (problem) throw new ValidationError("Lütfen işaretli alanları düzeltin.", problem);
-
-  // Okul adresi bir hesabın giriş adresi ya da başka bir beyan olabilir; numara bir hesabın numarası ya da beyanı.
-  const taken = await prisma.user.findFirst({
-    where: {
-      OR: [
-        { email: { in: [input.email, input.schoolEmail] } },
-        { schoolEmail: { in: [input.email, input.schoolEmail] } },
-        { studentNumber: input.studentNumber },
-        { claimedStudentNumber: input.studentNumber },
-      ],
-    },
-    select: { id: true },
-  });
-  if (taken) throw new ConflictError(PERSONAL_REGISTER_CONFLICT);
-
-  return createAccount(
-    input,
-    appUrl,
-    async (tx, userId) => {
-      await tx.auditLog.create({
-        data: auditData({
-          actorId: userId,
-          action: "account.personal_email_registered",
-          entityType: "User",
-          entityId: userId,
-          // Beyan edilen okul adresi kişisel veridir; denetim kaydına yalnızca alan adı yazılır.
-          after: { schoolEmailDomain: emailDomain(input.schoolEmail), studentVerified: false },
-        }),
-      });
-    },
-    { schoolEmail: input.schoolEmail, claimedStudentNumber: input.studentNumber },
-    PERSONAL_REGISTER_CONFLICT,
-  );
 }
 
 /** Yayındaki etkinlikler: ekip kaydında rol istenebilecek olanlar. */
@@ -182,23 +121,27 @@ export async function registerStaff(input: StaffRegisterInput, appUrl: string, i
   return { userId, requestId };
 }
 
-/** Hesap, doğrulama bağlantısı, doğrulama e-postası ve (varsa) ek kayıtlar tek transaction'da yazılır. */
+/**
+ * Hesap, doğrulama bağlantısı, doğrulama e-postası ve (varsa) ek kayıtlar tek transaction'da yazılır.
+ * E-posta kuyruğa yazılır, cevaptan sonra gönderilir: gönderim hata verse de hesap kaybolmaz, kişi doğrulama
+ * ekranından yeniden ister ya da kişisel e-postayla devam eder.
+ */
 async function createAccount(
   input: { email: string; name: string; newPassword: string },
   appUrl: string,
   extra?: (tx: Prisma.TransactionClient, userId: string) => Promise<void>,
-  userFields: { schoolEmail?: string; claimedStudentNumber?: string } = {},
-  takenMessage = EMAIL_TAKEN,
 ): Promise<{ userId: string }> {
+  // Adres başka bir hesabın kişisel e-postaya geçerken bıraktığı okul adresi de olabilir; o zaman yine
+  // açılabilir (gerçek sahibi okul adresini doğrulayarak kayıt olur), çünkü User.email ile çakışmaz.
   if (await prisma.user.findUnique({ where: { email: input.email }, select: { id: true } })) {
-    throw new ConflictError(takenMessage);
+    throw new ConflictError(EMAIL_TAKEN);
   }
 
   const token = generateToken();
   const passwordHash = await hashPassword(input.newPassword);
   try {
     const user = await prisma.$transaction(async (tx) => {
-      const created = await tx.user.create({ data: { email: input.email, name: input.name, passwordHash, ...userFields } });
+      const created = await tx.user.create({ data: { email: input.email, name: input.name, passwordHash } });
       await tx.authToken.create({
         data: {
           userId: created.id,
@@ -216,7 +159,7 @@ async function createAccount(
     return { userId: user.id };
   } catch (err) {
     // İki kayıt isteği aynı anda gelirse veritabanındaki benzersizlik kuralı ikincisini durdurur.
-    if ((err as { code?: string }).code === "P2002") throw new ConflictError(takenMessage);
+    if ((err as { code?: string }).code === "P2002") throw new ConflictError(EMAIL_TAKEN);
     throw err;
   }
 }

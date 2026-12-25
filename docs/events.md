@@ -35,8 +35,6 @@ stateDiagram-v2
 | Aktif tema (yeni etkinlikte sürüm 1 olur) | Puanlar, teslimler, jüri değerlendirmeleri |
 | Sponsorlar ve SSS | İşlem kayıtları |
 
-"Kişisel e-postayla başvuruya izin ver" ayarı kopyalanmaz; yeni etkinlikte kapalı başlar ve bilerek açılır.
-
 Başvuru formuna eklenen özel alanlar da kopyalanır. Jüri kriterleri ve ücret tarifeleri kopyalanmaz; her etkinlikte yeniden girilir.
 
 ## Takvim ve `isPhaseOpen`
@@ -51,7 +49,7 @@ Başvuru, teslim, oylama gibi işlemler `isPhaseOpen(eventId, "APPLICATION")` ko
 
 ## Dinamik ayarlar (madde 20)
 
-Kontenjan, puan, eşik ve yoklama süresi gibi iş kuralı sayıları kodda sabit değildir; `EventSettings` tablosundan okunur ve **Ayarlar** sekmesinden değiştirilir. Yoklamanın ne zaman açılıp kapanacağı ve kaç dakika sonra "geç" sayılacağı da buradadır. Öğrenci e-posta alan adının yanında "Kişisel e-postayla başvuruya izin ver" seçeneği de buradadır (varsayılan kapalı; bkz. [applications.md](applications.md#okul-e-postasına-ulaşamayan-öğrenci-kişisel-e-postayla-kayıt)). Kaydederken tutarlılık kontrol edilir: örneğin 8 takım × 2 programcı = 16 programcı gerekirken kontenjan 15 ise kayıt reddedilir.
+Kontenjan, puan, eşik ve yoklama süresi gibi iş kuralı sayıları kodda sabit değildir; `EventSettings` tablosundan okunur ve **Ayarlar** sekmesinden değiştirilir. Yoklamanın ne zaman açılıp kapanacağı ve kaç dakika sonra "geç" sayılacağı da buradadır. Kaydederken tutarlılık kontrol edilir: örneğin 8 takım × 2 programcı = 16 programcı gerekirken kontenjan 15 ise kayıt reddedilir.
 
 ## Görsel tema
 

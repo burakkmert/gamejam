@@ -5,43 +5,56 @@
 1. Öğrenci `/kayit` sayfasında ad, öğrenci e-postası ve şifreyle hesap açar.
 2. Yalnızca yayındaki etkinliklerin ayarlarında tanımlı alan adıyla (ör. `ogr.balikesir.edu.tr`) kayıt olunabilir. Alan adı tam eşleşmelidir: `kotu-ogr.balikesir.edu.tr` ya da `ogr.balikesir.edu.tr.kotu.com` kabul edilmez.
 3. E-postaya 24 saat geçerli, tek kullanımlık bir doğrulama bağlantısı gider. Doğrulama sayfa açılınca değil, sayfadaki düğmeye basınca yapılır; böylece e-posta programlarının bağlantıyı önceden açması token'ı harcamaz.
-4. E-posta doğrulanmadan başvuru yapılamaz. Panelden yeni bağlantı istenebilir (saatte en fazla 3).
+4. E-posta doğrulanmadan başvuru yapılamaz. Kayıttan sonra doğrulama ekranı açılır; oradan ya da panelden yeni bağlantı istenebilir (saatte en fazla 3) ya da kişisel e-postayla devam edilebilir (aşağıda).
 
-### Okul e-postasına ulaşamayan öğrenci (kişisel e-postayla kayıt)
+### Doğrulama mailine ulaşamayan kişi (kişisel e-postayla devam)
 
-Yönerge üniversite e-postasının ve öğrenciliğin doğrulanmasını ister. Bu şart korunur; okul adresine doğrulama
-e-postası ulaşmayan öğrenci için organizatörün açabileceği bir istisna vardır.
+Yönerge üniversite e-postasının ve öğrenciliğin doğrulanmasını ister. Bu şart korunur. Kayıt formunda kişisel e-posta
+seçeneği yoktur: öğrenci okul e-postasıyla, eğitmen, jüri ve ekip kendi e-postasıyla kayıt olur ve doğrulama önce o
+adrese gider. İkinci yol her zaman açıktır (etkinlik ayarı yoktur).
 
-1. **Ayar:** etkinliğin **Ayarlar** sekmesinde "Kişisel e-postayla başvuruya izin ver" (`EventSettings.allowPersonalEmail`).
-   Varsayılan kapalıdır; kopyalanan etkinlikte de kapalı başlar. Kapalıyken hiçbir şey değişmez.
-2. **Kayıt:** yayındaki en az bir etkinlikte açıksa `/kayit` sayfasının "Öğrenciyim" yolunda "Okul e-postama ulaşamıyorum"
-   seçeneği çıkar. Kişisel e-posta, okul e-postası ve öğrenci numarası istenir. Doğrulama bağlantısı **yalnızca kişisel
-   adrese** gider. Okul adresinin alan adı bugünkü kuralla denetlenir (yayındaki etkinliklerin izin verdiği alan adı, tam
-   eşleşme); kişisel adres bir okul alan adı olamaz. Kayıt hız sınırı öğrenci ve ekip kaydıyla ortaktır.
-3. **Beyan, doğrulama değil:** okul adresi ve numara `User.schoolEmail` ve `User.claimedStudentNumber` sütunlarına yazılır
-   (ikisi de benzersiz). Bunlar `User.email` ve `User.studentNumber` ile çakışmaz; böylece başkasının adresini yazan biri
-   o öğrencinin kaydını kilitleyemez: adresin gerçek sahibi okul e-postasını doğrulayarak normal yoldan kayıt olabilir.
-   Aynı okul adresi ya da numarayla ikinci kişisel hesap açılamaz; kişisel yolda okul adresi ya da numara başka bir
-   hesapta (beyan ya da gerçek) varsa kayıt reddedilir. Bütün çakışmalarda aynı genel mesaj gösterilir; hangi bilginin
-   kimde olduğu söylenmez.
-4. **"Öğrenciliği doğrulanmadı":** bu hesap yalnızca ayarı açık etkinliğe, okul adresi o etkinliğin alan adına uyuyorsa ve
-   başvurudaki numara beyan edilen numarayla aynıysa başvurabilir. Transkript zaten zorunludur. Numara hesaba
-   (`User.studentNumber`) yazılmaz; profilden değiştirilemez.
-5. **Organizatör:** başvuru listesinde "kişisel e-posta · öğrencilik doğrulanmadı" rozeti, başvuru ekranında beyan edilen
+1. **Doğrulama ekranı (`/eposta-bekleniyor`):** kayıttan hemen sonra ve e-postası doğrulanmamış hesapla girişte, bütün
+   rollerde açılır; panelde de bağlantısı vardır. Doğrulama e-postası kuyruğa hesapla aynı transaction'da yazılır ve
+   cevaptan sonra gönderilir: gönderim hata verse de hesap kalır ve bu ekran açılır (son gönderim başarısızsa ekran
+   bunu söyler). Kayıttan sonra oturum açılamazsa kişi giriş sayfasına yönlenir; giriş yapınca aynı ekrana gelir.
+2. **"Doğrulama mailine ulaşamadım"** düğmesi iki seçenek açar: **Tekrar gönder** (aynı adrese yeni bağlantı, eskiler
+   geçersiz; saatte en fazla 3) ve **Kişisel e-postamla devam et**.
+3. **Kişisel e-postamla devam et:** kişisel adres istenir, doğrulama oraya gider ve sonraki girişler bu adresle yapılır.
+   Öğrenciden ayrıca öğrenci numarası istenir; ilk yazdığı okul adresi `User.schoolEmail`, numara
+   `User.claimedStudentNumber` sütununa "doğrulanmadı" olarak taşınır. Kimse formu baştan doldurmaz. Öğrencinin kişisel
+   adresi okul alan adında olamaz. Ekip hesabında (rol isteği olan hesap) yalnızca giriş adresi değişir.
+4. **Güvenlik:** yalnızca e-postası doğrulanmamış, kendi kaydıyla açılmış (şifresi olan) etkin hesapta; kaydı yapan
+   oturumdan (`Session.viaRegistration`) şifresiz, sonradan girişle açılmış oturumdan doğru şifreyle. Değişiklikte eski
+   doğrulama ve şifre sıfırlama bağlantıları geçersiz olur, diğer oturumlar kapanır; yeni adres doğrulanana kadar hesap
+   doğrulanmış sayılmaz (başvuru ve rol onayı yapılamaz). Kişi başına saatte 5, IP başına saatte 20 deneme (yanlış şifre
+   de sayılır). Değişiklik koşullu yazılır (`emailVerifiedAt IS NULL` ve eski adres); arada doğrulanırsa yazılmaz.
+5. **Tekillik ve kilitleme koruması:** okul adresi ve numara ayrı, benzersiz sütunlardadır; `User.email` ve
+   `User.studentNumber` ile çakışmaz. Böylece başkasının okul adresiyle kayıt olup kişisel adrese geçen biri o öğrencinin
+   kaydını kilitleyemez: adres `User.email`'den çıkar ve gerçek sahibi okul e-postasını doğrulayarak normal yoldan kayıt
+   olabilir. Kişisel adres başka bir hesabın adresi ya da beyanıysa, okul adresi başka bir hesapta beyan edilmişse ya da
+   numara başka bir hesapta (beyan ya da gerçek) varsa geçiş reddedilir. Bütün çakışmalarda aynı genel mesaj gösterilir;
+   hangi bilginin kimde olduğu söylenmez.
+6. **"Öğrenciliği doğrulanmadı":** bu hesap her etkinliğe, okul adresi o etkinliğin alan adına uyuyorsa ve başvurudaki
+   numara beyan edilen numarayla aynıysa başvurabilir. Transkript zaten zorunludur. Numara hesaba (`User.studentNumber`)
+   yazılmaz; profilden değiştirilemez.
+7. **Organizatör:** başvuru listesinde "kişisel e-posta · öğrencilik doğrulanmadı" rozeti, başvuru ekranında beyan edilen
    okul adresi ve numarasıyla bir uyarı görür. Transkripti inceleyip **Öğrenciliği doğrula** ya da **Öğrenciliği reddet**
    der. Ret başvuruyu gerekçesiyle reddeder ve adaya e-posta gider. Doğrulama, okul adresi ya da numara o arada başka
    bir hesapta doğrulanmışsa reddedilir (organizasyon ekibi kişiyle görüşür).
-6. **Sunucu kuralı:** doğrulanmamış başvuru kabul edilemez, asil ya da yedek yapılamaz (`applyDecision`; elle karar,
+8. **Sunucu kuralı:** doğrulanmamış başvuru kabul edilemez, asil ya da yedek yapılamaz (`applyDecision`; elle karar,
    sıralamayı uygulama ve yedekten otomatik davet). Kabul ya da yedek yapılmış başvurunun doğrulaması geri alınamaz.
-7. **Denetim kaydı:** `account.personal_email_registered` (yalnızca okul alan adı yazılır, adresin kendisi değil),
-   `application.created` (`studentVerified: false`), `application.student_verified` (önce/sonra) ve
-   `application.student_rejected`.
-8. **Gösterim:** okul adresi hiçbir ekranda doğrulanmış gibi gösterilmez: profilde "Okul e-postası (beyan) · Doğrulanmadı",
-   panelde ve başvuru formunda açıklama, Kullanıcılar listesinde rozet.
+9. **Denetim kaydı:** `account.verification_email_changed` (önce/sonra yalnızca alan adları, hesap türü ve kayıt
+   oturumundan mı yapıldığı; adreslerin kendisi yazılmaz), `application.created` (`studentVerified: false`),
+   `application.student_verified` (önce/sonra) ve `application.student_rejected`. Önceki sürümde kayıt formundan açılmış
+   hesapların `account.personal_email_registered` kayıtları olduğu gibi kalır.
+10. **Gösterim:** okul adresi hiçbir ekranda doğrulanmış gibi gösterilmez: doğrulama ekranında, profilde "Okul e-postası
+    (beyan) · Doğrulanmadı", panelde ve başvuru formunda açıklama, Kullanıcılar listesinde rozet.
 
-Kurallar: `src/modules/accounts/personal-email-rules.ts` (birim testli), kayıt `register.ts`, sunucu kuralı
-`applications/selection-service.ts` ve `evaluation.ts`. Migrasyon: `20261225120000_kisisel_eposta` (yalnızca sütun ve
-benzersiz indeks ekler; var olan veriye dokunmaz).
+Kurallar: `src/modules/accounts/personal-email-rules.ts` (birim testli), geçiş `verify-email-change.ts`, ekran
+`src/app/eposta-bekleniyor/`, kayıt `register.ts`, sunucu kuralı
+`applications/selection-service.ts` ve `evaluation.ts`. Migrasyonlar: `20261225120000_kisisel_eposta` (beyan sütunları ve
+benzersiz indeksler) ve `20261226120000_eposta_ikinci_yol` (etkinlik ayarı `allowPersonalEmail` sütununu siler,
+`Session.viaRegistration` ekler; hesaplar, beyanlar ve başvurular değişmez).
 
 **Bilinen sınırlılık:** Üniversitenin öğrenci bilgi sistemiyle (OBS) entegrasyon yoktur. E-posta doğrulaması adresin kişiye ait olduğunu kanıtlar; öğrencilik durumu (sınıf, not ortalaması) organizatör tarafından yüklenen transkript üzerinden kontrol edilir ve başvuruda `studentVerifiedAt` alanıyla işaretlenir.
 
@@ -113,7 +126,7 @@ Organizatör ekranları: **Başvurular**, **Seçim**, **Puanlama**, **E-postalar
 1. **Seçim** sekmesi her kategoride puan sırasını ve planı gösterir: boş kontenjan kadar kabul, yedek sayısı kadar yedek, kalanlar ret. Eşitlikte motivasyon, sonra başvuru zamanı belirler.
 2. "Sıralamaya göre sonuçları uygula" her kararı ayrı bir transaction'da uygular ve adaylara e-posta kuyruğa eklenir.
 3. **Elle karar:** Sıralamadan farklı bir karar verilirse gerekçe zorunludur; gerekçe başvuruya ve işlem kaydına yazılır.
-3a. **Öğrencilik doğrulaması:** kişisel e-postayla kayıt olmuş adayın öğrenciliği doğrulanmadan kabul ya da yedek kararı verilemez; sıralama planı ve yedekten otomatik davet bu adayları atlar (bkz. "Okul e-postasına ulaşamayan öğrenci").
+3a. **Öğrencilik doğrulaması:** kişisel e-postayla devam eden adayın öğrenciliği doğrulanmadan kabul ya da yedek kararı verilemez; sıralama planı ve yedekten otomatik davet bu adayları atlar (bkz. "Doğrulama mailine ulaşamayan kişi").
 4. **Kontenjan koruması (kabul testi 02):** Kabul işlemi transaction içinde etkinliğin ayar satırını kilitler (`SELECT ... FOR UPDATE`), dolu yerleri ondan sonra sayar. İki organizatör aynı anda son yeri verirse ikincisi "kontenjan dolu" hatası alır.
 5. **Katılım daveti:** Kabul edilen adaya, ayarlardaki gün sayısı kadar geçerli bir bağlantı gider (`/davet?token=...`). Aday "Katılıyorum" ya da "Katılamıyorum" der. Katılan adaya "katılımcı" rolü verilir.
 6. **Tek kullanımlık bağlantı (kabul testi 05):** Veritabanında yalnızca token özeti tutulur; cevap verilince özet silinir. Aynı bağlantı ikinci kez açılırsa "geçersiz" denir.
