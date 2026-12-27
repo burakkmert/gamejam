@@ -11,6 +11,7 @@ import { flushEmailsAfterResponse } from "@/lib/mail/dispatch";
 import { emailSwitchSchema } from "@/modules/accounts/personal-email-rules";
 import { resendVerification } from "@/modules/accounts/register";
 import { switchToPersonalEmail } from "@/modules/accounts/verify-email-change";
+import { mailNotice } from "@/lib/mail/status";
 
 async function currentSession() {
   const current = await getCurrentSession();
@@ -29,7 +30,10 @@ export async function resendFromScreenAction(): Promise<FormState> {
     return errorToFormState(err);
   }
   flushEmailsAfterResponse();
-  return { done: true, message: `Yeni doğrulama bağlantısı ${email} adresine gönderildi. Önceki bağlantılar artık çalışmaz.` };
+  return { done: true, message: mailNotice(
+      `Yeni doğrulama bağlantısı ${email} adresine gönderildi. Önceki bağlantılar artık çalışmaz.`,
+      "Yeni doğrulama bağlantısı oluşturuldu ama e-posta gönderimi henüz açılmadı; açılınca gönderilecek. Önceki bağlantılar artık çalışmaz.",
+    ) };
 }
 
 /** "Kişisel e-postamla devam et": doğrulama kişisel adrese gider, sonraki girişler bu adresle yapılır. */
@@ -51,6 +55,9 @@ export async function switchEmailAction(_p: FormState, formData: FormData): Prom
   revalidatePath("/eposta-bekleniyor");
   return {
     done: true,
-    message: `Doğrulama bağlantısı ${email} adresine gönderildi. Bundan sonra bu adresle giriş yapın.`,
+    message: mailNotice(
+      `Doğrulama bağlantısı ${email} adresine gönderildi. Bundan sonra bu adresle giriş yapın.`,
+      "Adresiniz değişti; e-posta gönderimi henüz açılmadı, doğrulama bağlantısı açılınca gönderilecek. Bundan sonra bu adresle giriş yapın.",
+    ),
   };
 }

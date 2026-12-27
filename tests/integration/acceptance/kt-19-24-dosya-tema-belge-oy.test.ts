@@ -5,7 +5,7 @@ import { afterAll, afterEach, expect, it, vi } from "vitest";
 import { db, describeDb } from "../helpers";
 import { application, cleanup, event, game, member, team, user } from "./fixtures";
 
-const s3 = vi.hoisted(() => ({ putObject: vi.fn(async () => undefined), getGameObject: vi.fn(async (key: string): Promise<Uint8Array | null> => (key ? null : null)) }));
+const s3 = vi.hoisted(() => ({ putObject: vi.fn(async () => undefined), getGameObjectStream: vi.fn(async (key: string): Promise<{ body: ReadableStream; size: number | null } | null> => (key ? null : null)) }));
 vi.mock("@/lib/storage/s3", async (orig) => ({ ...(await orig<typeof import("@/lib/storage/s3")>()), ...s3 }));
 
 afterAll(cleanup);
@@ -170,7 +170,12 @@ describeDb("KT-23 HTML5 oyun izoledir", () => {
     const v = await prisma.gameVersion.create({
       data: { gameId: g.id, number: 1, kind: "HTML5", storagePrefix: `games/${g.id}/1`, entryPath: "index.html", createdById: p.user.id },
     });
-    s3.getGameObject.mockImplementation(async (key: string) => (key.endsWith("/index.html") ? new TextEncoder().encode("<h1>oyun</h1>") : null));
+    // Oyun dosyası akış olarak gönderilir (Vercel'in 4,5 MB yanıt sınırı akışlı yanıta uygulanmaz).
+    s3.getGameObjectStream.mockImplementation(async (key: string) => {
+      if (!key.endsWith("/index.html")) return null;
+      const bytes = new TextEncoder().encode("<h1>oyun</h1>");
+      return { body: new Blob([bytes]).stream(), size: bytes.length };
+    });
 
     const call = (host: string, token: string, path: string[]) =>
       GET(new Request(`http://${host}/oyun-dosyasi/${token}/${path.join("/")}`, { headers: { host } }), { params: Promise.resolve({ token, path }) });
@@ -178,6 +183,8 @@ describeDb("KT-23 HTML5 oyun izoledir", () => {
 
     const ok = await call("oyun.test.local", token, ["index.html"]);
     expect(ok.status).toBe(200);
+    expect(await ok.text()).toBe("<h1>oyun</h1>");
+    expect(ok.headers.get("content-length")).toBe("13");
     const csp = ok.headers.get("content-security-policy")!;
     expect(csp).toContain("sandbox allow-scripts");
     expect(csp).not.toContain("allow-same-origin");

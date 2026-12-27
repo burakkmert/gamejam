@@ -107,6 +107,7 @@ async function PanelContent() {
               <CardLink href="/yonetim/kullanicilar">Kullanıcılar</CardLink>
               <CardLink href="/yonetim/kullanicilar#istekler">Bekleyen istekler ({pendingRequestCount})</CardLink>
               <CardLink href="/yonetim/fakulteler">Fakülteler</CardLink>
+              {user.isSystemAdmin && <CardLink href="/yonetim/eposta">E-posta durumu</CardLink>}
             </RoleCard>
           )}
           {show("organizer") && (

@@ -12,6 +12,7 @@ import { prepareInviteMail } from "@/modules/accounts/invite-send";
 import type { EmailStatus, Prisma } from "@/generated/prisma/client";
 import { DEMO_ADDRESS_NOT_SENT, isDemoAddress } from "./demo-address";
 import type { Mailer } from "./mailer";
+import { mailEnabled } from "./status";
 import { MAX_EMAIL_ATTEMPTS, processEmailQueue, type QueuedEmail, type QueueStore } from "./queue-core";
 
 export { MAX_EMAIL_ATTEMPTS, type QueuedEmail };
@@ -25,11 +26,21 @@ export function emailData(email: QueuedEmail): Prisma.EmailMessageUncheckedCreat
     subject: email.subject,
     text: email.text,
     html: email.html ?? null,
+    expiresAt: email.expiresAt ?? null,
+    // Gönderim sırası uygulamanın saatine göre yazılır. Veritabanının varsayılanı (CURRENT_TIMESTAMP)
+    // veritabanı sunucusunun saatidir; o saat ileri giderse (ör. Docker/WSL saat kayması) cevaptan hemen
+    // sonra çalışan gönderim e-postayı "henüz sırası gelmemiş" sayıyordu.
+    sendAfter: new Date(),
   };
 }
 
 export async function enqueueEmail(email: QueuedEmail): Promise<void> {
   await prisma.emailMessage.create({ data: emailData(email) });
+}
+
+/** E-postayı göndermek yerine kuyruğa yazan Mailer (ör. şifre sıfırlama). Gönderim cevaptan sonra yapılır. */
+export function queueMailer(kind: string): Mailer {
+  return { send: (message) => enqueueEmail({ kind, ...message }) };
 }
 
 export const prismaQueueStore: QueueStore = {
@@ -68,8 +79,16 @@ export const prismaQueueStore: QueueStore = {
   },
 };
 
-export function sendQueuedEmails(mailer: Mailer, options: { limit?: number } = {}) {
-  return processEmailQueue(mailer, prismaQueueStore, options);
+/**
+ * Sırası gelen e-postaları gönderir. E-posta gönderimi kapalıysa (SMTP ayarı yok, lib/mail/status.ts) kuyruğa
+ * hiç dokunulmaz: e-postalar deneme hakkı harcamadan bekler.
+ */
+export async function sendQueuedEmails(
+  mailer: Mailer,
+  options: { limit?: number; enabled?: boolean } = {},
+): Promise<{ sent: number; failed: number; disabled?: true }> {
+  if (!(options.enabled ?? mailEnabled())) return { sent: 0, failed: 0, disabled: true };
+  return processEmailQueue(mailer, prismaQueueStore, { limit: options.limit });
 }
 
 /** Organizatör yeniden gönderebilir mi? Sıradaki ve şu an gönderilmekte olan e-posta için hayır. */

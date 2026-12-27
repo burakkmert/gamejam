@@ -6,7 +6,14 @@
 // (birden çok vekil zincirinde vekil sunucu başlığı kendisi yazmalı ve dışarıdan geleni silmelidir).
 // Hız sınırı katmanı (proxy.ts, request-limit.ts) aynı kuralı kullanır.
 
-export function getClientIp(headers: Pick<Headers, "get">): string | null {
+// Vercel'de (VERCEL=1) X-Forwarded-For'u Vercel'in kendisi yazar (dışarıdan geleni silip üzerine yazar);
+// gerçek adres ayrıca X-Vercel-Forwarded-For'dadır ve önce o okunur. Vercel dışında bu başlık istemci tarafından
+// uydurulabileceği için hiç okunmaz.
+export function getClientIp(headers: Pick<Headers, "get">, env: Record<string, string | undefined> = process.env): string | null {
+  if (env.VERCEL) {
+    const vercel = headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+    if (vercel) return vercel;
+  }
   const forwarded = headers.get("x-forwarded-for");
   const last = forwarded
     ?.split(",")

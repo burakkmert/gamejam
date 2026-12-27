@@ -1,11 +1,19 @@
 // Yükleme ilerlemesi için form gönderimi (bkz. lib/upload-progress.ts). Yeni bir iş kuralı yoktur:
 // formun kendi server action'ı aynen çağrılır. Oturum, yetki, kota, dosya denetimi (imza, boyut, virüs
 // taraması) ve hız sınırı action'ın çağırdığı servislerde uygulanır; burada ayrıca Origin denetlenir.
+//
+// Dosyalar bu isteğin gövdesinde gelmez (Vercel'de en fazla 4,5 MB): tarayıcı onları önce depoya, geçici alana
+// yükler (api/yukleme/hazirla). Formda yalnızca yükleme kimlikleri gelir; burada geçici dosyalar okunup formun
+// alanlarına konur, işlem bittikten sonra (başarılı ya da değil) geçici dosyalar silinir.
 
 import { NextResponse, type NextRequest } from "next/server";
 import { appUrl } from "@/lib/app-url";
 import type { FormState } from "@/lib/form-state";
-import { isSameOrigin, parseUploadTarget, type UploadOperation } from "@/lib/upload-progress";
+import { getCurrentSession } from "@/lib/auth/server";
+import { ValidationError } from "@/lib/errors";
+import { materializeDirectUploads } from "@/lib/storage/direct-upload";
+import { DIRECT_UPLOAD_PREFIX, isSameOrigin, parseUploadTarget, type UploadOperation } from "@/lib/upload-progress";
+import { nextSignal } from "./signal";
 import { submitApplicationAction } from "@/app/etkinlik/[slug]/basvuru/actions";
 import { uploadAction } from "@/app/etkinlik/[slug]/galeri/actions";
 import { addMaterialAction } from "@/app/etkinlik/[slug]/program/actions";
@@ -31,13 +39,6 @@ const ACTIONS: Record<UploadOperation, Run> = {
 
 const json = (body: FormState, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-/** Next.js'in yönlendirme ve "bulunamadı" sinyalleri (ör. oturum yoksa requireUser giriş sayfasına yönlendirir). */
-function nextSignal(err: unknown): "redirect" | "not-found" | null {
-  const digest = err && typeof err === "object" && "digest" in err ? String((err as { digest: unknown }).digest) : "";
-  if (digest.startsWith("NEXT_REDIRECT")) return "redirect";
-  if (digest.startsWith("NEXT_HTTP_ERROR_FALLBACK;404") || digest === "NEXT_NOT_FOUND") return "not-found";
-  return null;
-}
 
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request.headers.get("origin"), appUrl())) {
@@ -53,7 +54,18 @@ export async function POST(request: NextRequest) {
     return json({ message: "Form verisi okunamadı." }, 400);
   }
 
+  let cleanup = async () => {};
   try {
+    if ([...formData.keys()].some((k) => k.startsWith(DIRECT_UPLOAD_PREFIX))) {
+      const current = await getCurrentSession();
+      if (!current) return json({ message: "Oturumunuz kapanmış; lütfen yeniden giriş yapın." }, 401);
+      try {
+        ({ cleanup } = await materializeDirectUploads(formData, current.user.id, target));
+      } catch (err) {
+        if (err instanceof ValidationError) return json({ message: err.message, fieldErrors: err.fieldErrors }, 400);
+        throw err;
+      }
+    }
     return json(await ACTIONS[target.islem](target.args, formData));
   } catch (err) {
     const signal = nextSignal(err);
@@ -61,5 +73,7 @@ export async function POST(request: NextRequest) {
     if (signal === "not-found") return json({ message: "Kayıt bulunamadı." }, 404);
     console.error(err);
     return json({ message: "Beklenmeyen bir hata oluştu." }, 500);
+  } finally {
+    await cleanup();
   }
 }

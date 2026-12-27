@@ -68,9 +68,15 @@ services:
       retries: 10
       start_period: 180s
 
+  # Uygulamanın gönderdiği e-postalar. Kalıcı diskte tutulur: Docker ya da bilgisayar yeniden başlayınca
+  # gönderilmiş ("SENT") e-postalar kaybolmaz (yoksa kuyrukta gönderildi görünen e-posta Mailpit'te bulunmaz).
   mail:
     image: axllent/mailpit:latest
     restart: unless-stopped
+    environment:
+      MP_DATABASE: /data/mailpit.db
+    volumes:
+      - mail-data:/data
     ports:
       - "${MAIL_SMTP_PORT:-1025}:1025"
       - "${MAIL_UI_PORT:-8025}:8025"
@@ -78,4 +84,5 @@ services:
 volumes:
   db-data:
   storage-data:
+  mail-data:
   clamav-data:

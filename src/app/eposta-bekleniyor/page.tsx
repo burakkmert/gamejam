@@ -7,6 +7,7 @@ import { RoomPageHead } from "@/components/room/page-head";
 import { getCurrentSession } from "@/lib/auth/server";
 import { loadVerificationScreen } from "@/modules/accounts/verify-email-change";
 import { UnreachableMail } from "./unreachable-mail";
+import { mailEnabled } from "@/lib/mail/status";
 
 export const metadata: Metadata = { title: "E-postanızı doğrulayın" };
 
@@ -35,10 +36,17 @@ async function Content() {
   return (
     <>
       <div className="flex flex-col gap-2 text-sm">
-        <p>
-          Doğrulama bağlantısını <strong className="break-all">{screen.email}</strong> adresine gönderdik. Bağlantı 24 saat geçerlidir;
-          e-postanızdaki bağlantıyı açıp &ldquo;E-postamı doğrula&rdquo; düğmesine basın.
-        </p>
+        {mailEnabled() ? (
+          <p>
+            Doğrulama bağlantısını <strong className="break-all">{screen.email}</strong> adresine gönderdik. Bağlantı 24 saat geçerlidir;
+            e-postanızdaki bağlantıyı açıp &ldquo;E-postamı doğrula&rdquo; düğmesine basın.
+          </p>
+        ) : (
+          <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">
+            E-posta gönderimi henüz açılmadı. Doğrulama bağlantınız <strong className="break-all">{screen.email}</strong> için sırada
+            bekliyor ve e-posta açılınca gönderilecek. Bağlantının süresi o zamana kadar dolarsa buradan yenisini isteyin.
+          </p>
+        )}
         {screen.lastMailFailed && (
           <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">
             Son doğrulama e-postası gönderilemedi. Hesabınız açık; yeniden gönderebilir ya da kişisel e-postanızla devam edebilirsiniz.

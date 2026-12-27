@@ -51,9 +51,10 @@ export async function allowedStudentDomains(): Promise<string[]> {
   return rows.map((r) => r.allowedEmailDomain);
 }
 
-export function verifyMail(to: string, name: string, link: string) {
+export function verifyMail(to: string, name: string, link: string, expiresAt: Date | null = null) {
   return {
     kind: "account.verify",
+    expiresAt,
     to,
     subject: "E-posta adresinizi doğrulayın",
     text: [
@@ -138,6 +139,7 @@ async function createAccount(
   }
 
   const token = generateToken();
+  const expiresAt = new Date(Date.now() + VERIFY_TOKEN_TTL_MS);
   const passwordHash = await hashPassword(input.newPassword);
   try {
     const user = await prisma.$transaction(async (tx) => {
@@ -147,11 +149,11 @@ async function createAccount(
           userId: created.id,
           type: "EMAIL_VERIFY",
           tokenHash: hashToken(token),
-          expiresAt: new Date(Date.now() + VERIFY_TOKEN_TTL_MS),
+          expiresAt,
         },
       });
       await tx.emailMessage.create({
-        data: emailData(verifyMail(input.email, input.name, `${appUrl}/eposta-dogrula?token=${encodeURIComponent(token)}`)),
+        data: emailData(verifyMail(input.email, input.name, `${appUrl}/eposta-dogrula?token=${encodeURIComponent(token)}`, expiresAt)),
       });
       if (extra) await extra(tx, created.id);
       return created;
@@ -200,6 +202,7 @@ export async function resendVerification(userId: string, appUrl: string): Promis
   }
 
   const token = generateToken();
+  const expiresAt = new Date(Date.now() + VERIFY_TOKEN_TTL_MS);
   await prisma.$transaction([
     prisma.authToken.updateMany({ where: { userId, type: "EMAIL_VERIFY", usedAt: null }, data: { usedAt: new Date() } }),
     prisma.authToken.create({
@@ -207,11 +210,11 @@ export async function resendVerification(userId: string, appUrl: string): Promis
         userId,
         type: "EMAIL_VERIFY",
         tokenHash: hashToken(token),
-        expiresAt: new Date(Date.now() + VERIFY_TOKEN_TTL_MS),
+        expiresAt,
       },
     }),
     prisma.emailMessage.create({
-      data: emailData(verifyMail(user.email, user.name, `${appUrl}/eposta-dogrula?token=${encodeURIComponent(token)}`)),
+      data: emailData(verifyMail(user.email, user.name, `${appUrl}/eposta-dogrula?token=${encodeURIComponent(token)}`, expiresAt)),
     }),
   ]);
 }

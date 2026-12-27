@@ -22,6 +22,7 @@ import {
 } from "@/modules/events/event.schema";
 import { PHASE_ORDER, type PhaseRange } from "@/modules/events/phases";
 import * as events from "@/modules/events/service";
+import { mailNotice } from "@/lib/mail/status";
 
 /** Ortak akış: yetki kontrolü → işlem → sayfaları yenile → başarı mesajı. */
 async function run(
@@ -78,7 +79,10 @@ export async function assignRoleAction(eventId: string, _p: FormState, formData:
     const input = parseForm(eventRoleInviteSchema, formData);
     const outcome = await assignRoleOrInvite(actor, input);
     return outcome === "invited"
-      ? `Hesap açıldı, rol verildi ve davet ${input.email} adresine gönderildi. Kişi şifresini e-postadaki bağlantıyla belirleyecek.`
+      ? mailNotice(
+          `Hesap açıldı, rol verildi ve davet ${input.email} adresine gönderildi. Kişi şifresini e-postadaki bağlantıyla belirleyecek.`,
+          "Hesap açıldı ve rol verildi. E-posta gönderimi henüz açılmadı; davet açılınca gönderilecek.",
+        )
       : "Rol atandı.";
   });
   if (result.done) flushEmailsAfterResponse();
@@ -89,7 +93,7 @@ export async function assignRoleAction(eventId: string, _p: FormState, formData:
 export async function resendInviteAction(eventId: string, userId: string) {
   const result = await run(eventId, "event.roles.assign", async (actor) => {
     await resendInviteForEvent(actor, userId);
-    return "Davet yeniden gönderildi; önceki bağlantı artık çalışmaz.";
+    return mailNotice("Davet yeniden gönderildi; önceki bağlantı artık çalışmaz.", "Davet yenilendi ama e-posta gönderimi henüz açılmadı; açılınca gönderilecek.");
   });
   if (result.done) flushEmailsAfterResponse();
   return result;

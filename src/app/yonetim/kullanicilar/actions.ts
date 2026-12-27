@@ -11,6 +11,7 @@ import { inviteUser, resendInviteAsAdmin } from "@/modules/accounts/invite";
 import { inviteSchema } from "@/modules/accounts/invite-rules";
 import { setUserActive } from "@/modules/accounts/profile";
 import { decideRoleRequestAsAdmin } from "@/modules/accounts/role-requests";
+import { mailNotice } from "@/lib/mail/status";
 
 export async function setUserActiveAction(targetId: string, active: boolean): Promise<FormState> {
   try {
@@ -37,7 +38,10 @@ export async function inviteUserAction(_p: FormState, formData: FormData): Promi
   }
   flushEmailsAfterResponse();
   revalidatePath("/yonetim/kullanicilar");
-  return { done: true, message: `Davet ${email} adresine gönderildi. Kişi şifresini e-postadaki bağlantıyla belirleyecek.` };
+  return { done: true, message: mailNotice(
+      `Davet ${email} adresine gönderildi. Kişi şifresini e-postadaki bağlantıyla belirleyecek.`,
+      "Hesap açıldı. E-posta gönderimi henüz açılmadı; davet açılınca gönderilecek.",
+    ) };
 }
 
 export async function resendInviteAction(targetId: string): Promise<FormState> {
@@ -49,7 +53,7 @@ export async function resendInviteAction(targetId: string): Promise<FormState> {
   }
   flushEmailsAfterResponse();
   revalidatePath("/yonetim/kullanicilar");
-  return { done: true, message: "Davet yeniden gönderildi; önceki bağlantı artık çalışmaz." };
+  return { done: true, message: mailNotice("Davet yeniden gönderildi; önceki bağlantı artık çalışmaz.", "Davet yenilendi ama e-posta gönderimi henüz açılmadı; açılınca gönderilecek.") };
 }
 
 /** Kayıtla gelen rol isteğini onaylar ya da reddeder. Kişiye sonuç e-postayla gider. */

@@ -93,22 +93,21 @@ export function createPasswordService(deps: PasswordDeps) {
       if ((await deps.store.countResetTokensSince(user.id, since)) >= MAX_RESET_REQUESTS_PER_HOUR) return;
 
       const token = generateToken();
-      await deps.store.createResetToken({
-        userId: user.id,
-        tokenHash: hashToken(token),
-        expiresAt: new Date(current.getTime() + RESET_TOKEN_TTL_MS),
-      });
+      const expiresAt = new Date(current.getTime() + RESET_TOKEN_TTL_MS);
+      await deps.store.createResetToken({ userId: user.id, tokenHash: hashToken(token), expiresAt });
 
       const link = `${deps.appUrl}/sifre-sifirla?token=${encodeURIComponent(token)}`;
       try {
-        await deps.mailer.send(
-          passwordResetMail({
+        // Bağlantının süresi e-postayla birlikte kuyruğa yazılır: gönderim gecikirse süresi dolmuş bağlantı gitmez.
+        await deps.mailer.send({
+          ...passwordResetMail({
             to: user.email,
             name: user.name,
             link,
             validMinutes: RESET_TOKEN_TTL_MS / 60000,
           }),
-        );
+          expiresAt,
+        });
       } catch (err) {
         // Gönderim hatası kullanıcıya yansıtılmaz: yansıtılsaydı adresin kayıtlı olduğu anlaşılırdı.
         log(err);

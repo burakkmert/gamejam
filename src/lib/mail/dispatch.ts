@@ -6,11 +6,13 @@
 
 import { after } from "next/server";
 import { backgroundMode } from "@/lib/background";
+import { mailEnabled } from "./status";
 import { sendQueuedEmails } from "./queue";
 import { smtpMailer } from "./smtp";
 
 export function flushEmailsAfterResponse(): void {
-  if (backgroundMode() === "cron") return;
+  // E-posta gönderimi kapalıysa (SMTP yok) kuyruk beklemede kalır; deneme hakkı harcanmaz.
+  if (backgroundMode() === "cron" || !mailEnabled()) return;
   after(async () => {
     try {
       await sendQueuedEmails(smtpMailer);

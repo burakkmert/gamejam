@@ -53,7 +53,7 @@ npm run db:seed                   # örnek veri ve demo hesaplar
 npm run dev                       # http://localhost:3000
 ```
 
-Uygulamanın gönderdiği e-postalar http://localhost:8025 (Mailpit) adresinde görünür.
+Uygulamanın gönderdiği e-postalar http://localhost:8025 (Mailpit; `MAIL_UI_PORT` değiştirildiyse o port) adresinde görünür. E-posta gelmediyse kuyruğu `npm run jobs:run` ile işletin; gönderilemeyen e-postanın nedeni organizatörün E-postalar sekmesinde ve Yönetim → E-posta durumu sayfasında yazar.
 
 Bu portlardan biri başka bir projede kullanılıyorsa (`port is already allocated`), `.env` içinde `DB_PORT`,
 `DB_TEST_PORT`, `MAIL_SMTP_PORT` ve `MAIL_UI_PORT` ile başka port seçin; `DATABASE_URL`, `TEST_DATABASE_URL` ve

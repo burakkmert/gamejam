@@ -33,3 +33,13 @@ export function gamePlayUrl(versionId: string, entryPath: string, now: Date = ne
   const path = entryPath.split("/").map(encodeURIComponent).join("/");
   return `${gamesOrigin()}/oyun-dosyasi/${token}/${path}`;
 }
+
+/**
+ * İstek oyun adresine mi geldi? Oyun adresinde yalnızca /oyun-dosyasi sunulur (proxy.ts). Oyun adresi ana
+ * adresle aynı alan adındaysa (ayrı köken yoksa) hayır.
+ */
+export function isGamesHost(host: string | null, games: string = gamesOrigin(), app: string = appUrl()): boolean {
+  if (!host) return false;
+  const gamesHost = new URL(games).host.toLowerCase();
+  return gamesHost !== new URL(app).host.toLowerCase() && host.toLowerCase() === gamesHost;
+}

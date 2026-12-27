@@ -6,6 +6,7 @@ import { deleteSessionCookie, getCurrentSession, requireUser, sessions } from "@
 import { errorToFormState, type FormState } from "@/lib/form-state";
 import { flushEmailsAfterResponse } from "@/lib/mail/dispatch";
 import { resendVerification } from "@/modules/accounts/register";
+import { mailNotice } from "@/lib/mail/status";
 
 /** Çıkış: veritabanındaki oturumu siler, çerezi temizler. */
 export async function logoutAction(): Promise<void> {
@@ -24,5 +25,5 @@ export async function resendVerificationAction(): Promise<FormState> {
     return errorToFormState(err);
   }
   flushEmailsAfterResponse();
-  return { done: true, message: "Doğrulama bağlantısı e-posta adresinize gönderildi." };
+  return { done: true, message: mailNotice("Doğrulama bağlantısı e-posta adresinize gönderildi.") };
 }
