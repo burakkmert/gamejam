@@ -13,7 +13,7 @@ Arayüz bir **oyun odası** olarak tasarlandı: ana sayfada konsolda oynayan bir
 makineleri, kupa dolabı, fotoğraf ipi, görev haritası ve kaset rafı birer modüle açılır. Üst menü konsolun ön
 yüzüdür, bağlantıları kasetlerdir. Ayrıntı: [docs/design.md](docs/design.md).
 
-- **Canlı uygulama:** _yayına alındığında eklenecek_
+- **Canlı uygulama:** https://gamejam-site.vercel.app (HTML5 oyunlar ayrı adresten açılır: https://gamejam-oyun.vercel.app)
 - **Kaynak kod:** https://github.com/burakkmert/gamejam
 
 ## Özellikler
@@ -64,6 +64,10 @@ ve canlıya alma: [docs/deployment.md](docs/deployment.md).
 
 Hepsinin şifresi `GameJam-Demo-2027`. Bu şifre yalnızca yerel veritabanı içindir: veritabanı yerel değilse örnek
 veri ancak `DEMO_PASSWORD` ile verilen başka bir şifreyle yüklenir, aksi hâlde `npm run db:seed` hiçbir şey yazmadan durur.
+
+**Canlı sitede** aşağıdaki demo hesaplar ve üç örnek etkinlik (başvurusu açık, eğitim/yarışma aşamasında, arşivlenmiş)
+vardır. Yukarıdaki şifre canlıda çalışmaz; **canlı demo şifresi ayrıca verilir.** Gerçek yönetici hesabı demo
+hesaplardan ayrıdır ve `npm run admin:create` ile açılır.
 
 | Rol | E-posta |
 | --- | --- |
