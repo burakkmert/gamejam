@@ -2,15 +2,18 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  applicationStudentNotice,
   claimedNumberMismatch,
   EMAIL_SWITCH_CONFLICT,
   emailSwitchProblem,
   emailSwitchSchema,
   isUnverifiedStudent,
   needsStudentCheck,
+  panelStudentNotice,
   PERSONAL_OPTION,
   RESEND_OPTION,
   schoolEmailMatchesEvent,
+  STUDENT_VERIFIED_FOR_EVENT,
   studentCheckBlocksDecision,
   switchKind,
   UNREACHABLE_BUTTON,
@@ -191,5 +194,30 @@ describe("etkinlik ayarı", () => {
   it("'Kişisel e-postayla başvuruya izin ver' ayarı kaldırıldı: formdan gelse de saklanmaz", () => {
     expect(settingsSchema.parse(valid)).not.toHaveProperty("allowPersonalEmail");
     expect(settingsSchema.parse({ ...valid, allowPersonalEmail: "on" })).not.toHaveProperty("allowPersonalEmail");
+  });
+});
+
+describe("öğrencilik notu gerçek duruma uyar", () => {
+  const personal = { schoolEmail: "ogr@ogr.balikesir.edu.tr" };
+  const normal = { schoolEmail: null };
+  const verified = { studentVerifiedAt: new Date("2027-01-10T10:00:00Z") };
+  const pending = { studentVerifiedAt: null };
+
+  it("başvuru sayfası: onaylandıysa 'onaylandı', onaylanmadıysa ya da başvuru yoksa uyarı, normal hesapta hiçbiri", () => {
+    expect(applicationStudentNotice(personal, verified)).toBe("verified");
+    expect(applicationStudentNotice(personal, pending)).toBe("unverified");
+    expect(applicationStudentNotice(personal, null)).toBe("unverified");
+    expect(applicationStudentNotice(normal, verified)).toBeNull();
+    expect(applicationStudentNotice(normal, null)).toBeNull();
+    expect(STUDENT_VERIFIED_FOR_EVENT).toBe("Öğrenciliğiniz bu etkinlik için onaylandı.");
+  });
+
+  it("panel: onaylanan etkinlikler listelenir; uyarı yalnızca onay bekleyen başvuru varsa ya da hiç onay yoksa", () => {
+    const app = (name: string, v: { studentVerifiedAt: Date | null }) => ({ ...v, event: { name } });
+    expect(panelStudentNotice(normal, [app("Jam", verified)])).toBeNull();
+    expect(panelStudentNotice(personal, [])).toEqual({ verifiedEvents: [], warnUnverified: true });
+    expect(panelStudentNotice(personal, [app("Jam", pending)])).toEqual({ verifiedEvents: [], warnUnverified: true });
+    expect(panelStudentNotice(personal, [app("Jam", verified)])).toEqual({ verifiedEvents: ["Jam"], warnUnverified: false });
+    expect(panelStudentNotice(personal, [app("Jam", verified), app("Kamp", pending)])).toEqual({ verifiedEvents: ["Jam"], warnUnverified: true });
   });
 });

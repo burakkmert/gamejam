@@ -12,6 +12,7 @@ import { fileUrl } from "@/lib/storage/files";
 import { CATEGORY_OPTIONS } from "@/modules/applications/application.schema";
 import { fieldName, type DynamicField } from "@/modules/applications/dynamic-fields";
 import { APPLICATION_STATUS_LABELS } from "@/modules/applications/eligibility";
+import { applicationStudentNotice, STUDENT_VERIFIED_FOR_EVENT } from "@/modules/accounts/personal-email-rules";
 import { getRoleView } from "@/modules/accounts/role-view";
 import { loadApplyContext } from "@/modules/applications/service";
 import { getEventBySlug } from "@/modules/events/queries";
@@ -82,6 +83,7 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
 
   const ctx = await loadApplyContext(event.id, session.user);
   const existing = ctx.existing;
+  const studentNotice = applicationStudentNotice(ctx.account, existing);
   const answerOf = (fieldId: string) => existing?.answers.find((a) => a.fieldId === fieldId)?.value;
   // Karakter kartının saydığı zorunlu alanlar (forma alan eklenmez; yalnızca mevcut name değerleri okunur).
   const requiredNames = [
@@ -125,7 +127,13 @@ async function Content({ params }: { params: Promise<{ slug: string }> }) {
         </p>
       )}
 
-      {ctx.personalAccount && !ctx.blocker && (
+      {studentNotice === "verified" && (
+        <p role="status" className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900 dark:border-emerald-400/50 dark:bg-emerald-950/50 dark:text-emerald-200">
+          {STUDENT_VERIFIED_FOR_EVENT}
+        </p>
+      )}
+
+      {studentNotice === "unverified" && !ctx.blocker && (
         <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
           Kişisel e-postayla devam ediyorsunuz; öğrenciliğiniz doğrulanmadı. Organizasyon ekibi yüklediğiniz transkripti inceleyip
           öğrenciliğinizi onaylamadan başvurunuz kabul edilemez. Öğrenci numaranız kayıtta beyan ettiğinizle aynı olmalı.

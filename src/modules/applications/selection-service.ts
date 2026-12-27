@@ -228,28 +228,67 @@ export async function rejectStudent(actor: EventActor, applicationId: string, ap
 
 export const INVALID_INVITE = "Davet bağlantısı geçersiz, daha önce kullanılmış ya da süresi dolmuş.";
 
-/** Davet sayfası için: token geçerliyse başvuru özeti. */
-export async function findInvitation(token: string) {
-  const application = await prisma.application.findUnique({
-    where: { inviteTokenHash: hashToken(token) },
-    include: { event: { select: { name: true, slug: true } } },
-  });
-  if (!application || application.status !== "ACCEPTED") return null;
-  if (application.inviteExpiresAt && application.inviteExpiresAt < new Date()) return null;
-  return application;
+export const INVITE_ACCEPTED_MESSAGE = "Katılımınız onaylandı. Etkinlikte görüşmek üzere! Panelinizden programı takip edebilirsiniz.";
+export const INVITE_DECLINED_MESSAGE = "Cevabınız kaydedildi. Yeriniz yedek listedeki adaya verilecek.";
+
+/** Cevaplanmış davetin bağlantısı yeniden açılınca ya da ikinci kez cevap gönderilince. */
+export function alreadyAnsweredMessage(eventName: string, accepted: boolean): string {
+  return accepted
+    ? `Bu davet zaten cevaplandı: ${eventName} etkinliğine katılımınızı onayladınız. Cevap değiştirilemez.`
+    : `Bu davet zaten cevaplandı: ${eventName} etkinliğine katılamayacağınızı bildirdiniz. Cevap değiştirilemez.`;
 }
 
-/** Öğrencinin katılım cevabı. Token kullanılınca silinir; aynı bağlantı ikinci kez işe yaramaz. */
+export type InvitationView =
+  | { state: "open"; eventName: string; expiresAt: Date | null }
+  | { state: "answered"; eventName: string; accepted: boolean }
+  | { state: "invalid" };
+
+/**
+ * Davet sayfası için bağlantının durumu. Cevap verildikten sonra token'ın özeti saklanır (yalnızca
+ * "zaten cevaplandı" diyebilmek için); başvuru artık ACCEPTED olmadığından bağlantı ikinci cevabı kabul etmez.
+ */
+export async function findInvitation(token: string): Promise<InvitationView> {
+  const application = await prisma.application.findUnique({
+    where: { inviteTokenHash: hashToken(token) },
+    select: { status: true, inviteExpiresAt: true, event: { select: { name: true } } },
+  });
+  if (!application) return { state: "invalid" };
+  if (application.status === "CONFIRMED" || application.status === "DECLINED") {
+    return { state: "answered", eventName: application.event.name, accepted: application.status === "CONFIRMED" };
+  }
+  if (application.status !== "ACCEPTED") return { state: "invalid" };
+  if (application.inviteExpiresAt && application.inviteExpiresAt < new Date()) return { state: "invalid" };
+  return { state: "open", eventName: application.event.name, expiresAt: application.inviteExpiresAt };
+}
+
+/**
+ * Öğrencinin katılım cevabı. Tek kullanım: yalnızca ACCEPTED (cevap bekleyen) başvuru cevaplanabilir; cevaptan sonra
+ * aynı bağlantıyla gelen ikinci cevap "zaten cevaplandı" hatasıyla reddedilir ve hiçbir şey değişmez.
+ */
 export async function respondToInvitation(token: string, accept: boolean, appUrl: string): Promise<void> {
   const now = new Date();
   const result = await prisma.$transaction(async (tx) => {
-    const application = await tx.application.findUnique({ where: { inviteTokenHash: hashToken(token) } });
+    const application = await tx.application.findUnique({
+      where: { inviteTokenHash: hashToken(token) },
+      include: { event: { select: { name: true } } },
+    });
     if (!application) return null;
+    if (application.status === "CONFIRMED" || application.status === "DECLINED") {
+      throw new ConflictError(alreadyAnsweredMessage(application.event.name, application.status === "CONFIRMED"));
+    }
+    // Özet silinmez: bağlantı yeniden açılınca "zaten cevaplandı" yazabilmek için. Durum ACCEPTED'dan çıktığı için
+    // aynı bağlantı ikinci cevabı kabul etmez (eşzamanlı iki cevaptan yalnızca biri bu koşulu geçer).
     const updated = await tx.application.updateMany({
       where: { id: application.id, status: "ACCEPTED", inviteTokenHash: application.inviteTokenHash, inviteExpiresAt: { gt: now } },
-      data: { status: accept ? "CONFIRMED" : "DECLINED", respondedAt: now, inviteTokenHash: null },
+      data: { status: accept ? "CONFIRMED" : "DECLINED", respondedAt: now },
     });
-    if (updated.count !== 1) return null;
+    if (updated.count !== 1) {
+      const current = await tx.application.findUniqueOrThrow({ where: { id: application.id }, select: { status: true } });
+      if (current.status === "CONFIRMED" || current.status === "DECLINED") {
+        throw new ConflictError(alreadyAnsweredMessage(application.event.name, current.status === "CONFIRMED"));
+      }
+      return null;
+    }
     if (accept) {
       await tx.eventRoleAssignment.upsert({
         where: { eventId_userId_role: { eventId: application.eventId, userId: application.userId, role: "PARTICIPANT" } },

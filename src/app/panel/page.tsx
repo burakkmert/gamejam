@@ -6,6 +6,7 @@ import { ActionForm, SubmitButton } from "@/components/form";
 import { requireUser } from "@/lib/auth/server";
 import { prisma } from "@/lib/db";
 import { ROLE_REQUEST_STATUS_LABELS } from "@/modules/accounts/role-request-rules";
+import { panelStudentNotice } from "@/modules/accounts/personal-email-rules";
 import { myRoleRequests } from "@/modules/accounts/role-requests";
 import { roleViewFor } from "@/modules/accounts/role-view";
 import type { ViewSection } from "@/modules/accounts/role-view-rules";
@@ -58,6 +59,7 @@ async function PanelContent() {
     myRoleRequests(user.id),
   ]);
   const show = (s: ViewSection) => view.sections.includes(s);
+  const studentNotice = panelStudentNotice(account, applications);
   const eventsWith = (...wanted: string[]) => {
     const seen = new Map<string, (typeof roles)[number]["event"]>();
     for (const r of roles) if (wanted.includes(r.role) && !seen.has(r.event.slug)) seen.set(r.event.slug, r.event);
@@ -192,12 +194,25 @@ async function PanelContent() {
         </div>
       )}
 
-      {account.schoolEmail && (
-        <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Kişisel e-postayla devam ediyorsunuz; okul adresiniz ({account.schoolEmail}) ve öğrenciliğiniz doğrulanmadı. Etkinliklere
-          transkriptle başvurabilirsiniz; öğrenciliğinizi organizasyon ekibi transkripti inceleyerek doğrular.
+      {studentNotice && studentNotice.verifiedEvents.length > 0 && (
+        <p role="status" className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-400/50 dark:bg-emerald-950/50 dark:text-emerald-200">
+          Öğrenciliğiniz şu etkinlik{studentNotice.verifiedEvents.length > 1 ? "ler" : ""} için onaylandı:{" "}
+          <strong>{studentNotice.verifiedEvents.join(", ")}</strong>.
         </p>
       )}
+
+      {studentNotice?.warnUnverified &&
+        (studentNotice.verifiedEvents.length === 0 ? (
+          <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Kişisel e-postayla devam ediyorsunuz; okul adresiniz ({account.schoolEmail}) ve öğrenciliğiniz doğrulanmadı. Etkinliklere
+            transkriptle başvurabilirsiniz; öğrenciliğinizi organizasyon ekibi transkripti inceleyerek doğrular.
+          </p>
+        ) : (
+          <p className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Okul adresiniz ({account.schoolEmail}) doğrulanmadı. Diğer başvurularınızda öğrenciliğiniz henüz onaylanmadı;
+            organizasyon ekibi transkripti inceleyerek doğrular.
+          </p>
+        ))}
 
       {!account.emailVerifiedAt && (
         <div className="flex flex-col gap-2 rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">

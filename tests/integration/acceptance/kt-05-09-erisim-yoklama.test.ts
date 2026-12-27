@@ -44,7 +44,7 @@ describeDb("KT-05 Geçici kimlik bilgisi yeniden kullanılamaz", () => {
   });
 
   it("katılım daveti, e-posta doğrulama ve şifre sıfırlama bağlantıları ikinci kez kullanılamaz", async () => {
-    const { manualDecision, respondToInvitation, INVALID_INVITE } = await import("@/modules/applications/selection-service");
+    const { manualDecision, respondToInvitation, alreadyAnsweredMessage } = await import("@/modules/applications/selection-service");
     const { verifyEmail, INVALID_VERIFY_LINK } = await import("@/modules/accounts/register");
     const { passwordService } = await import("@/modules/auth/password-store");
     const { generateToken, hashToken } = await import("@/lib/auth/tokens");
@@ -58,9 +58,11 @@ describeDb("KT-05 Geçici kimlik bilgisi yeniden kullanılamaz", () => {
     const mail = await prisma.emailMessage.findFirstOrThrow({ where: { eventId: e.id, kind: "application.accepted" } });
     const token = decodeURIComponent(/token=([^\s"&]+)/.exec(mail.text)![1]!);
     await respondToInvitation(token, true, APP_URL);
-    await expect(respondToInvitation(token, true, APP_URL)).rejects.toThrow(INVALID_INVITE);
-    await expect(respondToInvitation(token, false, APP_URL)).rejects.toThrow(INVALID_INVITE);
+    const answered = alreadyAnsweredMessage(e.name, true);
+    await expect(respondToInvitation(token, true, APP_URL)).rejects.toThrow(answered);
+    await expect(respondToInvitation(token, false, APP_URL)).rejects.toThrow(answered);
     expect((await prisma.application.findUniqueOrThrow({ where: { id: a.application.id } })).status).toBe("CONFIRMED");
+    expect(await prisma.auditLog.count({ where: { entityId: a.application.id, action: { in: ["application.confirmed", "application.declined"] } } })).toBe(1);
 
     // E-posta doğrulama bağlantısı.
     const u = await user();
