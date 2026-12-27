@@ -9,10 +9,10 @@ import { fillInviteLink, INVITE_TOKEN_TTL_MS, inviteLink } from "./invite-rules"
 
 /** Hesap artık davet beklemiyorsa (şifre belirlenmiş, pasif ya da silinmiş) null: e-posta gönderilmez. */
 export async function prepareInviteMail(
-  mail: { to: string; text: string; html: string | null },
+  mail: { to: string; text: string },
   appUrl: string,
   now: Date = new Date(),
-): Promise<{ text: string; html: string | null } | null> {
+): Promise<{ text: string } | null> {
   const user = await prisma.user.findUnique({ where: { email: mail.to }, select: { id: true, passwordHash: true, isActive: true } });
   if (!user || user.passwordHash !== null || !user.isActive) return null;
 

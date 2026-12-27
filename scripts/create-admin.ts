@@ -2,7 +2,7 @@
 //
 // E-postayı, adı ve şifreyi terminalde sorar; şifre yazılırken ekranda görünmez ve hiçbir yere yazılmaz.
 // Hesap doğrulanmış olarak açılır (e-posta beklemez); örnek veri ya da demo hesap eklemez.
-// Canlı veritabanı için ortam dosyasıyla:  npm run admin:create -- --env .env.production.local
+// Canlı veritabanı için ortam dosyasıyla:  npm run admin:create -- --env .env.canli
 // Adres zaten kayıtlıysa hiçbir şey değiştirmeden durur.
 
 import { config } from "dotenv";

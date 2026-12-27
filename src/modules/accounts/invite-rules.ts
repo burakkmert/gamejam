@@ -7,7 +7,6 @@
 
 import { z } from "zod";
 import type { EventRole } from "@/generated/prisma/client";
-import { escapeHtml } from "@/lib/mail/mailer";
 import { ASSIGNABLE_ROLES } from "@/modules/events/event.schema";
 import { ROLE_LABELS } from "@/modules/events/labels";
 
@@ -117,20 +116,12 @@ export function inviteMail(input: {
     `Şifrenizi belirledikten sonra ${loginUrl} adresinden giriş yapabilirsiniz.`,
     "Bu daveti beklemiyorsanız e-postayı dikkate almayın; şifre belirlenmeden hesap kullanılamaz.",
   ].join("\n");
-  const html = `<p>Merhaba ${escapeHtml(input.name)},</p>
-<p>Game Jam Platformu'nda sizin için organizasyon ekibi bir hesap açtı.${roleLine ? ` ${escapeHtml(roleLine)}` : ""}</p>
-<p><a href="${INVITE_LINK_SLOT}">Şifremi belirle</a></p>
-<p>Bağlantı ${validHours} saat geçerlidir ve yalnızca bir kez kullanılabilir. Şifrenizi belirledikten sonra <a href="${escapeHtml(loginUrl)}">giriş sayfasından</a> girebilirsiniz.</p>
-<p>Bu daveti beklemiyorsanız e-postayı dikkate almayın; şifre belirlenmeden hesap kullanılamaz.</p>`;
-  return { kind: INVITE_MAIL_KIND, eventId: input.eventId ?? null, to: input.to, subject: "Game Jam Platformu'na davet edildiniz", text, html };
+  return { kind: INVITE_MAIL_KIND, eventId: input.eventId ?? null, to: input.to, subject: "Game Jam Platformu'na davet edildiniz", text };
 }
 
-/** Gönderim anında bağlantıyı yerine koyar (HTML'de kaçışlı). */
-export function fillInviteLink(mail: { text: string; html: string | null }, link: string): { text: string; html: string | null } {
-  return {
-    text: mail.text.split(INVITE_LINK_SLOT).join(link),
-    html: mail.html === null ? null : mail.html.split(INVITE_LINK_SLOT).join(escapeHtml(link)),
-  };
+/** Gönderim anında bağlantıyı yerine koyar. HTML sürümü gönderimde bu metinden üretilir (lib/mail/compose.ts). */
+export function fillInviteLink(mail: { text: string }, link: string): { text: string } {
+  return { text: mail.text.split(INVITE_LINK_SLOT).join(link) };
 }
 
 export function inviteLink(appUrl: string, token: string): string {

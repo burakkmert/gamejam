@@ -19,7 +19,9 @@ test.beforeEach(async ({ context, baseURL }) => {
 
 const UNREACHABLE = "Doğrulama mailine ulaşamadım";
 const PERSONAL = "Kişisel e-postamla devam et";
-const VERIFY_SUBJECT = "E-posta adresinizi doğrulayın";
+const VERIFY_SUBJECT = "Game Jam Platformu: e-posta adresinizi doğrulayın";
+const DELIVERY_TIP =
+  "Mail birkaç dakika içinde gelmezse spam klasörüne bakın. Birden fazla mail geldiyse en sonuncusundaki bağlantıyı kullanın.";
 const stamp = Date.now();
 const student = {
   name: `Kişisel Öğrenci ${stamp}`,
@@ -85,8 +87,14 @@ test("öğrenci okul adresiyle kayıt olur; doğrulama ekranından tekrar gönde
   await expect(options.getByRole("button", { name: PERSONAL })).toBeVisible();
   await expectAccessible(page);
 
+  // Doğrulama ekranı gönderen adresi ve spam notunu gösterir (MAIL_FROM'daki adres).
+  await expect(page.getByText("Gönderen: noreply@gamejam.local (Game Jam Platformu)")).toBeVisible();
+  await expect(page.getByRole("note")).toHaveText(DELIVERY_TIP);
+
   await options.getByRole("button", { name: "Tekrar gönder" }).click();
-  await expect(page.getByText(`Yeni doğrulama bağlantısı ${student.schoolEmail} adresine gönderildi`)).toBeVisible();
+  const resent = page.getByRole("status").filter({ hasText: `Yeni doğrulama bağlantısı ${student.schoolEmail} adresine gönderildi` });
+  await expect(resent).toBeVisible();
+  await expect(resent).toContainText(DELIVERY_TIP);
 
   // Kişisel e-posta: kayıt oturumunda şifre istenmez; öğrenciden numara istenir.
   await options.getByRole("button", { name: PERSONAL }).click();

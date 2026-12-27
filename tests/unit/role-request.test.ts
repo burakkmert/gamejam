@@ -1,5 +1,6 @@
 // Ekip kaydı ve rol isteği kuralları (veritabanı yok).
 
+import { finalizeMail } from "@/lib/mail/compose";
 import { describe, expect, it } from "vitest";
 import {
   canDecideRoleRequest,
@@ -101,7 +102,8 @@ describe("sonuç e-postası", () => {
     expect(yes.subject).toBe("Rol isteğiniz onaylandı");
     expect(yes.text).toContain("jüri rolü isteğiniz onaylandı");
     expect(no.text).toContain("onaylanmadı");
-    expect(yes.html).not.toContain("<b>Ali</b>");
-    expect(yes.html).toContain("&lt;b&gt;Ali&lt;/b&gt;");
+    const { html } = finalizeMail(yes, "http://x");
+    expect(html).not.toContain("<b>Ali</b>");
+    expect(html).toContain("&lt;b&gt;Ali&lt;/b&gt;");
   });
 });

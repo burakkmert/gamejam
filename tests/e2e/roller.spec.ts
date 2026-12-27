@@ -145,7 +145,7 @@ test("ekip kaydı: onay bekler, e-posta doğrulanmadan onaylanamaz; organizatör
   await expect(row.getByText("E-posta doğrulanınca onaylanabilir")).toBeVisible();
 
   // Kişi e-postasını doğrular (bağlantı Mailpit'ten).
-  const verifyLink = await mailLink(request, email, "E-posta adresinizi doğrulayın", "/eposta-dogrula?token=");
+  const verifyLink = await mailLink(request, email, "Game Jam Platformu: e-posta adresinizi doğrulayın", "/eposta-dogrula?token=");
   await page.goto(verifyLink);
   await page.getByRole("button", { name: "E-postamı doğrula" }).click();
   await expect(page.getByText("E-posta adresiniz doğrulandı. Rol isteğiniz artık organizasyon ekibi tarafından onaylanabilir.")).toBeVisible();

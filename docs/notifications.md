@@ -31,7 +31,8 @@
 
 - **Güvenlik** (`src/modules/notify/template.ts`, birim testli):
   - Listede olmayan değişken içeren şablon kaydedilmez.
-  - Değerler metne olduğu gibi, HTML'e kaçışlanarak yazılır. Şablonun kendisi de HTML olarak yorumlanmaz; kullanıcı adına ya da şablona yazılan `<script>` e-postada metin olarak görünür.
+  - Şablon düz metindir. E-postanın HTML sürümü gönderimde bu metinden üretilir ve her şey kaçışlanır (`src/lib/mail/compose.ts`); kullanıcı adına ya da şablona yazılan `<script>` e-postada metin olarak görünür.
+  - Gönderimde konuya "Game Jam Platformu" eklenir (yoksa); metnin sonuna kimin, hangi siteden ve neden gönderdiği yazılır.
   - Konu satırındaki satır sonları silinir (başlık enjeksiyonu).
   - `{{constructor}}` gibi nesne özellikleri değişken sayılmaz.
 

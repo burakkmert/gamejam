@@ -7,7 +7,7 @@ import { getClientIp } from "@/lib/http/client-ip";
 import { flushEmailsAfterResponse } from "@/lib/mail/dispatch";
 import { forgotPasswordSchema } from "@/modules/auth/password.schema";
 import { passwordService } from "@/modules/auth/password-store";
-import { mailNotice } from "@/lib/mail/status";
+import { MAIL_DELIVERY_TIP, mailNotice } from "@/lib/mail/status";
 
 export async function forgotPasswordAction(_previous: FormState, formData: FormData): Promise<FormState> {
   const parsed = forgotPasswordSchema.safeParse({ email: formData.get("email") ?? "" });
@@ -27,7 +27,7 @@ export async function forgotPasswordAction(_previous: FormState, formData: FormD
   return {
     done: true,
     message: mailNotice(
-      "Bu adres sistemde kayıtlıysa şifre sıfırlama bağlantısı gönderildi. Gelen kutunuzu (ve gereksiz klasörünü) kontrol edin.",
+      `Bu adres sistemde kayıtlıysa şifre sıfırlama bağlantısı gönderildi. ${MAIL_DELIVERY_TIP}`,
       "E-posta gönderimi henüz açılmadı. Bu adres kayıtlıysa sıfırlama bağlantısı sırada bekliyor (1 saat geçerli); acil durumda organizatöre başvurun.",
     ),
   };

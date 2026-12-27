@@ -38,6 +38,18 @@ export function mailNotice(sentMessage: string, disabledMessage: string = MAIL_D
   return mailEnabled(env) ? sentMessage : disabledMessage;
 }
 
+/** Doğrulama ve şifre sıfırlama ekranlarında e-posta gönderildikten sonra gösterilen not. */
+export const MAIL_DELIVERY_TIP =
+  "Mail birkaç dakika içinde gelmezse spam klasörüne bakın. Birden fazla mail geldiyse en sonuncusundaki bağlantıyı kullanın.";
+
+/** Gönderen adres (MAIL_FROM içindeki e-posta; "Ad <adres>" biçiminde de olabilir). Gönderim kapalıysa null. */
+export function mailSenderAddress(env: Source = process.env): string | null {
+  const from = mailSettings(env)?.from;
+  if (!from) return null;
+  const angled = from.match(/<([^<>\s]+@[^<>\s]+)>/);
+  return angled ? angled[1] : from;
+}
+
 /** Yönetim panelinde gösterilen özet. Şifre yalnızca "girilmiş / girilmemiş" olarak söylenir. */
 export interface MailStatusView {
   enabled: boolean;

@@ -1,10 +1,8 @@
 // E-posta şablonları (saf fonksiyonlar, birim testli).
 // - Şablonu organizatör düzenler; değişkenler {{ad}} biçimindedir.
 // - Yalnızca listede olan değişkenler kabul edilir; bilinmeyen değişkenli şablon kaydedilmez.
-// - Değerler metne olduğu gibi, HTML'e kaçışlanarak yazılır. Şablonun kendisi de HTML olarak
-//   yorumlanmaz: organizatör ya da kullanıcı e-postaya etiket veya betik ekleyemez.
-
-import { escapeHtml } from "@/lib/mail/mailer";
+// - Şablon düz metindir. HTML sürümü gönderimde metinden üretilir ve her şey kaçışlanır
+//   (lib/mail/compose.ts): organizatör ya da kullanıcı e-postaya etiket veya betik ekleyemez.
 
 export const TEMPLATE_VARIABLES = {
   ad: "Alıcının adı",
@@ -85,16 +83,11 @@ export function renderText(template: string, values: TemplateValues): string {
   return template.replace(PATTERN, (_, name: string) => (isVariable(name) ? (values[name] ?? "") : ""));
 }
 
-/** HTML: önce metin oluşturulur, sonra tamamı kaçışlanır; satır sonları <br> olur. */
-export function renderHtml(template: string, values: TemplateValues): string {
-  return escapeHtml(renderText(template, values)).replace(/\r?\n/g, "<br>");
-}
-
 export function renderEmail(template: { subject: string; body: string }, values: TemplateValues) {
   return {
     // Konu satırına satır sonu girmesin (başlık enjeksiyonu).
     subject: renderText(template.subject, values).replace(/[\r\n]+/g, " ").slice(0, 200),
+    // HTML sürümü gönderimde bu metinden, kaçışlanarak üretilir (lib/mail/compose.ts).
     text: renderText(template.body, values),
-    html: renderHtml(template.body, values),
   };
 }

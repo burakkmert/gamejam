@@ -16,7 +16,6 @@ import { generateToken, hashToken } from "@/lib/auth/tokens";
 import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
-import { escapeHtml } from "@/lib/mail/mailer";
 import { emailData } from "@/lib/mail/queue";
 import { needsStudentCheck, STUDENT_NOT_VERIFIED, studentCheckBlocksDecision } from "@/modules/accounts/personal-email-rules";
 import { loadEvaluation } from "./evaluation";
@@ -56,9 +55,6 @@ function decisionMail(kind: "accepted" | "reserve" | "rejected", p: { to: string
     to: p.to,
     subject: texts.subject,
     text: [`Merhaba ${p.name},`, "", texts.body, ...(p.link ? ["", `Cevabınızı buradan verin: ${p.link}`] : [])].join("\n"),
-    html: `<p>Merhaba ${escapeHtml(p.name)},</p><p>${escapeHtml(texts.body)}</p>${
-      p.link ? `<p><a href="${escapeHtml(p.link)}">Katılımımı onayla ya da reddet</a></p>` : ""
-    }`,
   };
 }
 

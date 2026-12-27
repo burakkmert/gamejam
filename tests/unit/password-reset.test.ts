@@ -1,3 +1,4 @@
+import { finalizeMail } from "@/lib/mail/compose";
 import { describe, expect, it } from "vitest";
 import { UnauthorizedError, ValidationError } from "@/lib/errors";
 import { hashToken } from "@/lib/auth/tokens";
@@ -268,7 +269,8 @@ describe("sıfırlama e-postası", () => {
       link: "http://localhost:3000/sifre-sifirla?token=abc",
       validMinutes: 60,
     });
-    expect(mail.html).not.toContain("<script>");
-    expect(mail.html).toContain("&lt;script&gt;");
+    const { html } = finalizeMail(mail, "http://localhost:3000");
+    expect(html).not.toContain("<script>");
+    expect(html).toContain("&lt;script&gt;");
   });
 });

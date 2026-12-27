@@ -13,7 +13,6 @@ import { hashPassword } from "@/lib/auth/password";
 import { generateToken, hashToken } from "@/lib/auth/tokens";
 import { prisma } from "@/lib/db";
 import { ConflictError, ValidationError } from "@/lib/errors";
-import { escapeHtml } from "@/lib/mail/mailer";
 import { emailData } from "@/lib/mail/queue";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import type { Prisma } from "@/generated/prisma/client";
@@ -56,20 +55,18 @@ export function verifyMail(to: string, name: string, link: string, expiresAt: Da
     kind: "account.verify",
     expiresAt,
     to,
-    subject: "E-posta adresinizi doğrulayın",
+    subject: "Game Jam Platformu: e-posta adresinizi doğrulayın",
     text: [
       `Merhaba ${name},`,
       "",
-      "Game Jam Platformu hesabınızı etkinleştirmek için aşağıdaki bağlantıyı açın (24 saat geçerlidir):",
+      `Bu e-postayı, Game Jam Platformu'nda (${new URL(link).origin}) bu e-posta adresiyle bir hesap açıldığı için aldınız.`,
+      "Hesabınızı etkinleştirmek için aşağıdaki doğrulama bağlantısını açın. Bağlantı 24 saat geçerlidir ve yalnızca bir kez kullanılabilir:",
       "",
       link,
       "",
-      "Bu hesabı siz açmadıysanız bu e-postayı dikkate almayın.",
+      "Birden fazla doğrulama e-postası aldıysanız en sonuncusundaki bağlantıyı kullanın; önceki bağlantılar çalışmaz.",
+      "Bu hesabı siz açmadıysanız bu e-postayı dikkate almayın; hesap doğrulanmadan kullanılamaz.",
     ].join("\n"),
-    html: `<p>Merhaba ${escapeHtml(name)},</p>
-<p>Game Jam Platformu hesabınızı etkinleştirmek için bağlantıyı açın (24 saat geçerlidir):</p>
-<p><a href="${escapeHtml(link)}">E-posta adresimi doğrula</a></p>
-<p>Bu hesabı siz açmadıysanız bu e-postayı dikkate almayın.</p>`,
   };
 }
 

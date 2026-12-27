@@ -7,7 +7,7 @@ import { RoomPageHead } from "@/components/room/page-head";
 import { getCurrentSession } from "@/lib/auth/server";
 import { loadVerificationScreen } from "@/modules/accounts/verify-email-change";
 import { UnreachableMail } from "./unreachable-mail";
-import { mailEnabled } from "@/lib/mail/status";
+import { MAIL_DELIVERY_TIP, mailSenderAddress } from "@/lib/mail/status";
 
 export const metadata: Metadata = { title: "E-postanızı doğrulayın" };
 
@@ -32,15 +32,24 @@ async function Content() {
   if (current.user.mustChangePassword) redirect("/sifre-degistir");
   const screen = await loadVerificationScreen(current.user.id, current.session.id);
   if (screen.verified) redirect("/panel");
+  const sender = mailSenderAddress();
 
   return (
     <>
       <div className="flex flex-col gap-2 text-sm">
-        {mailEnabled() ? (
-          <p>
-            Doğrulama bağlantısını <strong className="break-all">{screen.email}</strong> adresine gönderdik. Bağlantı 24 saat geçerlidir;
-            e-postanızdaki bağlantıyı açıp &ldquo;E-postamı doğrula&rdquo; düğmesine basın.
-          </p>
+        {sender ? (
+          <>
+            <p>
+              Doğrulama bağlantısını <strong className="break-all">{screen.email}</strong> adresine gönderdik. Bağlantı 24 saat geçerlidir;
+              e-postanızdaki bağlantıyı açıp &ldquo;E-postamı doğrula&rdquo; düğmesine basın.
+            </p>
+            <p>
+              Gönderen: <strong className="break-all">{sender}</strong> (Game Jam Platformu)
+            </p>
+            <p role="note" className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-sky-950">
+              {MAIL_DELIVERY_TIP}
+            </p>
+          </>
         ) : (
           <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-950">
             E-posta gönderimi henüz açılmadı. Doğrulama bağlantınız <strong className="break-all">{screen.email}</strong> için sırada
