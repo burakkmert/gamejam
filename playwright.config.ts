@@ -2,7 +2,10 @@
 //
 //   npm run build && npm run db:seed
 //   npm run test:e2e            # uygulamayı kendisi başlatır (npm run start) ve testleri çalıştırır
-//   E2E_BASE_URL=https://... npm run test:e2e   # çalışan bir ortama karşı (sunucu başlatılmaz)
+//   E2E_BASE_URL=http://localhost:3100 npm run test:e2e   # çalışan yerel bir sunucuya karşı (sunucu başlatılmaz)
+//
+// Testler yalnızca yerel adreslere bağlanır: test edilen adres ya da `next start`'ın kullanacağı veritabanı,
+// depo ve e-posta adresi yerel değilse testler başlamadan durur (tests/guard/local-only.ts).
 //
 // Tarayıcı: CI'da `npx playwright install chromium`; yerelde PLAYWRIGHT_CHROME_PATH ile kurulu Chrome kullanılabilir.
 
@@ -13,6 +16,7 @@ const executablePath = process.env.PLAYWRIGHT_CHROME_PATH;
 
 export default defineConfig({
   testDir: "tests/e2e",
+  globalSetup: "./tests/guard/playwright-global-setup.ts",
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

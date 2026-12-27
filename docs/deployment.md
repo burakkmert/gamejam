@@ -129,6 +129,7 @@ Depodaki dosyalar:
 | `supabase/setup.sql` | Üç özel kova (25 MB sınır) ve tabloların Supabase'in herkese açık API'sinden kapatılması |
 | `supabase/cron.sql` | pg_cron + pg_net: dakikada bir `POST /api/cron/jobs`; adres ve anahtar Vault'tan okunur |
 | `scripts/create-admin.ts` | İlk sistem yöneticisi (`npm run admin:create`) |
+| `scripts/demo-password.ts` | Canlıdaki demo hesapların şifresini değiştirme (`npm run demo:password`) |
 
 Vercel uyumu kodda: istemci IP'si Vercel'de `X-Vercel-Forwarded-For`'dan okunur (Vercel `X-Forwarded-For`'u
 kendisi yazar); veritabanı havuzu küçük tutulur ve `attachDatabasePool` ile askıya alınmadan önce boştaki
@@ -150,7 +151,8 @@ bağlantılar kapanır; `BACKGROUND_JOBS` boş kalır, e-postalar cevaptan sonra
 
 Depo kökünde, `.gitignore` kapsamında (`.env*`). Adı bilerek `.env.production.local` değildir: Next.js o dosyayı
 yerelde `next build` / `next start` (uçtan uca testler dahil) sırasında kendiliğinden yükler ve yerel sunucu canlının
-anahtarlarıyla çalışırdı (ör. dosyalar canlı Supabase'e yüklenirdi). `.env.canli`'yi Next yüklemez. `QR_SECRET`, `GAME_TOKEN_SECRET`, `CRON_SECRET` ve
+anahtarlarıyla çalışırdı (ör. dosyalar canlı Supabase'e yüklenirdi). `.env.canli`'yi Next yüklemez. Canlı adresler yanlışlıkla bu adlardan birine yazılırsa testler başlamadan durur (`tests/guard/local-only.ts`).
+`QR_SECRET`, `GAME_TOKEN_SECRET`, `CRON_SECRET` ve
 `DEMO_PASSWORD` rastgele üretilir (`openssl rand -base64 48`). SMTP alanları boş kalabilir.
 
 ### 3. Veritabanı, kovalar, örnek veri
@@ -162,6 +164,13 @@ psql "$DIRECT_URL" -f supabase/setup.sql       # ya da SQL Editor
 DATABASE_URL="$DIRECT_URL" npm run db:seed      # DEMO_PASSWORD ile; varsayılan şifreyle yazmaz
 DATABASE_URL="$DIRECT_URL" npm run admin:create -- --env .env.canli
 ```
+
+**Demo şifresini değiştirme:** `npm run demo:password -- --env .env.canli`. Yeni şifreyi terminalde gizli olarak
+iki kez sorar (en az 10 karakter, harf ve rakam; README'deki varsayılan şifre, boşluk, tırnak, ters bölü, dolar ve
+ters tırnak kabul edilmez), veritabanının sunucu adını ve değişecek hesap sayısını gösterip "evet" onayı ister. Yalnızca örnek verinin
+açtığı hesapların (`prisma/seed-accounts.ts`) şifresini değiştirir ve açık oturumlarını kapatır; gerçek yönetici
+hesabına ve başka hiçbir hesaba dokunmaz. `yeni@gamejam.local` ilk girişte yine şifre değiştirmek zorundadır.
+Ardından `.env.canli`'deki `DEMO_PASSWORD`'ü günceller. Şifre ekrana, loga ve denetim kaydına yazılmaz.
 
 Tabloların herkese açık API'den okunamadığını deneyin (cevap `[]` ya da 401/42501 olmalı, satır gelmemeli):
 `curl "$SUPABASE_URL/rest/v1/User?select=id&limit=1" -H "apikey: <publishable anahtar>"`.

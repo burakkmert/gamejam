@@ -67,7 +67,8 @@ veri ancak `DEMO_PASSWORD` ile verilen başka bir şifreyle yüklenir, aksi hâl
 
 **Canlı sitede** aşağıdaki demo hesaplar ve üç örnek etkinlik (başvurusu açık, eğitim/yarışma aşamasında, arşivlenmiş)
 vardır. Yukarıdaki şifre canlıda çalışmaz; **canlı demo şifresi ayrıca verilir.** Gerçek yönetici hesabı demo
-hesaplardan ayrıdır ve `npm run admin:create` ile açılır.
+hesaplardan ayrıdır ve `npm run admin:create` ile açılır. Canlı demo şifresi `npm run demo:password -- --env .env.canli`
+ile değiştirilir ([docs/deployment.md](docs/deployment.md)).
 
 | Rol | E-posta |
 | --- | --- |

@@ -16,6 +16,7 @@ import { putObject } from "../src/lib/storage/s3";
 import { strToU8, zipSync } from "fflate";
 import { extractHtml5Game } from "../src/modules/games/extract";
 import { generateTeams, seededRng, type Candidate } from "../src/modules/teams/rules";
+import { applicantEmail, demoApplicants, demoUsers, jamEmail, jamPeople } from "./seed-accounts";
 import { DEFAULT_DEMO_PASSWORD, seedBlocker } from "./seed-guard";
 
 const prisma = new PrismaClient({
@@ -55,28 +56,6 @@ async function seedFaculties() {
 }
 
 // ── Demo hesaplar ───────────────────────────────────────────────
-
-const demoUsers = [
-  { key: "admin", email: "admin@gamejam.local", name: "Sistem Yöneticisi", isSystemAdmin: true },
-  { key: "organizer", email: "organizator@gamejam.local", name: "Demo Organizatör" },
-  { key: "instructor", email: "egitmen@gamejam.local", name: "Demo Eğitmen" },
-  { key: "assistant", email: "yardimci@gamejam.local", name: "Demo Yardımcı Eğitmen" },
-  { key: "jury", email: "juri@gamejam.local", name: "Demo Jüri" },
-  {
-    key: "participant",
-    email: "katilimci@ogr.gamejam.local",
-    name: "Demo Katılımcı",
-    studentNumber: "202700001",
-  },
-  {
-    key: "applicant",
-    email: "basvuru@ogr.gamejam.local",
-    name: "Demo Başvuru Sahibi",
-    studentNumber: "202700002",
-  },
-  // İlk girişte şifresini değiştirmek zorunda olan hesap (zorunlu şifre değişikliğini göstermek için).
-  { key: "newcomer", email: "yeni@gamejam.local", name: "Demo Yeni Hesap", mustChangePassword: true },
-] as const;
 
 type DemoKey = (typeof demoUsers)[number]["key"];
 
@@ -312,15 +291,6 @@ const DEMO_PDF = Buffer.from(
     "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 144]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
 );
 
-const demoApplicants = [
-  { n: 1, name: "Deniz Aydın", category: "PROGRAMMER", grade: 2, gpa: 3.4, github: "torvalds", rubric: [4, 4, 4, 5] },
-  { n: 2, name: "Ece Kaya", category: "PROGRAMMER", grade: 3, gpa: 3.1, github: null, rubric: [3, 5, 3, 4] },
-  { n: 3, name: "Mert Şahin", category: "PROGRAMMER", grade: 4, gpa: 2.8, github: null, rubric: [2, 3, 4, 3] },
-  { n: 4, name: "Zeynep Arslan", category: "PROGRAMMER", grade: 1, gpa: 3.7, github: null, rubric: [3, 2, 3, 4] },
-  { n: 5, name: "Can Yıldız", category: "DESIGNER", grade: 2, gpa: 3.0, github: null, rubric: [5, 4, 4, 4] },
-  { n: 6, name: "Elif Demir", category: "DESIGNER", grade: 3, gpa: 2.9, github: null, rubric: [4, 3, 3, 5] },
-] as const;
-
 async function seedApplications(users: Record<DemoKey, string>) {
   const event = await prisma.event.findUniqueOrThrow({ where: { slug: "kamp-2027-bahar" } });
   if ((await prisma.application.count({ where: { eventId: event.id } })) > 0) return;
@@ -337,7 +307,7 @@ async function seedApplications(users: Record<DemoKey, string>) {
   const pastEvent = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2025" } });
 
   for (const a of demoApplicants) {
-    const email = `aday${a.n}@ogr.gamejam.local`;
+    const email = applicantEmail(a.n);
     const studentNumber = `20270010${a.n}`;
     const user = await prisma.user.upsert({
       where: { email },
@@ -555,21 +525,6 @@ async function seedPayoutsAndCreative(users: Record<DemoKey, string>) {
 
 // ── Takımlar ve Game Jam (Game Jam 2026 Güz) ───────────────────
 
-const jamPeople = [
-  { n: 1, name: "Arda Yılmaz", category: "PROGRAMMER" },
-  { n: 2, name: "Zeynep Kaya", category: "PROGRAMMER" },
-  { n: 3, name: "Mert Demir", category: "PROGRAMMER" },
-  { n: 4, name: "Elif Şahin", category: "PROGRAMMER" },
-  { n: 5, name: "Can Öztürk", category: "PROGRAMMER" },
-  { n: 6, name: "Deniz Aydın", category: "PROGRAMMER" },
-  // Devamı eşiğin altında: takımlara dağıtılmaz.
-  { n: 7, name: "Burak Arslan", category: "PROGRAMMER", lowAttendance: true },
-  { n: 8, name: "Selin Koç", category: "DESIGNER" },
-  { n: 9, name: "Ece Polat", category: "DESIGNER" },
-  { n: 10, name: "Kerem Çelik", category: "DESIGNER" },
-  { n: 11, name: "İrem Aksoy", category: "DESIGNER", lowAttendance: true },
-] as const;
-
 async function seedTeamsAndJam(users: Record<DemoKey, string>) {
   const event = await prisma.event.findUniqueOrThrow({ where: { slug: "jam-2026-guz" } });
   if ((await prisma.team.count({ where: { eventId: event.id } })) > 0) return;
@@ -589,7 +544,7 @@ async function seedTeamsAndJam(users: Record<DemoKey, string>) {
     { userId: users.participant, name: "Demo Katılımcı", category: "PROGRAMMER", low: false, n: 0 },
   ];
   for (const p of jamPeople) {
-    const email = `jam${p.n}@ogr.gamejam.local`;
+    const email = jamEmail(p.n);
     const user = await prisma.user.upsert({
       where: { email },
       update: {},
