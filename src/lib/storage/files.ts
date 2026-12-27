@@ -55,9 +55,14 @@ export async function storeUpload(input: {
 /** Kişi başına toplam depolama kotası. */
 export const USER_STORAGE_QUOTA_BYTES = 500 * 1024 * 1024;
 
-async function assertQuota(userId: string, incoming: number, field: string) {
+/** Kişinin silinmemiş dosyalarının toplam boyutu. */
+export async function usedStorageBytes(userId: string): Promise<number> {
   const used = await prisma.fileObject.aggregate({ where: { uploadedById: userId, deletedAt: null }, _sum: { sizeBytes: true } });
-  if ((used._sum.sizeBytes ?? 0) + incoming > USER_STORAGE_QUOTA_BYTES) {
+  return used._sum.sizeBytes ?? 0;
+}
+
+async function assertQuota(userId: string, incoming: number, field: string) {
+  if ((await usedStorageBytes(userId)) + incoming > USER_STORAGE_QUOTA_BYTES) {
     throw new ValidationError("Depolama kotanız doldu (500 MB). Eski dosyalarınızı silin ya da organizatöre başvurun.", {
       [field]: ["Kota doldu."],
     });

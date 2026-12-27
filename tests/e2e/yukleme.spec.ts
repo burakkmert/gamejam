@@ -82,3 +82,32 @@ test("başka kökenden yükleme isteği reddedilir", async ({ page, baseURL }) =
   });
   expect(response.status()).toBe(403);
 });
+
+test("4,5 MB'tan büyük dosya uygulama sunucusundan geçmez, depoya doğrudan yüklenir", async ({ page }) => {
+  await login(page, ACCOUNTS.participant);
+  await page.goto(`/etkinlik/${EVENTS.jam}/galeri`);
+  await page.getByText("Fotoğraf ya da video paylaş").click();
+
+  // ~6 MB kısa MP4 (içerik imzası: 4. bayttan itibaren "ftyp").
+  const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from("ftypisom", "ascii"), randomBytes(6 * 1024 * 1024)]);
+  const caption = `Büyük dosya ${Date.now()}`;
+  await page.getByLabel("Dosya").setInputFiles({ name: "buyuk.mp4", mimeType: "video/mp4", buffer: mp4 });
+  await page.getByLabel("Açıklama").fill(caption);
+
+  const appBodies: number[] = [];
+  const storagePuts: string[] = [];
+  page.on("request", (req) => {
+    const url = new URL(req.url());
+    if (req.method() === "PUT" && url.origin !== new URL(page.url()).origin) storagePuts.push(url.pathname);
+    if (req.method() === "POST" && url.pathname.startsWith("/api/yukleme")) appBodies.push(req.postDataBuffer()?.length ?? 0);
+  });
+
+  await page.getByRole("button", { name: "Paylaş" }).click();
+  await expect(page.getByText("Paylaşıldı.")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(caption)).toBeVisible();
+
+  expect(storagePuts, "dosya depoya PUT ile gitmeli").toHaveLength(1);
+  expect(storagePuts[0]).toContain("/tmp/");
+  expect(appBodies.length).toBeGreaterThanOrEqual(2); // hazırlık + form
+  for (const size of appBodies) expect(size, "uygulamaya giden istek küçük kalmalı").toBeLessThan(64 * 1024);
+});

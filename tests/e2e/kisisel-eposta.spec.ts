@@ -10,7 +10,12 @@ import { ACCOUNTS, EVENTS, expectAccessible, login, mailLink } from "./helpers";
 test.describe.configure({ mode: "serial" });
 // Kayıt IP başına saatte 5 denemeyle sınırlı. Bu dosyanın istekleri her çalıştırmada kendine özgü bir adresten
 // gelir; böylece aynı makinede tekrar çalıştırmak sınırı doldurmaz (sınırın kendisi entegrasyon testinde denetlenir).
-test.use({ extraHTTPHeaders: { "x-forwarded-for": `198.18.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}` } });
+// Başlık yalnızca uygulamaya giden isteklere eklenir: dosyalar depoya doğrudan yüklenir ve depo, CORS ön kontrolünde
+// izin verilmeyen başlık taşıyan isteği (haklı olarak) reddeder.
+const testIp = `198.18.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250) + 1}`;
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.route(`${baseURL}/**`, (route) => route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": testIp } }));
+});
 
 const UNREACHABLE = "Doğrulama mailine ulaşamadım";
 const PERSONAL = "Kişisel e-postamla devam et";
@@ -25,7 +30,10 @@ const student = {
 };
 
 async function asOrganizer(browser: Browser): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
+  const context = await browser.newContext();
+  const base = process.env.E2E_BASE_URL ?? "http://localhost:3000";
+  await context.route(`${base}/**`, (route) => route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": testIp } }));
+  const page = await context.newPage();
   await login(page, ACCOUNTS.organizer);
   return page;
 }

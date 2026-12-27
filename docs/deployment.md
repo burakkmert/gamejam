@@ -18,7 +18,7 @@ npm run dev
 | --- | --- |
 | http://localhost:3000 | Uygulama |
 | http://127.0.0.1:3000 | HTML5 oyunların ayrı kökeni (yerelde `GAMES_ORIGIN` boşsa otomatik) |
-| http://localhost:8025 | Mailpit: uygulamanın gönderdiği e-postalar |
+| http://localhost:8025 | Mailpit: uygulamanın gönderdiği e-postalar (`MAIL_UI_PORT` verildiyse o port; e-postalar kalıcı diskte tutulur) |
 | http://localhost:9001 | Dosya deposu yönetim paneli |
 
 ClamAV ilk açılışta virüs imzalarını indirir, hazır olması 1–3 dakika sürer. O sürede yüklemeler
@@ -35,10 +35,11 @@ Tarayıcı ──HTTPS┤  Next.js kapsayıcısı (Dockerfile)         ├──
                         └── zamanlayıcı: POST /api/cron/jobs (dakikada bir)
 ```
 
-**Barındırma:** Uygulama bir Docker kapsayıcısı olarak çalışır. Önerilen yer Google Cloud Run'dır
-(aşağıda adım adım); Render, Railway, Fly.io ya da bir VPS de olur. İstek gövdesi sınırı birkaç MB olan
-sunucusuz fonksiyon platformları uygun değildir: uygulama 25 MB'a kadar eğitim materyali ve oyun zip'i
-kabul eder (Cloud Run'ın sınırı 32 MB'tır, yeterlidir).
+**Barındırma:** Önerilen yer Vercel'dir (Hobby, aşağıda adım adım). Vercel'de bir isteğin ve akışsız bir
+yanıtın gövdesi en fazla 4,5 MB olabilir; uygulama bu yüzden büyük dosyaları kendi üzerinden geçirmez:
+yüklemeler tarayıcıdan depoya doğrudan gider, indirmeler imzalı bağlantıyla depodan gelir, HTML5 oyun
+dosyaları akış olarak gönderilir. Docker kapsayıcısı olarak Google Cloud Run, Render, Railway, Fly.io ya da
+bir VPS de olur (aşağıda "Diğer kurulumlar").
 
 **Veritabanı:** Yönetilen PostgreSQL, otomatik yedekli ve TLS bağlantılı (ör. Supabase, Neon,
 Render PostgreSQL). Bağlantı adresine `?sslmode=require` eklenir; Supabase'de
@@ -46,10 +47,26 @@ Render PostgreSQL). Bağlantı adresine `?sslmode=require` eklenir; Supabase'de
 
 **Dosya deposu:** S3 uyumlu herhangi bir servis olur (Supabase Storage, Cloudflare R2, AWS S3,
 Backblaze B2). `S3_ENDPOINT` yol içerebilir (Supabase: `https://PROJE.storage.supabase.co/storage/v1/s3`).
-Üç kova da **özel** kalabilir:
+Üç kova da **özel** kalır:
 - tarayıcı dosyalara 5 dakikalık imzalı bağlantıyla erişir;
-- yükleme uygulama sunucusu üzerinden yapılır, kovaya doğrudan yazılmaz;
-- bu yüzden genel erişim ve CORS ayarı gerekmez.
+- yükleme tarayıcıdan **doğrudan** depoya, özel kovanın `tmp/` önekine yapılır (aşağıda "Doğrudan yükleme");
+  dosya sunucuda denetimden geçmeden hiçbir yerde kullanılmaz;
+- genel erişim gerekmez. CSP'nin `connect-src` kuralı yalnızca yükleme kökenine açılır.
+
+**Doğrudan yükleme** (`lib/storage/direct-upload.ts`):
+1. Tarayıcı `/api/yukleme/hazirla` adresinden kısa süreli imzalı bir yükleme adresi ister. Sunucu Origin'i,
+   oturumu, etkinlikteki rolü (başvuruda etkinliğin yayında olmasını), alanı, beyan edilen boyutu, saatlik
+   sınırı, bekleyen yükleme sayısını ve kotayı denetler; bir `PendingUpload` kaydı açar (15 dakika).
+2. Tarayıcı dosyayı bu adrese PUT ile yükler (ilerleme çubuğu bu yüklemeyi gösterir).
+3. Form, dosyanın yerine yalnızca yükleme kimliğiyle `/api/yukleme`'ye gider. Sunucu kaydın bu kişiye, bu
+   forma ve bu alana ait olduğunu denetler, kaydı tek kullanımlık olarak siler, geçici dosyayı okur ve formun
+   kendi işlemini çalıştırır: içerik imzası, gerçek boyut, tür, kota ve (varsa) virüs taraması burada yapılır,
+   dosya kalıcı yerine yazılır. Geçici dosya her durumda silinir.
+4. Zamanlanmış iş süresi dolan kayıtları ve kaydı olmayan 6 saatten eski `tmp/` dosyalarını siler.
+
+İmzalı adres, `SUPABASE_URL` ve `SUPABASE_SECRET_KEY` verilmişse Supabase Storage'ın imzalı yükleme
+adresidir (Supabase'in S3 arayüzü kova CORS ayarını desteklemez); verilmemişse S3 imzalı PUT adresidir
+(yerelde RustFS).
 
 **HTML5 oyunlar için ikinci adres:** Oyunlar güvenlik için uygulamadan ayrı bir kökende çalışır.
 - Aynı kapsayıcıya ikinci bir alan adı bağlanır (ör. `oyun.ornek.com`) ve `GAMES_ORIGIN` bu adres yapılır.
@@ -73,21 +90,132 @@ Hepsi başlangıçta doğrulanır (`src/lib/env-schema.ts`). Eksik ya da hatalı
 | `DATABASE_URL` | evet | PostgreSQL adresi, `?sslmode=require` ile |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | evet | Depo bağlantısı (R2 için bölge `auto`). Anahtar yalnızca bu kovalara yetkili olmalı. |
 | `S3_BUCKET_PUBLIC`, `S3_BUCKET_PRIVATE`, `S3_BUCKET_GAMES` | evet | Üç ayrı kova |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | evet | E-posta |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | sonradan | E-posta. `SMTP_HOST` ya da `MAIL_FROM` boşsa site yine açılır; e-postalar kuyrukta deneme hakkı harcamadan bekler ve ekranda "e-posta gönderimi henüz açılmadı" yazar. Girilip site yeniden yayınlanınca gönderilir; bağlantısının süresi dolmuş olanlar (doğrulama 24 saat, şifre sıfırlama 1 saat, kabul davetinin son günü) gönderilmez, kişi yenisini ister. `SMTP_PORT` boşsa 587. Durum ve "Test maili gönder": Yönetim → E-posta durumu (`/yonetim/eposta`, yalnızca sistem yöneticisi; şifre gösterilmez). |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Vercel'de evet | Tarayıcıdan depoya doğrudan yükleme için imzalı adres üretir (`https://PROJE.supabase.co` ve `sb_secret_…` anahtarı). Yalnızca sunucuda kullanılır. |
 | `QR_SECRET` | canlıda evet | Yoklama QR imzası, en az 32 rastgele karakter |
 | `GAME_TOKEN_SECRET` | canlıda evet | Oyun dosyası bağlantısı imzası, en az 32 rastgele karakter |
 | `GAMES_ORIGIN` | önerilir | HTML5 oyunların ayrı adresi |
 | `CRON_SECRET` | önerilir | Zamanlanmış işleri tetikleyen anahtar. Yoksa `/api/cron/jobs` kapalıdır. |
-| `BACKGROUND_JOBS` | Cloud Run'da `cron` | Boşsa e-postalar ve GitHub özeti cevaptan hemen sonra işlenir. `cron` ise yalnızca zamanlanmış işte işlenir (cevaptan sonra işlemci verilmeyen ortamlar için). Davet, rol isteği ve doğrulama e-postaları da kuyrukta bekler; zamanlayıcı dakikada bir çalışmalıdır. |
-| `DB_POOL_MAX` | isteğe bağlı | Bir kopyanın açacağı en çok veritabanı bağlantısı. Boşsa sürücünün varsayılanı (10). Supabase'in bağlantı sınırı küçükse 3–5 verilir. |
+| `BACKGROUND_JOBS` | Vercel'de boş, Cloud Run'da `cron` | Boşsa e-postalar ve GitHub özeti cevaptan hemen sonra işlenir. `cron` ise yalnızca zamanlanmış işte işlenir (cevaptan sonra işlemci verilmeyen ortamlar için). Davet, rol isteği ve doğrulama e-postaları da kuyrukta bekler; zamanlayıcı dakikada bir çalışmalıdır. |
+| `DB_POOL_MAX` | isteğe bağlı | Bir kopyanın açacağı en çok veritabanı bağlantısı. Boşsa Vercel'de 3 (boştaki bağlantı 5 sn sonra kapanır, `attachDatabasePool`), başka yerde sürücünün varsayılanı (10). |
 | `GITHUB_TOKEN` | isteğe bağlı | Başvuru puanlamasında GitHub API sınırını yükseltir (yalnızca okuma izni yeter) |
-| `CLAMAV_HOST`, `CLAMAV_PORT` | isteğe bağlı | Virüs tarayıcı |
+| `CLAMAV_HOST`, `CLAMAV_PORT` | isteğe bağlı | Virüs tarayıcı. Vercel'de çalışmaz, boş kalır (tarama kapalı). |
 | `DEMO_PASSWORD` | yalnızca örnek veri yüklenirken | Demo hesapların şifresi. Veritabanı yerel değilse (localhost / 127.0.0.1 dışında) boş ya da README'deki varsayılan şifre olamaz: `npm run db:seed` hiçbir şey yazmadan durur ve nedenini söyler. |
 
 Rastgele gizli değer üretmek için: `openssl rand -base64 48`. Gizli değerler barındırma servisinin
 "environment / secrets" ayarına girilir. Depoya, imaja ya da istemci koduna girmez.
 
-## Önerilen kurulum: Google Cloud Run + Supabase
+## Önerilen kurulum: Vercel (Hobby) + Supabase
+
+Uygulama Vercel'de (`fra1`, Frankfurt), veritabanı ve dosyalar Supabase'te (PostgreSQL + Storage). Sınırlar
+Vercel ve Supabase'in resmi belgelerinden alınmıştır (Aralık 2026); değişebilir:
+
+| Sınır | Değer | Uygulamadaki karşılığı |
+| --- | --- | --- |
+| Vercel istek gövdesi | 4,5 MB | Yüklemeler tarayıcıdan depoya doğrudan (yukarıda "Doğrudan yükleme") |
+| Vercel yanıt gövdesi | 4,5 MB, akışlı yanıtlarda sınır yok | İndirmeler imzalı bağlantıya yönlenir; oyun dosyaları akış olarak gönderilir |
+| Vercel Hobby fonksiyon süresi | en çok 300 sn | Zamanlanmış iş ve e-postalar bunun içinde biter |
+| Vercel Hobby cron | günde bir kez | Kullanılmaz; Supabase pg_cron dakikada bir çağırır |
+| Vercel Hobby bölge | tek bölge | `vercel.json`: `"regions": ["fra1"]` |
+| Supabase Free dosya boyutu | 50 MB | Uygulamanın en büyük dosyası 25 MB; kovalarda sınır 25 MB |
+| Supabase Free | 500 MB veritabanı, 1 GB depo, 1 hafta işlem olmazsa proje durur | Zamanlayıcı her dakika istek attığı için proje durmaz |
+
+Depodaki dosyalar:
+
+| Dosya | Ne yapar |
+| --- | --- |
+| `vercel.json` | Bölge `fra1`; yalnızca `main` dalı otomatik yayınlanır (`git.deploymentEnabled`), önizleme yayını açılmaz |
+| `next.config.ts` | `outputFileTracingIncludes`: sertifika ve rapor PDF'lerinin yazı tipleri (`assets/fonts/DejaVuSans*.ttf`) fonksiyon paketine girer |
+| `supabase/setup.sql` | Üç özel kova (25 MB sınır) ve tabloların Supabase'in herkese açık API'sinden kapatılması |
+| `supabase/cron.sql` | pg_cron + pg_net: dakikada bir `POST /api/cron/jobs`; adres ve anahtar Vault'tan okunur |
+| `scripts/create-admin.ts` | İlk sistem yöneticisi (`npm run admin:create`) |
+
+Vercel uyumu kodda: istemci IP'si Vercel'de `X-Vercel-Forwarded-For`'dan okunur (Vercel `X-Forwarded-For`'u
+kendisi yazar); veritabanı havuzu küçük tutulur ve `attachDatabasePool` ile askıya alınmadan önce boştaki
+bağlantılar kapanır; `BACKGROUND_JOBS` boş kalır, e-postalar cevaptan sonra gider (`after()`, Vercel'de
+`waitUntil`).
+
+### 1. Supabase
+
+1. Proje açın, bölge **Central EU (Frankfurt)**.
+2. **Connect** düğmesi → **Transaction pooler** adresi (port 6543): `DATABASE_URL`. Sonuna
+   `?uselibpqcompat=true&sslmode=require` eklenir. Aynı penceredeki **Session pooler** adresi (port 5432)
+   migrasyon ve örnek veri içindir: `DIRECT_URL` (yalnızca yerel `.env.production.local`'de, Vercel'e girmez).
+3. **Storage → S3 Configuration** (`/project/_/storage/s3`): uç nokta (`S3_ENDPOINT`), bölge (`S3_REGION`),
+   **New access key** ile `S3_ACCESS_KEY` ve `S3_SECRET_KEY`.
+4. **Settings → API Keys** (`/project/_/settings/api-keys`): **Secret keys** altındaki `sb_secret_…` anahtar
+   (`SUPABASE_SECRET_KEY`); proje adresi `https://PROJE.supabase.co` (`SUPABASE_URL`).
+
+### 2. Ortam dosyası: `.env.production.local`
+
+Depo kökünde, `.gitignore` kapsamında (`.env*`). `QR_SECRET`, `GAME_TOKEN_SECRET`, `CRON_SECRET` ve
+`DEMO_PASSWORD` rastgele üretilir (`openssl rand -base64 48`). SMTP alanları boş kalabilir.
+
+### 3. Veritabanı, kovalar, örnek veri
+
+```bash
+set -a; . ./.env.production.local; set +a      # değerler ekrana basılmaz
+DATABASE_URL="$DIRECT_URL" npx prisma migrate deploy
+psql "$DIRECT_URL" -f supabase/setup.sql       # ya da SQL Editor
+DATABASE_URL="$DIRECT_URL" npm run db:seed      # DEMO_PASSWORD ile; varsayılan şifreyle yazmaz
+DATABASE_URL="$DIRECT_URL" npm run admin:create -- --env .env.production.local
+```
+
+Tabloların herkese açık API'den okunamadığını deneyin (cevap `[]` ya da 401/42501 olmalı, satır gelmemeli):
+`curl "$SUPABASE_URL/rest/v1/User?select=id&limit=1" -H "apikey: <publishable anahtar>"`.
+
+### 4. Vercel
+
+```bash
+npx vercel login                       # tarayıcıda giriş
+npx vercel link                        # proje oluşturulur ve klasöre bağlanır
+npx vercel git connect                 # GitHub deposuna bağlanır
+npx vercel env add NAME production < dosya   # her değişken, yalnızca Production
+npx vercel deploy --prod
+```
+
+Değişkenler **yalnızca Production** ortamına eklenir; Preview'a hiçbir değer girilmez ve `vercel.json`
+önizleme yayınlarını kapatır. Böylece önizleme yayınları canlı veritabanına bağlanamaz.
+
+**HTML5 oyun adresi:** Oyunlar ana siteden ayrı bir `vercel.app` adresinde çalışır (`GAMES_ORIGIN`, ör.
+`https://gamejam-oyun.vercel.app`). Aynı projeye ikinci alan adı olarak eklenir (Settings → Domains). Bu adreste
+yalnızca `/oyun-dosyasi/…` sunulur; ana sitenin sayfaları, formları ve API'si 404 döner (`proxy.ts`), oturum
+çerezi oraya gitmez (`vercel.app` herkese açık son ek listesindedir, alt alan adları çerez paylaşamaz).
+
+### 5. Zamanlayıcı (Supabase pg_cron)
+
+Vercel Hobby'de cron günde bir kez çalışabildiği için `/api/cron/jobs` Supabase'ten dakikada bir çağrılır.
+GitHub'daki "Zamanlanmış işler" iş akışının otomatik zamanlaması kapalıdır (yalnızca elle çalışır), iki
+zamanlayıcı birlikte çalışmaz. SQL Editor'de, değerleri kendiniz yapıştırarak bir kez:
+
+```sql
+select vault.create_secret('<CRON_SECRET>', 'gamejam_cron_secret', 'Game Jam /api/cron/jobs anahtarı');
+select vault.create_secret('https://<uygulama>.vercel.app/api/cron/jobs', 'gamejam_cron_url', 'Game Jam iş adresi');
+```
+
+sonra `supabase/cron.sql`. Denetim: `select * from cron.job_run_details order by start_time desc limit 5;` ve
+`select status_code, error_msg from net._http_response order by created desc limit 5;` (200 beklenir).
+pg_net isteği gönderilene kadar başlıklar `net.http_request_queue` tablosunda düz metin durur; veritabanı
+şifresi yalnızca yöneticide olmalıdır.
+
+### 6. Virüs taraması
+
+ClamAV Vercel'de çalışmaz (sürekli çalışan bir süreç ve en az 2 GB bellek ister). `CLAMAV_HOST` boştur,
+**tarama kapalıdır**; içerik imzası, boyut, tür, kota ve zip denetimleri yapılır
+([known-limitations.md](known-limitations.md)).
+
+### 7. E-postayı sonradan açma (Gmail uygulama şifresiyle)
+
+1. Gmail hesabında 2 adımlı doğrulamayı açın; Google Hesabı → Güvenlik → **Uygulama şifreleri**'nden yeni bir
+   şifre oluşturun (16 karakter).
+2. Vercel → Project → Settings → Environment Variables, yalnızca Production: `SMTP_HOST=smtp.gmail.com`,
+   `SMTP_PORT=587`, `SMTP_USER=<gmail adresi>`, `SMTP_PASS=<uygulama şifresi>`,
+   `MAIL_FROM=Game Jam <gmail adresi>`.
+3. Deployments → son yayın → **Redeploy**. Yönetim → E-posta durumu'nda "Açık" görünür; **Test maili gönder**.
+   Bekleyen e-postalar ilk zamanlanmış işte gider; süresi dolmuş bağlantılar gönderilmez.
+Gmail günde gönderim sınırı koyar; çok sayıda e-posta için bir e-posta servisi (Brevo, Resend) daha uygundur.
+
+## Diğer kurulum: Google Cloud Run + Supabase
 
 Bir imaj, iki Cloud Run servisi: `gamejam` (uygulama) ve `gamejam-oyun` (HTML5 oyunların ayrı kökeni,
 `GAMES_ORIGIN`). Veritabanı ve dosyalar Supabase'te (PostgreSQL + Storage'ın S3 arayüzü). Bölge
@@ -216,8 +344,9 @@ bir kez açmak yeterlidir.
    ```
 5. **Alan adlarını** bağlayın: `APP_URL` ve `GAMES_ORIGIN` adresleri. Sertifika barındırma servisinden otomatik alınır (HTTPS).
 6. **Zamanlanmış işleri** kurun. İki yol var:
-   - Depodaki `Zamanlanmış işler` iş akışı (`.github/workflows/zamanlanmis-isler.yml`): GitHub depo
-     ayarlarında `APP_URL` ve `CRON_SECRET` gizli değerlerini tanımlamanız yeterli;
+   - Supabase pg_cron + pg_net (Vercel kurulumu, `supabase/cron.sql`);
+   - depodaki `Zamanlanmış işler` iş akışı (`.github/workflows/zamanlanmis-isler.yml`) yalnızca elle
+     çalışır (otomatik zamanlaması kapalı); GitHub depo ayarlarında `APP_URL` ve `CRON_SECRET` gerekir;
    - barındırma servisinin kendi zamanlayıcısı (Cloud Run'da Cloud Scheduler, dakikada bir):
      `curl -X POST -H "Authorization: Bearer $CRON_SECRET" $APP_URL/api/cron/jobs`.
 7. **Yedeği** planlayın ([backup.md](backup.md)).

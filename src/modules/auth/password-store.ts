@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { env } from "@/lib/env";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { sessions } from "@/lib/auth/server";
-import { smtpMailer } from "@/lib/mail/smtp";
+import { queueMailer } from "@/lib/mail/queue";
 import { createPasswordService, type PasswordStore } from "./password";
 
 const store: PasswordStore = {
@@ -101,7 +101,8 @@ const store: PasswordStore = {
 export const passwordService = createPasswordService({
   store,
   sessions,
-  mailer: smtpMailer,
+  // Şifre sıfırlama e-postası kuyruğa yazılır ve cevaptan sonra gider (SMTP kapalıyken bekler).
+  mailer: queueMailer("auth.password_reset"),
   hashPassword,
   verifyPassword,
   appUrl: env.APP_URL.replace(/\/$/, ""),

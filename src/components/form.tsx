@@ -10,7 +10,14 @@ import { createContext, useActionState, useContext, useId, useRef, useState, typ
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
 import type { FormAction, FormState } from "@/lib/form-state";
-import { uploadPercent, uploadUrl, type UploadTarget } from "@/lib/upload-progress";
+import {
+  DIRECT_UPLOAD_PREFIX,
+  PREPARE_ENDPOINT,
+  uploadPercent,
+  uploadUrl,
+  type PreparedUpload,
+  type UploadTarget,
+} from "@/lib/upload-progress";
 
 export type { FormState } from "@/lib/form-state";
 
@@ -63,25 +70,15 @@ export function ActionForm({
     if (percent !== null) return; // süren yükleme bitmeden ikinci gönderim yok
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     const data = new FormData(event.currentTarget, submitter);
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", uploadUrl(upload));
-    xhr.responseType = "json";
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) setPercent(uploadPercent(e.loaded, e.total) ?? 0);
-    };
     const finish = (next: FormState) => {
       setPercent(null);
       setUploadState((s) => ({ state: next, round: s.round + 1 }));
       if (next.done) router.refresh();
     };
-    xhr.onload = () => {
-      const body = xhr.response as FormState | null;
-      finish(body && typeof body === "object" ? body : { message: `Yükleme başarısız oldu (HTTP ${xhr.status}).` });
-    };
-    xhr.onerror = () => finish({ message: "Bağlantı koptu; dosya yüklenemedi. Lütfen tekrar deneyin." });
-    xhr.onabort = () => finish({ message: "Yükleme durduruldu." });
     setPercent(0);
-    xhr.send(data);
+    void sendDirect(upload, data, setPercent).then(finish, () =>
+      finish({ message: "Bağlantı koptu; dosya yüklenemedi. Lütfen tekrar deneyin." }),
+    );
   }
 
   const resetKey = resetOnSuccess && state.done ? `${JSON.stringify(state)}#${uploadState.round}` : "form";
@@ -99,6 +96,82 @@ export function ActionForm({
       {percent !== null && <UploadProgress percent={percent} />}
     </form>
   );
+}
+
+/** XMLHttpRequest ile gönderir; yükleme yüzdesini `onProgress`e verir. */
+function xhrSend(
+  method: string,
+  url: string,
+  body: XMLHttpRequestBodyInit,
+  headers: Record<string, string>,
+  onProgress: (loaded: number) => void,
+): Promise<{ status: number; body: unknown }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
+    xhr.responseType = "text";
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded);
+    };
+    xhr.onload = () => {
+      let parsed: unknown = null;
+      try {
+        parsed = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        parsed = null;
+      }
+      resolve({ status: xhr.status, body: parsed });
+    };
+    xhr.onerror = () => reject(new Error("network"));
+    xhr.onabort = () => reject(new Error("abort"));
+    xhr.send(body);
+  });
+}
+
+/**
+ * Dosyaları doğrudan depoya yükler, sonra formu dosyasız gönderir (bkz. lib/storage/direct-upload-rules.ts):
+ * her dosya için sunucudan kısa süreli bir adres alınır, dosya oraya PUT ile gider; formda dosyanın yerine
+ * yükleme kimliği kalır. Sunucu dosyayı denetler ve kalıcı yerine yazar.
+ */
+async function sendDirect(target: UploadTarget, data: FormData, setPercent: (p: number) => void): Promise<FormState> {
+  const files: { field: string; file: File }[] = [];
+  for (const [field, value] of data.entries()) {
+    if (typeof value === "object" && value !== null && "size" in value && value.size > 0) files.push({ field, file: value as File });
+  }
+  const total = files.reduce((sum, f) => sum + f.file.size, 0);
+  let done = 0;
+  const report = (loaded: number) => setPercent(uploadPercent(done + loaded, total) ?? 0);
+
+  const ids: { field: string; id: string }[] = [];
+  for (const { field, file } of files) {
+    const prepareQuery = uploadUrl(target).split("?")[1];
+    const res = await fetch(`${PREPARE_ENDPOINT}?${prepareQuery}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ field, name: file.name, size: file.size, type: file.type }),
+    });
+    const prepared = (await res.json().catch(() => null)) as (PreparedUpload & FormState) | null;
+    if (!res.ok || !prepared?.url) return prepared?.message ? prepared : { message: `Yükleme başlatılamadı (HTTP ${res.status}).` };
+    const put = await xhrSend("PUT", prepared.url, file, prepared.headers ?? {}, report);
+    if (put.status < 200 || put.status >= 300) {
+      return { message: `Dosya depoya yüklenemedi (HTTP ${put.status}). Lütfen tekrar deneyin.`, fieldErrors: { [field]: ["Yüklenemedi."] } };
+    }
+    done += file.size;
+    report(0);
+    ids.push({ field, id: prepared.id });
+  }
+
+  for (const field of new Set(ids.map((i) => i.field))) data.delete(field);
+  for (const { field, id } of ids) data.append(`${DIRECT_UPLOAD_PREFIX}${field}`, id);
+  // Boş dosya alanları (seçilmemiş) formdan çıkar: sunucuda "dosya seçilmedi" sayılırlar.
+  for (const [field, value] of [...data.entries()]) {
+    if (typeof value === "object" && value !== null && "size" in value && value.size === 0) data.delete(field);
+  }
+  setPercent(100);
+  const res = await xhrSend("POST", uploadUrl(target), data, {}, () => undefined);
+  const body = res.body as FormState | null;
+  return body && typeof body === "object" ? body : { message: `Yükleme başarısız oldu (HTTP ${res.status}).` };
 }
 
 /** Gerçek yükleme olayından gelen yüzde. %100'den sonra sunucu dosyayı denetler ve kaydeder. */

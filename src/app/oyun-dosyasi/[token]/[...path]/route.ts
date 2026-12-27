@@ -2,7 +2,7 @@
 // adresinden istenirse 404 döner. Oraya çerez gitmez; erişim, ana uygulamanın ürettiği süreli
 // imzalı token ile kontrol edilir. Dosyalar çalıştırılmaz, olduğu gibi gönderilir (kabul testi 23).
 
-import { getGameObject } from "@/lib/storage/s3";
+import { getGameObjectStream } from "@/lib/storage/s3";
 import { gameFileHeaders, isSafeEntryName } from "@/modules/games/html5";
 import { appOrigin, gamesOrigin, hasSeparateGamesOrigin } from "@/modules/games/origin";
 import { findVersionForServing } from "@/modules/games/service";
@@ -29,9 +29,10 @@ export async function GET(request: Request, context: RouteContext<"/oyun-dosyasi
   const version = await findVersionForServing(check.versionId);
   if (!version || version.kind !== "HTML5" || !version.storagePrefix) return notFound();
 
-  const bytes = await getGameObject(`${version.storagePrefix}/${relative}`);
-  if (!bytes) return notFound();
-  const body = new Uint8Array(bytes.length);
-  body.set(bytes);
-  return new Response(body, { headers: gameFileHeaders(relative, appOrigin()) });
+  // Dosya akış olarak gönderilir: Vercel'in 4,5 MB yanıt sınırı akışlı yanıtlara uygulanmaz (büyük .wasm, ses).
+  const object = await getGameObjectStream(`${version.storagePrefix}/${relative}`);
+  if (!object) return notFound();
+  const headers = new Headers(gameFileHeaders(relative, appOrigin()));
+  if (object.size !== null) headers.set("Content-Length", String(object.size));
+  return new Response(object.body, { headers });
 }

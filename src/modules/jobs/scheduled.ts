@@ -8,6 +8,7 @@ import { backgroundMode } from "@/lib/background";
 import type { Mailer } from "@/lib/mail/mailer";
 import { sendQueuedEmails } from "@/lib/mail/queue";
 import { pruneRateLimitHits } from "@/lib/rate-limit";
+import { sweepPendingUploads } from "@/lib/storage/direct-upload";
 import { refreshStaleGithubProfiles } from "@/modules/applications/evaluation";
 import { expireInvitations } from "@/modules/applications/selection-service";
 import { processCertificateQueue } from "@/modules/certificates/service";
@@ -29,5 +30,7 @@ export async function runScheduledJobs(appUrl: string, mailer: Mailer) {
   const emails = await sendQueuedEmails(mailer, { limit: 100 });
   const rateLimitPruned = await pruneRateLimitHits();
   const retention = await purgeExpiredData();
-  return { rateLimitPruned, retention, invitations, themeEmails, announcements, reminders, certificates, thumbnails, emails, ...(github === undefined ? {} : { github }) };
+  // Tarayıcının doğrudan yüklediği ama kullanılmayan geçici dosyalar (lib/storage/direct-upload.ts).
+  const pendingUploads = await sweepPendingUploads();
+  return { rateLimitPruned, retention, pendingUploads, invitations, themeEmails, announcements, reminders, certificates, thumbnails, emails, ...(github === undefined ? {} : { github }) };
 }

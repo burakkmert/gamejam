@@ -124,7 +124,10 @@ async function applyDecision(tx: Tx, applicationId: string, decision: PlannedDec
   });
   if (updated.count !== 1) throw new ConflictError("Başvuru bu sırada başka biri tarafından güncellendi. Sayfayı yenileyin.");
 
-  await tx.emailMessage.create({ data: emailData({ ...mail, eventId: application.eventId }) });
+  // Kabul e-postasındaki onay bağlantısı son onay gününe kadar geçerlidir; sonra gönderilmez.
+  await tx.emailMessage.create({
+    data: emailData({ ...mail, eventId: application.eventId, expiresAt: (data as { inviteExpiresAt?: Date | null }).inviteExpiresAt ?? null }),
+  });
   await tx.auditLog.create({
     data: auditData({
       actorId: ctx.actorId,

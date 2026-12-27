@@ -161,7 +161,9 @@ export async function switchToPersonalEmail(
         },
       });
       await tx.emailMessage.create({
-        data: emailData(verifyMail(input.email, user.name, `${appUrl}/eposta-dogrula?token=${encodeURIComponent(token)}`)),
+        data: emailData(
+          verifyMail(input.email, user.name, `${appUrl}/eposta-dogrula?token=${encodeURIComponent(token)}`, new Date(now.getTime() + VERIFY_TOKEN_TTL_MS)),
+        ),
       });
       await tx.auditLog.create({
         data: auditData({

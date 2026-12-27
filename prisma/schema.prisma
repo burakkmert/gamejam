@@ -80,6 +80,7 @@ model User {
   roleAssignments EventRoleAssignment[] @relation("AssignedUser")
   assignedRoles   EventRoleAssignment[] @relation("AssignedBy")
   uploadedFiles   FileObject[]
+  pendingUploads  PendingUpload[]
   createdThemes   EventTheme[]
   auditLogs       AuditLog[]
   loginAttempts   LoginAttempt[]
@@ -674,6 +675,9 @@ model EmailMessage {
   /// Bu zamandan önce gönderilmez (yeniden deneme bekleme süresi). SENDING durumundayken
   /// gönderimin yarım kalmış sayılacağı zamandır.
   sendAfter DateTime    @default(now())
+  /// E-postadaki bağlantının (doğrulama, şifre sıfırlama, davet onayı) geçerlilik sonu. Geçtiyse e-posta
+  /// gönderilmez (gönderim sonradan açıldığında çalışmayan bağlantı gitmez; kişi yenisini ister).
+  expiresAt DateTime?
   sentAt    DateTime?
   createdAt DateTime    @default(now())
 
@@ -1759,4 +1763,27 @@ model OrganizerTask {
   updatedAt   DateTime            @updatedAt
 
   @@index([eventId, status])
+}
+
+/// Tarayıcının depoya doğrudan yüklediği, henüz denetlenmemiş dosya (geçici alan: özel kovada "tmp/").
+/// Sunucu yükleme adresini verirken kaydı açar; form gönderilince dosyayı okuyup aynı denetimlerden
+/// (imza, boyut, tür, kota, virüs taraması) geçirir ve kalıcı yerine yazar, geçici dosyayı siler.
+/// Kullanılmadan süresi dolanları zamanlanmış iş siler (lib/storage/direct-upload.ts).
+model PendingUpload {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Yükleme işlemi ve bağlı argümanları (lib/upload-progress.ts): yalnızca aynı form için kullanılabilir.
+  operation    String
+  args         String
+  field        String
+  storageKey   String   @unique
+  originalName String
+  contentType  String
+  declaredSize Int
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([expiresAt])
+  @@index([userId, createdAt])
 }

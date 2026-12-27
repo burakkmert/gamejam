@@ -8,9 +8,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/auth/constants";
 import { clientIp, createRequestLimiter, REQUEST_LIMITS, requestKind } from "@/lib/request-limit";
-import { securityHeaders, storageOriginFrom } from "@/lib/security-headers";
+import { securityHeaders, storageOriginFrom, uploadOriginFrom } from "@/lib/security-headers";
 import { appUrl } from "@/lib/app-url";
-import { gamesOrigin } from "@/modules/games/origin";
+import { gamesOrigin, isGamesHost } from "@/modules/games/origin";
 
 const PROTECTED = [/^\/panel(\/|$)/, /^\/sifre-degistir$/, /^\/eposta-bekleniyor$/, /^\/yonetim(\/|$)/];
 const limiter = createRequestLimiter();
@@ -19,6 +19,7 @@ function headersFor(): Record<string, string> {
   return securityHeaders({
     gamesOrigin: gamesOrigin(),
     storageOrigin: storageOriginFrom(process.env.S3_ENDPOINT),
+    uploadOrigin: uploadOriginFrom(process.env),
     https: appUrl().startsWith("https://"),
     dev: process.env.NODE_ENV === "development",
   });
@@ -41,6 +42,15 @@ export function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith("/oyun-dosyasi/")) return NextResponse.next();
+
+  // Oyun adresinde (GAMES_ORIGIN) yalnızca oyun dosyaları sunulur: ana sitenin sayfaları, formları (server
+  // action), API'si ve oturumu oradan kullanılamaz. Çerez zaten gitmez (ayrı alan adı); ayrıca her şey 404.
+  if (isGamesHost(request.headers.get("host"))) {
+    return new NextResponse("Bulunamadı", {
+      status: 404,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
+    });
+  }
 
   const response =
     PROTECTED.some((re) => re.test(pathname)) && !request.cookies.has(SESSION_COOKIE)

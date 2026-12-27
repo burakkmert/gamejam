@@ -25,6 +25,22 @@ export interface UploadTarget {
 
 export const UPLOAD_ENDPOINT = "/api/yukleme";
 
+/**
+ * Dosyalar uygulama sunucusundan geçmez (Vercel'de istek gövdesi en fazla 4,5 MB): tarayıcı önce bu adresten
+ * kısa süreli imzalı bir yükleme adresi alır, dosyayı doğrudan depoya yükler (lib/storage/direct-upload.ts).
+ */
+export const PREPARE_ENDPOINT = "/api/yukleme/hazirla";
+
+/** Formda dosyanın yerine gönderilen alanın adı: "__yukleme:<alan>" = yükleme kimliği. */
+export const DIRECT_UPLOAD_PREFIX = "__yukleme:";
+
+/** Hazırlık cevabı: dosyanın PUT ile gönderileceği adres ve başlıklar. */
+export interface PreparedUpload {
+  id: string;
+  url: string;
+  headers: Record<string, string>;
+}
+
 export function uploadUrl(target: UploadTarget): string {
   const params = new URLSearchParams({ islem: target.islem });
   for (const a of target.args) params.append("a", a);

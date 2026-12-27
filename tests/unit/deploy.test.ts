@@ -33,8 +33,11 @@ describe("arka plan işleri (BACKGROUND_JOBS)", () => {
     expect(backgroundMode("hemen")).toBe("after");
   });
 
-  async function flushWith(value: string) {
+  async function flushWith(value: string, smtp = true) {
     vi.stubEnv("BACKGROUND_JOBS", value);
+    // E-posta gönderimi açık: SMTP_HOST ve MAIL_FROM tanımlı (lib/mail/status.ts).
+    vi.stubEnv("SMTP_HOST", smtp ? "localhost" : "");
+    vi.stubEnv("MAIL_FROM", smtp ? "Game Jam <noreply@gamejam.local>" : "");
     const after = vi.fn();
     vi.doMock("next/server", () => ({ after }));
     vi.doMock("@/lib/mail/smtp", () => ({ smtpMailer: { send: vi.fn() } }));
@@ -50,6 +53,10 @@ describe("arka plan işleri (BACKGROUND_JOBS)", () => {
 
   it("değişken yokken e-postalar bugünkü gibi cevaptan hemen sonra gönderilir", async () => {
     expect(await flushWith("")).toHaveBeenCalledTimes(1);
+  });
+
+  it("SMTP ayarı yokken cevaptan sonra gönderim denenmez (e-postalar kuyrukta bekler)", async () => {
+    expect(await flushWith("", false)).not.toHaveBeenCalled();
   });
 
   it("cron kipinde GitHub yenilemesi cevaptan sonra çalışmaz", async () => {

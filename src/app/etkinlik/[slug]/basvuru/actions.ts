@@ -8,6 +8,7 @@ import { flushEmailsAfterResponse } from "@/lib/mail/dispatch";
 import { applicationSchema } from "@/modules/applications/application.schema";
 import { githubUsernameOf, refreshGithubAfterResponse } from "@/modules/applications/evaluation";
 import { submitApplication } from "@/modules/applications/service";
+import { mailNotice } from "@/lib/mail/status";
 
 export async function submitApplicationAction(eventId: string, _p: FormState, formData: FormData): Promise<FormState> {
   let created = false;
@@ -27,7 +28,10 @@ export async function submitApplicationAction(eventId: string, _p: FormState, fo
   return {
     done: true,
     message: created
-      ? "Başvurunuz alındı. Onay e-postası gönderildi; durumunu panelinizden takip edebilirsiniz."
+      ? mailNotice(
+          "Başvurunuz alındı. Onay e-postası gönderildi; durumunu panelinizden takip edebilirsiniz.",
+          "Başvurunuz alındı. E-posta gönderimi henüz açılmadı; durumunu panelinizden takip edebilirsiniz.",
+        )
       : "Başvurunuz güncellendi.",
   };
 }

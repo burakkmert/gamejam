@@ -44,6 +44,11 @@ Bilinçli olarak dışarıda bırakılan ya da kurulumu yapan kişiye bırakıla
 - **Cloud Run'da tek kopya ve soğuk başlangıç.** `--max-instances 1` ile bellek içi istek sınırı doğru
   kalır; `--min-instances 0` ile boşta ücret yoktur ama uzun aradan sonraki ilk istek birkaç saniye
   sürer. Dakikada bir çalışan zamanlayıcı servisi her dakika kısa süre uyandırır.
+- **Vercel'de virüs taraması yok (kapalı).** ClamAV sürekli çalışan bir süreç ve en az 2 GB bellek ister;
+  Vercel fonksiyonlarında çalışmaz. `CLAMAV_HOST` boştur. İçerik imzası, boyut, tür, kota ve zip denetimleri
+  yine yapılır; tarayıcıdan doğrudan yüklenen dosya bu denetimlerden geçmeden kullanılmaz.
+- **Vercel'de JavaScript kapalıyken 4,5 MB'tan büyük dosya yüklenemez.** Büyük dosyalar tarayıcıdan depoya
+  doğrudan yüklenir; JavaScript yoksa form dosyayı sunucuya gönderir ve Vercel 4,5 MB'ı aşan isteği reddeder.
 - **Cloud Run'da virüs taraması yok.** ClamAV en az 2 GB bellek ister ve sürekli çalışmalıdır; önerilen
   kurulumda `CLAMAV_HOST` boştur. İçerik imzası, boyut, uzantı ve zip denetimleri yine yapılır.
 - **Supabase ücretsiz planı** bir hafta istek almayan projeyi duraklatır; sunumdan önce panelden

@@ -6,6 +6,8 @@ export interface MailMessage {
   subject: string;
   text: string;
   html?: string;
+  /** Kuyruğa yazan Mailer için: bağlantının geçerlilik sonu (lib/mail/queue-core.ts). SMTP bunu kullanmaz. */
+  expiresAt?: Date | null;
 }
 
 export interface Mailer {

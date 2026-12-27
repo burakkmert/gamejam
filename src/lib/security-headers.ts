@@ -14,6 +14,11 @@ export interface SecurityHeaderOptions {
    * adreslerle doğrudan depodan gelir; bu köken img-src ve media-src'ye eklenir. Yoksa yalnızca 'self'.
    */
   storageOrigin?: string | null;
+  /**
+   * Tarayıcının dosyaları doğrudan yüklediği köken (connect-src; lib/storage/direct-upload.ts). Yalnızca bu
+   * köken eklenir: canlıda Supabase proje adresi, yerelde S3 uç noktası.
+   */
+  uploadOrigin?: string | null;
   /** Uygulama https üzerinden mi yayında? (HSTS ve upgrade-insecure-requests yalnızca o zaman.) */
   https: boolean;
   /** Geliştirme sunucusu: React'in hata ayıklama betikleri için eval ve canlı yenileme bağlantısı gerekir. */
@@ -31,7 +36,7 @@ export function contentSecurityPolicy(o: SecurityHeaderOptions): string {
     ["img-src", ["'self'", "data:", "blob:", ...(o.storageOrigin ? [o.storageOrigin] : [])]],
     ["font-src", ["'self'"]],
     ["media-src", ["'self'", "blob:", ...(o.storageOrigin ? [o.storageOrigin] : [])]],
-    ["connect-src", ["'self'", ...(o.dev ? ["ws:", "wss:"] : [])]],
+    ["connect-src", ["'self'", ...(o.uploadOrigin ? [o.uploadOrigin] : []), ...(o.dev ? ["ws:", "wss:"] : [])]],
     ["frame-src", [o.gamesOrigin, VIDEO_EMBED_ORIGIN]],
     ["worker-src", ["'self'", "blob:"]],
     ["manifest-src", ["'self'"]],
@@ -54,6 +59,15 @@ export function storageOriginFrom(endpoint: string | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Doğrudan yüklemenin kökeni: SUPABASE_URL ve SUPABASE_SECRET_KEY verilmişse Supabase proje adresi, yoksa
+ * S3_ENDPOINT. Geçersizse null.
+ */
+export function uploadOriginFrom(env: Record<string, string | undefined>): string | null {
+  const supabase = env.SUPABASE_URL?.trim() && env.SUPABASE_SECRET_KEY?.trim() ? env.SUPABASE_URL.trim() : null;
+  return storageOriginFrom(supabase ?? env.S3_ENDPOINT);
 }
 
 export function securityHeaders(o: SecurityHeaderOptions): Record<string, string> {

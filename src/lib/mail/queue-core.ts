@@ -19,6 +19,11 @@ export const SENDING_TIMEOUT_MS = 15 * 60 * 1000;
 export interface QueuedEmail extends MailMessage {
   kind: string;
   eventId?: string | null;
+  /**
+   * E-postadaki bağlantının (doğrulama, şifre sıfırlama, davet onayı) geçerlilik sonu. Bu zaman geçtiyse e-posta
+   * gönderilmez: e-posta gönderimi sonradan açıldığında kişiye çalışmayan bir bağlantı gitmez, yenisini ister.
+   */
+  expiresAt?: Date | null;
 }
 
 export interface QueueRow {
@@ -31,6 +36,8 @@ export interface QueueRow {
   html: string | null;
   status: "PENDING" | "SENDING" | "SENT" | "FAILED";
   attempts: number;
+  /** Bağlantının geçerlilik sonu (QueuedEmail.expiresAt); geçtiyse e-posta gönderilmez. */
+  expiresAt?: Date | null;
 }
 
 /** Kuyruğun veritabanı işlemleri; testlerde bellekte çalışan sahte depo verilir. */
@@ -59,6 +66,14 @@ export interface QueueStore {
 /** Kendiliğinden yeniden denenmeyecek e-postanın sıra zamanı (organizatör elle yeniden gönderebilir). */
 export const NEVER_RETRY = new Date("9999-12-31T00:00:00Z");
 
+/** Bağlantısının süresi dolmuş e-posta gönderilmez; kayda bu neden yazılır. */
+export const LINK_EXPIRED = "Bağlantının süresi dolduğu için gönderilmedi; kişi yeni bağlantı isteyebilir.";
+
+/** E-postadaki bağlantının süresi dolmuş mu? */
+export function linkExpired(row: Pick<QueueRow, "expiresAt">, now: Date): boolean {
+  return row.expiresAt != null && row.expiresAt.getTime() <= now.getTime();
+}
+
 /** prepare() e-postayı göndermemeye karar verdiğinde kayda yazılan neden. */
 export const NOT_SENDABLE = "E-posta artık gönderilmiyor (ör. davet edilen hesap etkinleşmiş).";
 
@@ -82,7 +97,7 @@ export async function processEmailQueue(
     const claimedAt = options.now ?? new Date();
     if (!(await store.claim(email, new Date(claimedAt.getTime() + SENDING_TIMEOUT_MS)))) continue;
     const attempts = email.attempts + 1;
-    const skip = store.skipReason?.(email) ?? null;
+    const skip = linkExpired(email, now) ? LINK_EXPIRED : (store.skipReason?.(email) ?? null);
     if (skip) {
       await store.markFailed(email.id, attempts, skip, NEVER_RETRY);
       failed++;
