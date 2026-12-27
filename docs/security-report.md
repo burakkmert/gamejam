@@ -1,10 +1,12 @@
 # Güvenlik raporu
 
 - **İlk denetim:** 23 Aralık 2026. Bulgular o tarihte düzeltildi (aşağıda).
-- **Son çalıştırma:** 25 Aralık 2026, 1.1.0 sürümünün kodu, commit `02517d2` (`duzenleme/kapanis` dalı; `main`'e
-  birleştirilmeden hemen önce). Testler, `npm audit` ve canlı ölçümler bu commit'te yeniden çalıştırıldı.
+- **Son çalıştırma:** 27 Aralık 2026, `main` @ `ca77767` (teslim öncesi). Otomatik testler, `npm audit`, git
+  geçmişi taraması ve ölçümler bu commit'te yeniden çalıştırıldı. Ölçümler canlı yayında
+  (https://gamejam-site.vercel.app, Vercel + Supabase) yapıldı; hız sınırı denemesi canlı veriye dokunmamak için
+  aynı kodun yerel üretim derlemesinde yapıldı.
 - **Kapsam:** web uygulaması, HTTP uçları, sunucu eylemleri, dosya yükleme ve sunma, HTML5 oyun yalıtımı,
-  veritabanı kuralları, bağımlılıklar, depo ve CI
+  veritabanı kuralları, bağımlılıklar, depo, git geçmişi ve CI
 
 Bu rapor platformun güvenlik denetimini özetler:
 - nasıl denetlendi;
@@ -21,11 +23,12 @@ Tehditlerin tek tek listesi [threat-model.md](threat-model.md), kontrollerin ayr
 | --- | --- |
 | Kritik ve yüksek açık (açık kalan) | **Yok** |
 | Denetimde bulunup düzeltilen | 4 bulgu: 1 yüksek, 1 orta, 2 düşük (aşağıda) |
-| Bağımlılık taraması (`npm audit`) | **0 açık** |
-| Sızan anahtar taraması (gitleaks, bütün git geçmişi) | **Temiz** (CI `security` işi; son çalıştırma `main` @ `ccbae6b`) |
+| Bağımlılık taraması (`npm audit --audit-level=high`) | **0 açık** (27 Aralık 2026) |
+| Sızan anahtar taraması (gitleaks, bütün git geçmişi) | **Temiz** (CI `security` işi, `main` @ `ca77767`) |
+| Canlı anahtarların git geçmişinde aranması | **Hiçbiri yok**: canlı ortamın 9 gizli değeri (veritabanı şifreleri, depo, Supabase, QR, oyun, zamanlayıcı anahtarları, demo şifresi) 89 commit'teki 970 dosya sürümünün hiçbirinde geçmiyor |
 | Yetki ve erişim kabul testleri | KT-05, 06, 07, 11, 14, 16, 18, 19, 22, 23 **geçti** |
-| Güvenlik başlıkları (canlı ölçüm) | Hepsi mevcut |
-| Toplam otomatik test | 641 test, 0 başarısız, atlanan yok ([test-report.md](test-report.md)) |
+| Güvenlik başlıkları (canlı ölçüm) | Hepsi mevcut, HSTS dahil |
+| Toplam otomatik test | 767 test, 0 başarısız, atlanan yok ([test-report.md](test-report.md)) |
 
 ## Denetim yöntemi
 
@@ -79,34 +82,40 @@ Daha önceki geliştirme sırasında düzeltilenler:
 
 ## Canlı ölçüm sonuçları
 
-Ortam: üretim derlemesi (`npm run build && next start`), `http://localhost:3100`, örnek veriyle.
-Ölçüm tarihi 25 Aralık 2026, commit `02517d2`.
+Ortam: canlı yayın, https://gamejam-site.vercel.app (Vercel `fra1`, Supabase), 27 Aralık 2026, `ca77767`.
+Yalnızca okuma istekleri ve sunucunun reddettiği yazma istekleri gönderildi; canlı veri değişmedi.
 
 ### Güvenlik başlıkları (`GET /`)
 
 | Başlık | Değer | Ne sağlar |
 | --- | --- | --- |
-| `Content-Security-Policy` | `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: <depo>; font-src 'self'; media-src 'self' blob: <depo>; connect-src 'self'; frame-src <oyun adresi> https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` | Dış betik, eklenti ve başka sitelere form gönderimi yasak. Sayfa başka sitede çerçevelenemez. |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: <depo>; font-src 'self'; media-src 'self' blob: <depo>; connect-src 'self' <yükleme kökeni>; frame-src https://gamejam-oyun.vercel.app https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests` | Dış betik, eklenti ve başka sitelere form gönderimi yasak. Sayfa başka sitede çerçevelenemez. Bağlantı yalnızca Supabase yükleme kökenine açık. |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` | Tarayıcı siteye yalnızca HTTPS ile gider. `http://` adresi 308 ile `https://`'e yönlenir. |
 | `X-Frame-Options` | `DENY` | Tıklama hırsızlığına karşı (eski tarayıcılar) |
 | `X-Content-Type-Options` | `nosniff` | Dosya türü tahmini yapılmaz |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | Adres çubuğundaki ayrıntı başka siteye gitmez |
 | `Permissions-Policy` | `camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)` | Kullanılmayan tarayıcı yetkileri kapalı |
 | `Cross-Origin-Opener-Policy` | `same-origin` | Başka sekmeden pencereye erişilemez |
-| `Cache-Control` | `private, no-cache, no-store, max-age=0, must-revalidate` | Kişiye özel sayfa ara sunucularda saklanmaz |
-| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` | Yalnızca `APP_URL` https olduğunda gönderilir. Yerel http ölçümde yoktur, bu beklenen davranıştır. |
-| `X-Powered-By` | gönderilmiyor | Sunucu teknolojisi ilan edilmez |
+| `X-Powered-By` | gönderilmiyor | Uygulama teknolojisi ilan edilmez (`Server: Vercel` barındırmanın başlığıdır) |
 
-### Kimlik ve yetki
+`Cache-Control`: canlıda Vercel bütün sayfalara `public, max-age=0, must-revalidate` yazar (ölçülen: `/`, `/giris`,
+`/arsiv`, `/etkinlik/jam-2026-guz`). Yerel `next start`'ta oturuma göre değişen sayfalar `private, no-cache, no-store`
+alır. `max-age=0` ile ara sunucu yanıtı her istekte yeniden doğrulamak zorundadır ve Vercel'in CDN'i bu yanıtları
+saklamaz; yine de "public" değeri kişiye özel sayfalar için doğru değildir (aşağıda "Kalan riskler").
 
-| İstek (oturumsuz) | Yanıt | Beklenen |
+### Kimlik ve yetki (oturumsuz)
+
+| İstek | Yanıt | Beklenen |
 | --- | --- | --- |
 | `GET /panel`, `/yonetim`, `/yonetim/kullanicilar`, `/yonetim/etkinlikler/jam-2026-guz/basvurular` | 307 → `/giris` | ✔ |
+| `GET /etkinlik/jam-2026-guz/hakedis` | 200, gövdede yalnızca menü ve `/giris`'e yönlendirme (akışlı sayfa); hakediş verisi yok | ✔ |
 | `GET /api/etkinlik/jam-2026-guz/hakedisler/{id}` | 401 `UNAUTHORIZED` | ✔ |
 | `GET /api/etkinlik/jam-2026-guz/tema` | 401 `UNAUTHORIZED` | ✔ |
 | `GET /api/dosyalar/{id}` (var olmayan ya da yetkisiz) | 404 `NOT_FOUND` | ✔ (varlık sızmaz) |
-| `POST /api/cron/jobs` (anahtarsız) | 503, `CRON_SECRET` tanımlı değilken kapalı | ✔ |
+| `POST /api/cron/jobs` (anahtarsız) | 401 `UNAUTHORIZED` | ✔ |
 | `GET /oyun-dosyasi/...` (uygulamanın kendi adresinden) | 404 | ✔ (oyunlar yalnızca ayrı kökende) |
-| `POST /api/yukleme` (`Origin: https://evil.example.com`) | 403 | ✔ (başka kökenden yükleme yok) |
+| `GET /`, `/giris` (oyun adresinden, `gamejam-oyun.vercel.app`) | 404 | ✔ (oyun kökeninde uygulama sayfası yok) |
+| `POST /api/yukleme`, `POST /api/yukleme/hazirla` (`Origin: https://evil.example.com`) | 403 | ✔ (başka kökenden yükleme yok) |
 
 Oturumlu senaryolar (başka öğrencinin transkripti, başka eğitmenin hakedişi, başka etkinliğin yönetimi,
 başka jürinin puanı) entegrasyon ve uçtan uca testlerde denenir ve 404 ya da red döner:
@@ -114,11 +123,18 @@ KT-06, KT-07, KT-14, KT-18.
 
 ### Hız sınırı
 
+Canlı veriye ve canlının sayaçlarına dokunmamak için aynı kodun yerel üretim derlemesinde
+(`next start`, `http://localhost:3100`) ölçüldü.
+
 | Deneme | Sonuç |
 | --- | --- |
-| Aynı istemciden 65 yazma isteği; her birinde `X-Forwarded-For` başına farklı sahte adres, sonunda vekilin eklediği gerçek adres (`<sahte>, 203.0.113.77`) | 60 istek işlendi, sonraki 5 istek **429 Too Many Requests**; `Retry-After` pencerenin kalan süresini verir (ölçümde 55 sn) |
+| Aynı istemciden 65 yazma isteği; her birinde `X-Forwarded-For` başına farklı sahte adres, sonunda vekilin eklediği gerçek adres (`<sahte>, 203.0.113.77`) | 60 istek işlendi, sonraki 5 istek **429 Too Many Requests**; `Retry-After: 56` |
 
 B1 düzeltmesinden önceki kod en soldaki (sahte) değeri aldığı için bu deneme sınıra takılmadan geçiyordu.
+Canlıda (Vercel) istemci IP'si Vercel'in yazdığı `X-Vercel-Forwarded-For` başlığından okunur; istemcinin
+yazdığı `X-Forwarded-For` değeri kullanılmaz. Bu genel sınır fonksiyon kopyası başına bellekte tutulur;
+giriş, kayıt, şifre sıfırlama, oy, yükleme ve yorum sınırları veritabanındadır ve bütün kopyalarda ortaktır
+([known-limitations.md](known-limitations.md)).
 
 ## OWASP Top 10 (2021) eşlemesi
 
@@ -144,8 +160,10 @@ Açık değil, bilinçli sınırlar. Ayrıntısı [threat-model.md](threat-model
 | --- | --- | --- |
 | 2FA yok | Ders kapsamı ve süre | Yönetici hesapları için TOTP |
 | CSP'de `'unsafe-inline'` betik izni | Next.js satır içi başlatma betikleri. Dış betik yasak, kullanıcı içeriği betik olarak basılmaz. | Nonce tabanlı CSP |
-| Genel istek sınırı sunucu başına bellekte | Tek sunuculu kurulum. Giriş, sıfırlama ve oy sınırları veritabanında. | Çok kopyada Redis |
-| Virüs taraması isteğe bağlı | Ücretsiz barındırmada ClamAV ek bellek ister | Canlıda ClamAV kapsayıcısı |
+| Genel istek sınırı fonksiyon kopyası başına bellekte | Vercel'de kopya sayısıyla çarpılır. Giriş, kayıt, sıfırlama, oy, yükleme ve yorum sınırları veritabanında ve ortak. | Paylaşılan sayaç (Redis vb.) |
+| Canlıda virüs taraması yok | ClamAV Vercel fonksiyonlarında çalışmaz. İçerik imzası, tür, boyut, kota ve zip denetimleri yapılır; özel dosyalar yalnızca yetkili kişiye imzalı bağlantıyla açılır. | Ayrı bir ClamAV servisi ya da depo tarafında tarama |
+| Canlıda kişiye özel sayfalarda `Cache-Control: public, max-age=0, must-revalidate` | Vercel'in varsayılanı; `max-age=0` ve `must-revalidate` ile saklanan kopya doğrulamasız sunulamaz, Vercel CDN'i saklamaz. Paylaşılan bir ara sunucu (kurum vekili) kuralları yanlış uygularsa kişiye özel sayfa saklanabilir. Düşük. | Oturum çerezi olan isteklerin yanıtına proxy'de `Cache-Control: private, no-store` |
+| Commit yazar adresi kişisel e-posta | Git geçmişindeki her commit'in yazar/işleyen bilgisinde depo sahibinin kişisel e-posta adresi var. Gizli anahtar değil; kişisel bilgi. Geçmiş yeniden yazılmadı. | Sonraki commit'ler için GitHub'ın `noreply` adresi |
 
 ## Nasıl tekrarlanır
 
@@ -153,11 +171,17 @@ Açık değil, bilinçli sınırlar. Ayrıntısı [threat-model.md](threat-model
 npm audit --audit-level=high
 npx vitest run tests/unit/security.test.ts tests/unit/login.test.ts tests/unit/session.test.ts tests/unit/permissions.test.ts
 TEST_DATABASE_URL=… npx vitest run --project integration tests/integration/acceptance
-npm run build && npm run start &
-curl -sI http://localhost:3000/ | grep -iE "content-security|x-frame|nosniff|referrer|permissions|opener"
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3000/panel
-curl -s -X POST -w ' [%{http_code}]\n' http://localhost:3000/api/cron/jobs
-curl -s -X POST -H "Origin: https://evil.example.com" -w ' [%{http_code}]\n' "http://localhost:3000/api/yukleme?islem=galeri&a=x"
+
+# Canlı (yalnızca okuma ve reddedilen istekler)
+B=https://gamejam-site.vercel.app
+curl -sI $B/ | grep -iE "content-security|strict-transport|x-frame|nosniff|referrer|permissions|opener"
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' http://gamejam-site.vercel.app/
+curl -s -o /dev/null -w '%{http_code}\n' $B/panel
+curl -s -X POST -w ' [%{http_code}]\n' $B/api/cron/jobs
+curl -s -X POST -H "Origin: https://evil.example.com" -w ' [%{http_code}]\n' "$B/api/yukleme?islem=galeri&a=x"
+
+# Hız sınırı (yerel üretim derlemesi)
+npm run build && npx next start -p 3100 &
 for i in $(seq 65); do curl -s -o /dev/null -X POST -H "X-Forwarded-For: 10.0.0.$i, 203.0.113.77" \
-  -w '%{http_code}\n' http://localhost:3000/api/cron/jobs; done | sort | uniq -c
+  -w '%{http_code}\n' http://localhost:3100/api/cron/jobs; done | sort | uniq -c
 ```

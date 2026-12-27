@@ -21,7 +21,8 @@ const ERROR_LIMIT = Number(process.env.PERF_ERROR_RATE ?? 0.01);
 const PAGES = [
   { name: "Oyun odası (ana sayfa)", path: "/" },
   { name: "Etkinlik sayfası", path: "/etkinlik/jam-2026-guz" },
-  { name: "Eğitim programı", path: "/etkinlik/jam-2026-guz/program" },
+  // Eğitim programı oturum ister; oturumsuz yük testinde giriş sayfasına yönlendiği için ölçülmez.
+  { name: "Oyun salonu", path: "/oyunlar" },
   { name: "Galeri", path: "/etkinlik/jam-2026-guz/galeri" },
   { name: "Arşiv", path: "/arsiv" },
   { name: "Arşiv detayı", path: "/arsiv/jam-2025" },

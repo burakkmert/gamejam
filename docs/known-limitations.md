@@ -6,11 +6,10 @@ Bilinçli olarak dışarıda bırakılan ya da kurulumu yapan kişiye bırakıla
 
 - **İki aşamalı doğrulama (2FA) yok.** Parola Argon2id ile özetlenir ve deneme sınırı vardır, ama
   yönetici ve organizatör hesapları için TOTP eklenmesi önerilir.
-- **Genel istek sınırı bellekte tutulur.** Tek sunucuda doğru çalışır. Birden çok kopya çalıştırılırsa
-  toplam sınır kopya sayısıyla çarpılır. Giriş, şifre sıfırlama ve oy sınırları veritabanında tutulduğu
-  için bundan etkilenmez. Çok kopyalı kurulumda paylaşılan bir sayaç (Redis vb.) gerekir.
-- **IP adresi tek vekil varsayımıyla okunur.** En sağdaki `X-Forwarded-For` değeri alınır. Birden çok
-  vekil zincirinde vekil sunucu başlığı kendisi yazmalıdır.
+- **Genel istek sınırı bellekte tutulur.** Tek sunucuda doğru çalışır; birden çok kopyada toplam sınır kopya
+  sayısıyla çarpılır. Canlıdaki (Vercel) durumu aşağıda "Barındırma" başlığında.
+- **IP adresi barındırmanın başlığından okunur.** Vercel'de `X-Vercel-Forwarded-For`, başka yerde en sağdaki
+  `X-Forwarded-For` değeri alınır. Birden çok vekil zincirinde vekil sunucu başlığı kendisi yazmalıdır.
 - **CSP'de `'unsafe-inline'` betik izni var.** Sebebi Next.js'in satır içi başlatma betikleri. Dış betik
   yasak ve kullanıcı içeriği betik olarak basılmadığı için risk düşüktür. Nonce, sayfaların önceden
   çizilmesini kapatacağı için kullanılmadı.
@@ -34,37 +33,42 @@ Bilinçli olarak dışarıda bırakılan ya da kurulumu yapan kişiye bırakıla
 
 ## Barındırma
 
-- **Sunucusuz fonksiyon platformları uygun değildir.** İstek gövdesi sınırları (birkaç MB) 25 MB'lık
-  materyal ve oyun yüklemesine yetmez. Uygulama bir Docker kapsayıcısı olarak çalışır; önerilen kurulum
-  Google Cloud Run + Supabase'tir ([deployment.md](deployment.md)). Cloud Run'ın istek sınırı 32 MB'tır;
-  uygulamanın kendi sınırı 30 MB (`next.config.ts`).
-- **Cloud Run cevaptan sonra işlemci vermez.** Bu yüzden orada `BACKGROUND_JOBS=cron` kullanılır:
-  e-postalar (davet, doğrulama, rol isteği dahil) ve GitHub özetleri hemen değil, zamanlanmış işin bir
-  sonraki çalışmasında (en geç yaklaşık bir dakika) gider. Zamanlayıcı durursa e-postalar kuyrukta bekler.
-- **Cloud Run'da tek kopya ve soğuk başlangıç.** `--max-instances 1` ile bellek içi istek sınırı doğru
-  kalır; `--min-instances 0` ile boşta ücret yoktur ama uzun aradan sonraki ilk istek birkaç saniye
-  sürer. Dakikada bir çalışan zamanlayıcı servisi her dakika kısa süre uyandırır.
-- **Vercel'de virüs taraması yok (kapalı).** ClamAV sürekli çalışan bir süreç ve en az 2 GB bellek ister;
-  Vercel fonksiyonlarında çalışmaz. `CLAMAV_HOST` boştur. İçerik imzası, boyut, tür, kota ve zip denetimleri
-  yine yapılır; tarayıcıdan doğrudan yüklenen dosya bu denetimlerden geçmeden kullanılmaz.
-- **Vercel'de JavaScript kapalıyken 4,5 MB'tan büyük dosya yüklenemez.** Büyük dosyalar tarayıcıdan depoya
-  doğrudan yüklenir; JavaScript yoksa form dosyayı sunucuya gönderir ve Vercel 4,5 MB'ı aşan isteği reddeder.
-- **Cloud Run'da virüs taraması yok.** ClamAV en az 2 GB bellek ister ve sürekli çalışmalıdır; önerilen
-  kurulumda `CLAMAV_HOST` boştur. İçerik imzası, boyut, uzantı ve zip denetimleri yine yapılır.
-- **Supabase ücretsiz planı** bir hafta istek almayan projeyi duraklatır; sunumdan önce panelden
-  açılması gerekebilir. Bağlantı sınırı küçük olduğu için `DB_POOL_MAX` 3–5 verilir.
+Canlı kurulum **Vercel (Hobby, `fra1`) + Supabase** (PostgreSQL, Storage, pg_cron) üzerindedir
+([deployment.md](deployment.md)). Bu kurulumun sınırları:
+
+- **Virüs taraması yok (kapalı).** ClamAV sürekli çalışan bir süreç ve en az 2 GB bellek ister; Vercel
+  fonksiyonlarında çalışmaz. `CLAMAV_HOST` boştur. İçerik imzası, boyut, tür, kota ve zip denetimleri yine
+  yapılır; tarayıcıdan doğrudan yüklenen dosya bu denetimlerden geçmeden kullanılmaz. Yerelde `docker compose`
+  ClamAV'ı çalıştırır; KT-19 clamd protokolünü konuşan sahte bir tarayıcıyla (EICAR test imzası) denenir.
+- **Genel istek sınırı fonksiyon kopyası başına bellektedir.** Vercel aynı anda birden çok fonksiyon kopyası
+  çalıştırabildiği için bu sınır (dakikada 60 yazma, 240 sayfa) canlıda kopya sayısıyla çarpılır ve kopya
+  yeniden başlayınca sıfırlanır. Giriş, şifre sıfırlama, kayıt, oylama, yükleme ve yorum sınırları
+  veritabanında tutulur; bunlar kopyalar arasında ortaktır ve etkilenmez. Paylaşılan sayaç (Redis vb.) eklenmedi.
+- **İstek gövdesi 4,5 MB ile sınırlı.** Büyük dosyalar bu yüzden tarayıcıdan depoya doğrudan yüklenir.
+  JavaScript kapalıyken form dosyayı sunucuya gönderir; 4,5 MB'ı aşan dosya o durumda yüklenemez.
+- **Zamanlanmış işler dakikada birdir.** Supabase pg_cron `/api/cron/jobs` ucunu dakikada bir çağırır.
+  E-postalar normalde cevaptan hemen sonra (`after()`) gider; davet süresi, hatırlatma, PDF ve saklama işleri
+  en geç bir dakika gecikebilir. Zamanlayıcı durursa iş ve e-postalar kuyrukta bekler, kaybolmaz.
+- **Supabase ücretsiz planı** bir hafta istek almayan projeyi duraklatır; sunumdan önce panelden açılması
+  gerekebilir. Bağlantı sınırı küçük olduğu için havuz Vercel'de 3 bağlantıdır (`DB_POOL_MAX`). Otomatik yedekler
+  plana bağlıdır; uygulamanın kendi yedeği ([backup.md](backup.md)) canlı için de alınmalıdır.
 - **Demo adreslerine canlıda e-posta gitmez.** `APP_URL` https ise `gamejam.local` ve alt alan adlarına
   SMTP'den gönderilmez; e-postalar ekranında "Demo adresi, gönderilmedi." görünür ve yeniden denenmez.
-- **HTML5 oyunlar ikinci bir alan adı gerektirir.** Verilmezse oyunlar güvenlik için hiç oynatılmaz;
-  bağlantı ve indirme seçenekleri çalışır.
-- **Arka plan işleri bir zamanlayıcıya bağlıdır.** E-posta, davet süresi, hatırlatma ve PDF işleri
-  `/api/cron/jobs` çağrıldıkça ilerler. Cloud Run'da Cloud Scheduler dakikada bir çağırır. Depodaki GitHub
-  iş akışı 10 dakikada birdir ve yoğun saatlerde birkaç dakika gecikebilir; `BACKGROUND_JOBS=cron` ile
-  birlikte kullanılmamalıdır.
+- **Gmail SMTP ile gönderim.** Canlıda e-posta bir Gmail hesabından uygulama şifresiyle gider. Gönderen alan
+  adı Gmail olduğu için SPF/DKIM bizim elimizde değildir; ilk e-postalar spam klasörüne düşebilir (ekranlarda
+  bu yazılır). Günlük gönderim sınırı Gmail'indir.
+- **HTML5 oyunlar ikinci bir adres gerektirir.** Canlıda `gamejam-oyun.vercel.app` aynı yayının ikinci adıdır.
+  Verilmezse oyunlar güvenlik için hiç oynatılmaz; bağlantı ve indirme seçenekleri çalışır.
+- **Alan adları Vercel'in alt alan adlarıdır** (`*.vercel.app`). Kuruma ait alan adı bağlanmadı.
+
+**Diğer kurulumlar.** Depoda Docker kapsayıcısıyla Google Cloud Run (`cloudbuild.yaml`,
+`scripts/gcp-yayin.sh`) ve Render (`render.yaml`) tarifleri de var; canlıda kullanılmıyorlar. Cloud Run
+cevaptan sonra işlemci vermediği için orada `BACKGROUND_JOBS=cron` gerekir (e-postalar da zamanlanmış işte
+gider) ve bellek içi sınırın doğru kalması için tek kopya (`--max-instances 1`) kullanılır.
 
 ## Performans ölçümü
 
-- Yük testi sonuçları ([test-report.md](test-report.md)) 2 çekirdekli, uygulama ve veritabanının aynı
-  makinede çalıştığı bir ortamda ölçüldü. Tek kullanıcıda sayfalar 50–120 ms'de açılır. 10 eş zamanlı
-  kullanıcıda gecikme işlemci kuyruğundan gelir (yaklaşık 15–17 istek/sn). Canlı ortamın sonuçları
-  makineye göre değişir; `PERF_BASE_URL` ile canlı adrese karşı tekrarlanabilir.
+- Yük testi sonuçları ([test-report.md](test-report.md)) geliştirme bilgisayarında, uygulama ve veritabanı
+  aynı makinedeyken ölçüldü. Canlıda süreler Vercel fonksiyonunun soğuk başlangıcına ve Supabase bağlantısına
+  göre değişir; `PERF_BASE_URL` ile canlı adrese karşı tekrarlanabilir (canlı veriyi değiştirmez, yalnızca
+  sayfa okur). Canlıya karşı yük testi bu raporda çalıştırılmadı.
