@@ -3,19 +3,18 @@
 import { appUrl } from "@/lib/app-url";
 import { errorToFormState, type FormState } from "@/lib/form-state";
 import { flushEmailsAfterResponse } from "@/lib/mail/dispatch";
-import { respondToInvitation } from "@/modules/applications/selection-service";
+import { INVITE_ACCEPTED_MESSAGE, INVITE_DECLINED_MESSAGE, respondToInvitation } from "@/modules/applications/selection-service";
 
-export async function respondAction(token: string, accept: boolean): Promise<FormState> {
+/** Tek form, iki düğme: basılan düğmenin `answer` değeri (yes/no) cevaptır. */
+export async function respondAction(token: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const answer = formData.get("answer");
+  if (answer !== "yes" && answer !== "no") return { message: "Katılıp katılmayacağınızı seçin." };
+  const accept = answer === "yes";
   try {
     await respondToInvitation(token, accept, appUrl());
   } catch (err) {
     return errorToFormState(err);
   }
   flushEmailsAfterResponse();
-  return {
-    done: true,
-    message: accept
-      ? "Katılımınız onaylandı. Etkinlikte görüşmek üzere! Panelinizden programı takip edebilirsiniz."
-      : "Cevabınız kaydedildi. Yeriniz yedek listedeki adaya verilecek.",
-  };
+  return { done: true, message: accept ? INVITE_ACCEPTED_MESSAGE : INVITE_DECLINED_MESSAGE };
 }

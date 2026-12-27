@@ -598,7 +598,8 @@ model Application {
   invitedAt       DateTime?
   /// Katılım onayı için son tarih; geçerse davet EXPIRED olur ve sıradaki yedek çağrılır.
   inviteExpiresAt DateTime?
-  /// Davet bağlantısındaki token'ın özeti. Kullanılınca silinir (tek kullanım).
+  /// Davet bağlantısındaki token'ın özeti. Tek kullanım durumla sağlanır: yalnızca ACCEPTED başvuru cevaplanır.
+  /// Cevaptan sonra özet kalır (bağlantı yeniden açılınca "zaten cevaplandı" denir); ret, yedek ya da süre dolunca silinir.
   inviteTokenHash String?   @unique
   respondedAt     DateTime?
 

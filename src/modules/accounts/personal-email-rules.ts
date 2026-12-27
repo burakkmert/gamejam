@@ -90,6 +90,30 @@ export function needsStudentCheck(user: { schoolEmail: string | null }, applicat
   return isUnverifiedStudent(user) && application.studentVerifiedAt === null;
 }
 
+/** Başvuru sayfasında öğrencilik notu: onaylandıysa yeşil not, onaylanmadıysa sarı uyarı; normal hesapta hiçbiri. */
+export function applicationStudentNotice(
+  user: { schoolEmail: string | null },
+  application: { studentVerifiedAt: Date | null } | null,
+): "verified" | "unverified" | null {
+  if (!isUnverifiedStudent(user)) return null;
+  return application?.studentVerifiedAt ? "verified" : "unverified";
+}
+
+export const STUDENT_VERIFIED_FOR_EVENT = "Öğrenciliğiniz bu etkinlik için onaylandı.";
+
+/**
+ * Paneldeki öğrencilik notu, başvuruların gerçek durumuna göre: öğrenciliği onaylanan etkinlikler ve hâlâ
+ * onay bekleyen (ya da henüz olmayan) başvuru için uyarı gerekip gerekmediği. Normal hesapta null.
+ */
+export function panelStudentNotice(
+  user: { schoolEmail: string | null },
+  applications: { studentVerifiedAt: Date | null; event: { name: string } }[],
+): { verifiedEvents: string[]; warnUnverified: boolean } | null {
+  if (!isUnverifiedStudent(user)) return null;
+  const verifiedEvents = applications.filter((a) => a.studentVerifiedAt).map((a) => a.event.name);
+  return { verifiedEvents, warnUnverified: verifiedEvents.length === 0 || applications.some((a) => !a.studentVerifiedAt) };
+}
+
 export const STUDENT_NOT_VERIFIED =
   "Bu başvuru kişisel e-postayla açılmış bir hesaptan geldi ve öğrenciliği henüz doğrulanmadı. Önce transkripti inceleyip öğrenciliği doğrulayın; doğrulanmadan kabul, asil ya da yedek yapılamaz.";
 

@@ -231,3 +231,52 @@ test("öğrenci transkriptle başvurur; organizatör doğrulamadan kabul edemez,
   await expectAccessible(org);
   await org.context().close();
 });
+
+test("öğrenciliği onaylanan öğrenci başvuruda ve panelde 'onaylandı' görür; davete bir kez cevap verir", async ({ browser, page, request }) => {
+  await login(page, student.email, student.password);
+  await page.goto(`/etkinlik/${EVENTS.camp}`);
+  const eventName = (await page.getByRole("heading", { level: 1 }).first().innerText()).trim();
+
+  // Başvuru sayfası: sarı uyarı yerine onay notu.
+  await page.goto(`/etkinlik/${EVENTS.camp}/basvuru`);
+  await expect(page.getByRole("status").filter({ hasText: "Öğrenciliğiniz bu etkinlik için onaylandı." })).toBeVisible();
+  await expect(page.getByText(/öğrenciliğiniz doğrulanmadı/)).toHaveCount(0);
+
+  // Panel: onaylanan etkinlik yazar; tek başvurusu onaylandığı için sarı uyarı yok.
+  await page.goto("/panel");
+  const verifiedNote = page.getByRole("status").filter({ hasText: "Öğrenciliğiniz şu etkinlik için onaylandı:" });
+  await expect(verifiedNote).toContainText(eventName);
+  await expect(page.getByText(/öğrenciliğiniz doğrulanmadı/)).toHaveCount(0);
+  await expectAccessible(page);
+
+  // Organizatör kabul eder; davet bağlantısı öğrencinin kişisel adresine gelir.
+  const org = await asOrganizer(browser);
+  await org.goto(`/yonetim/etkinlikler/${EVENTS.camp}/basvurular`);
+  await org.getByRole("row").filter({ hasText: student.name }).getByRole("link", { name: student.name }).click();
+  const decision = org.locator("section", { has: org.getByRole("heading", { name: "Elle karar" }) });
+  await decision.getByLabel("Karar").selectOption("ACCEPT");
+  await decision.getByLabel("Gerekçe").fill("Uçtan uca test: öğrencilik doğrulandıktan sonra kabul");
+  await decision.getByRole("button", { name: "Kararı uygula" }).click();
+  await expect(decision.getByText("Karar kaydedildi ve adaya e-posta kuyruğa eklendi.")).toBeVisible();
+  await org.context().close();
+
+  const link = await mailLink(request, student.email, "kabul edildiniz", "/davet?token=");
+  await page.goto(link);
+  await expect(page.getByText(/kadar bildirin/)).toBeVisible();
+  // Kontenjan her çalıştırmada dolmasın diye öğrenci katılamayacağını bildirir (yedek listesi boş).
+  await page.getByRole("button", { name: "Katılamıyorum" }).click();
+  await page.getByRole("dialog", { name: "Emin misiniz?" }).getByRole("button", { name: "Evet" }).click();
+
+  await expect(page.getByRole("status").filter({ hasText: "Cevabınız kaydedildi. Yeriniz yedek listedeki adaya verilecek." })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Katılıyorum" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Katılamıyorum" })).toHaveCount(0);
+  await expect(page.getByText(/kadar bildirin/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Panele git →" })).toBeVisible();
+  await expectAccessible(page);
+
+  // Aynı bağlantı yeniden açılınca zaten cevaplandığı yazar; cevap düğmesi yoktur.
+  await page.goto(link);
+  await expect(page.getByText(`Bu davet zaten cevaplandı: ${eventName} etkinliğine katılamayacağınızı bildirdiniz. Cevap değiştirilemez.`)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Katılıyorum|Katılamıyorum/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Panele git →" })).toBeVisible();
+});
