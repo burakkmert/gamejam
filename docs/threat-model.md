@@ -44,7 +44,7 @@ Başvuru noktası OWASP ASVS 4 seviye 2'dir. Kontrollerin ayrıntısı [security
 | T6 | T | SQL enjeksiyonu | Bütün sorgular Prisma ile parametreli. Ham SQL yalnızca etiketli şablonla (`$queryRaw\`…${x}\``) yazılır; o da parametrelidir. | Kod incelemesi, tip kontrolü |
 | T7 | T | XSS (yorum, başvuru metni, oyun açıklaması) | React çıktıyı kaçışlar; ham HTML basılmaz. CSP dış betiğe izin vermez (`script-src 'self'`). `object-src 'none'`, `base-uri 'self'`. | `unit/security.test.ts`, E2E güvenlik başlıkları |
 | T8 | T | CSRF | Sunucu eylemleri köken denetimi yapar. Yükleme ucu (`POST /api/yukleme`) `Origin` başlığını `APP_URL` ile karşılaştırır. Çerez SameSite=Lax. Veri değiştiren GET ucu yoktur. `form-action 'self'`. | Mimari kural (bkz. [api.md](api.md)); `integration/upload-route.test.ts`, uçtan uca `yukleme.spec.ts` |
-| T9 | T | Zararlı dosya, uzantısı değiştirilmiş dosya | Uzantı değil içerik imzası (magic bytes) kontrol edilir. Boyut ve kota sınırı var. ClamAV taraması yapılır, tarayıcıya ulaşılamazsa yükleme reddedilir. Dosya adı yol olarak kullanılmaz, anahtar rastgeledir. Zip içinde yol aşımı (`../`), çalıştırılabilir dosya ve başlıktakinden büyük açılan dosya (sıkıştırma bombası) reddedilir. | KT-19 |
+| T9 | T | Zararlı dosya, uzantısı değiştirilmiş dosya | Uzantı değil içerik imzası (magic bytes) kontrol edilir. Boyut ve kota sınırı var. `CLAMAV_HOST` verilmişse ClamAV taraması yapılır, tarayıcıya ulaşılamazsa yükleme reddedilir (canlıda, Vercel'de ClamAV yok; bkz. kalan riskler). Dosya adı yol olarak kullanılmaz, anahtar rastgeledir. Zip içinde yol aşımı (`../`), çalıştırılabilir dosya ve başlıktakinden büyük açılan dosya (sıkıştırma bombası) reddedilir. | KT-19 |
 | T10 | E | HTML5 oyunun oturum çalması ya da uygulamayı kontrol etmesi | Oyun ayrı kökende sunulur; oraya çerez gitmez. `iframe sandbox="allow-scripts"` (allow-same-origin yok). Kendi CSP'si `sandbox` içerir. Erişim süreli imzalı token ile yapılır. Uygulamanın kendi adresinden istenirse 404. | KT-23 |
 | T11 | T | Kesinleşen puanın, sürümün, hakedişin değiştirilmesi | Veritabanı tetikleyicileri güncellemeyi ve silmeyi reddeder; uygulama kodu hata yapsa da korur. Düzeltme yeni kayıt olarak eklenir ve denetlenir. | KT-14, KT-16, KT-17 |
 | T12 | T | Yarış durumu: son kontenjana iki kabul, iki sürüm aynı numarayla, çift oy, çift yoklama | Satır kilidi (`FOR UPDATE`) ve tekil indeksler kullanılır. Kilit tutan işlem tek bağlantıyla çalışır. | KT-01, KT-02, KT-09, KT-24, `integration/perf` |
@@ -62,7 +62,8 @@ Başvuru noktası OWASP ASVS 4 seviye 2'dir. Kontrollerin ayrıntısı [security
 
 ## Kalan riskler
 
-- Genel istek sınırı bellekte, sunucu başına tutulur. Çok sunuculu kurulumda toplam sınır sunucu sayısıyla çarpılır. Giriş, sıfırlama ve oy sınırları veritabanında olduğu için bundan etkilenmez.
+- Genel istek sınırı bellekte, sunucu başına tutulur. Canlıda (Vercel) birden çok fonksiyon kopyası çalıştığı için toplam sınır kopya sayısıyla çarpılır. Giriş, kayıt, sıfırlama, oy, yükleme ve yorum sınırları veritabanında olduğu için bundan etkilenmez.
+- Canlıda virüs taraması yok (ClamAV Vercel'de çalışmaz). İçerik imzası, tür, boyut, kota ve zip denetimleri yapılır; özel dosyalar yalnızca yetkili kişiye imzalı bağlantıyla açılır.
 - Geniş çaplı (çok IP'li) saldırıya karşı uygulama katmanı yetmez; barındırma sağlayıcısının DDoS koruması kullanılır.
 - `script-src` içinde `'unsafe-inline'` var. Sebebi Next.js'in satır içi başlatma betikleri. Nonce kullanmak her sayfayı dinamik çizmeye zorlardı. Kullanıcı içeriği betik olarak basılmadığı ve dış betik yasak olduğu için risk düşüktür.
 - İki aşamalı doğrulama (2FA) yok; yönetici hesapları için önerilir ([known-limitations.md](known-limitations.md)).

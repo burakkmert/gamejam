@@ -345,7 +345,10 @@ rastgele üretilir. Veritabanı Neon'da (PostgreSQL 17), dosyalar Cloudflare R2'
 servis 15 dakika istek almazsa uyur; sonraki ilk açılış yaklaşık bir dakika sürer. Sunumdan önce adresi
 bir kez açmak yeterlidir.
 
-## Canlıya alma adımları
+## Docker kurulumlarında canlıya alma adımları
+
+Vercel kurulumu yukarıda adım adım anlatıldı. Bu bölüm Docker kapsayıcısıyla (Cloud Run, Render, VPS)
+kurulum içindir.
 
 1. **Veritabanını** oluşturun ve bağlantı adresini alın.
 2. **Depoda** üç kova ve yalnızca bu kovalara yetkili bir erişim anahtarı oluşturun.
@@ -384,5 +387,15 @@ bir kez açmak yeterlidir.
 ## Güncelleme
 
 `main` dalına gönderilen her değişiklik CI'dan geçer: lint, tip, birim, entegrasyon, uçtan uca,
-güvenlik taraması. Barındırma servisi `main` dalını otomatik yayına alacak şekilde bağlanır. Yeni
-migrasyon kapsayıcı açılırken uygulanır. Geri dönülemez bir şema değişikliğinden önce yedek alınır.
+güvenlik taraması. Vercel yalnızca `main` dalını yayına alır (`vercel.json`); diğer dallar yayınlanmaz.
+
+**Migrasyon Vercel'de otomatik uygulanmaz** (derleme yalnızca `next build`). Yeni migrasyon içeren bir değişiklik
+`main`'e birleştirilmeden önce canlı veritabanına uygulanır, sonra birleştirilir:
+
+```bash
+set -a; . ./.env.canli; set +a
+DATABASE_URL="$DIRECT_URL" npx prisma migrate deploy
+```
+
+Docker kurulumlarında kapsayıcı açılırken bekleyen migrasyonları kendisi uygular. Geri dönülemez bir şema
+değişikliğinden önce yedek alınır ([backup.md](backup.md)).

@@ -18,7 +18,8 @@ Her yükleme `storeUpload` içinden geçer ve sırasıyla şu kontrollerden geç
    - Dosya depolamaya yazılmadan önce ClamAV'a (clamd, `INSTREAM`) gönderilir; ClamAV zip arşivlerinin içine de bakar.
    - Zararlı bulunursa yükleme reddedilir ve kullanıcı "Dosyada zararlı içerik bulundu" mesajını görür.
    - Tarayıcıya ulaşılamazsa yükleme yine reddedilir ("kapalıyken güvenli"): taranmamış dosya kabul edilmez.
-   - `CLAMAV_HOST` boşsa tarama yapılmaz (birim testler, CI).
+   - `CLAMAV_HOST` boşsa tarama yapılmaz (birim testler, CI ve canlı yayın: Vercel fonksiyonlarında ClamAV çalışmaz,
+     bkz. [known-limitations.md](known-limitations.md)). KT-19, clamd protokolünü konuşan sahte bir tarayıcıyla denenir.
 4. **Depolama:** Dosya adı kullanıcıdan alınmaz; depolamada rastgele UUID kullanılır, orijinal ad yalnızca veritabanında tutulur.
 5. **Erişim:** Özel dosyalar yalnızca yetki kontrolünden sonra üretilen 5 dakikalık imzalı bağlantıyla açılır.
 

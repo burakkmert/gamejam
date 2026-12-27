@@ -27,6 +27,12 @@ flowchart LR
   G --> S3
 ```
 
+**Canlıda** uygulama Vercel'de (Hobby, `fra1` bölgesi) sunucusuz fonksiyonlar olarak çalışır:
+`https://gamejam-site.vercel.app` uygulama, `https://gamejam-oyun.vercel.app` aynı yayının HTML5 oyunlara ayrılmış
+ikinci adıdır (`GAMES_ORIGIN`). Veritabanı, dosya deposu ve zamanlayıcı Supabase'tedir (PostgreSQL, Storage,
+pg_cron). Zamanlayıcı kutusu canlıda pg_cron, virüs tarayıcısı (ClamAV) canlıda kapalıdır
+([known-limitations.md](known-limitations.md)). Kurulum adımları: [deployment.md](deployment.md).
+
 ## Katmanlar
 
 | Katman | Yer | Sorumluluk |
@@ -86,13 +92,14 @@ fonksiyonlarıyla kullanır.
 | PDF ve küçük görsel | Sertifika PDF'i ve galeri küçük görselleri kuyruktan arka planda üretilir. İstek beklemez. |
 
 Zamanlanmış işler tek bir uçtan çalışır: `POST /api/cron/jobs`; işlerin listesi `src/modules/jobs/scheduled.ts`
-içindedir (`npm run jobs:run` de aynı listeyi çalıştırır). Canlıda bir zamanlayıcı bu ucu çağırır; Cloud Run'da
-Cloud Scheduler dakikada bir. Her iş kaydı önce koşullu bir güncellemeyle sahiplenilir, bu yüzden üst üste ya da
+içindedir (`npm run jobs:run` de aynı listeyi çalıştırır). Canlıda Supabase pg_cron bu ucu dakikada bir çağırır
+(`supabase/cron.sql`; adres ve anahtar Supabase Vault'ta). Her iş kaydı önce koşullu bir güncellemeyle sahiplenilir, bu yüzden üst üste ya da
 arka arkaya çalışan iki çalıştırma bir e-postayı, hatırlatmayı ya da daveti iki kez göndermez
 (`tests/integration/scheduled-jobs.test.ts`).
 
-Cloud Run cevap gönderildikten sonra işlemci vermez. Orada `BACKGROUND_JOBS=cron` kullanılır: cevaptan sonra
-yapılan işler (e-posta gönderimi, GitHub özeti yenileme) yapılmaz, hepsi zamanlanmış işe kalır
+Canlıda (Vercel) cevaptan sonraki işler `after()` ile yapılır: e-posta kuyruktan cevap gönderildikten hemen sonra
+gider, kullanıcı beklemez. Gönderilemezse zamanlanmış iş yeniden dener. Cevaptan sonra işlemci vermeyen
+ortamlarda (ör. Cloud Run) `BACKGROUND_JOBS=cron` ile bu işlerin hepsi zamanlanmış işe bırakılır
 (`src/lib/background.ts`).
 
 ## Ortamların ayrılması
@@ -101,7 +108,7 @@ yapılan işler (e-posta gönderimi, GitHub özeti yenileme) yapılmaz, hepsi za
 | --- | --- | --- | --- |
 | Geliştirme | `docker compose`: `db` (5432) | RustFS (yerel S3) | Mailpit (gönderilmez, arayüzde görünür) |
 | Test | `db-test` (5433, bellekte), `TEST_DATABASE_URL` | Testte taklit edilir | Kuyruğa yazılır, gönderilmez |
-| Üretim | Yönetilen PostgreSQL (önerilen: Supabase) | S3 uyumlu depo (önerilen: Supabase Storage) | Gerçek SMTP; `gamejam.local` demo adreslerine gönderilmez |
+| Üretim (canlı) | Supabase PostgreSQL 17 (Vercel `fra1` bölgesinden, havuz üzerinden TLS) | Supabase Storage, üç özel kova; yükleme tarayıcıdan doğrudan | Gmail SMTP; `gamejam.local` demo adreslerine gönderilmez |
 
 Ortam değişkenleri başlangıçta Zod şemasıyla doğrulanır (`src/lib/env-schema.ts`). Eksik ya da hatalı
 değişkenle uygulama açılmaz. Gizli anahtarlar yalnızca sunucuda okunur ve istemci koduna girmez.

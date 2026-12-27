@@ -26,9 +26,10 @@ Next.js'in kendi dosyaları (`/_next/…`) ve herkese açık statik dosyalar dı
    (`src/lib/rate-limit.ts`): giriş denemeleri ve hesap kilitleme (`auth.md`), halk oylaması (kullanıcı ve IP
    başına), galeri yükleme, yorum ve şikâyet. Eski sayaç kayıtları zamanlanmış işte (`/api/cron/jobs`) silinir.
 
-   IP adresi, ters vekilin (reverse proxy) eklediği `X-Forwarded-For` zincirinin **en sağındaki** değeridir;
-   istemcinin kendi yazdığı sahte değerler solda kalır. Uygulama doğrudan internete açılırsa (vekilsiz) bu
-   başlık istemciden gelir; canlı ortam bu yüzden bir vekil (Vercel, Nginx vb.) arkasında çalıştırılmalıdır.
+   IP adresi canlıda (Vercel) Vercel'in yazdığı `X-Vercel-Forwarded-For` başlığından okunur. Başka kurulumlarda
+   ters vekilin (reverse proxy) eklediği `X-Forwarded-For` zincirinin **en sağındaki** değeridir; istemcinin
+   kendi yazdığı sahte değerler solda kalır. Uygulama doğrudan internete açılırsa (vekilsiz) bu başlık
+   istemciden gelir; bu yüzden bir vekil (Vercel, Nginx vb.) arkasında çalıştırılmalıdır.
 
 2. **Korumalı sayfalar:** `/panel`, `/yonetim`, `/sifre-degistir` için oturum çerezi yoksa giriş sayfasına
    yönlendirilir. Çerezin geçerliliği ve yetki her sayfada veritabanından ayrıca doğrulanır.

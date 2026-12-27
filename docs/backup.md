@@ -27,6 +27,24 @@ Gerekenler:
 - `pg_dump` ve `pg_restore`, sunucuyla aynı ya da daha yeni sürüm (PostgreSQL 17);
 - `DATABASE_URL` ve `S3_*` ortam değişkenleri.
 
+### Canlı (Supabase) yedeği
+
+Canlı veritabanı ve kovalar Supabase'tedir. Supabase'in kendi otomatik yedekleri plana bağlıdır (ücretsiz planda
+indirilebilir günlük yedek ya da belirli ana geri dönme yoktur; panelde **Database → Backups** bölümünden
+bakılır). Bu yüzden canlı için de uygulamanın kendi yedeği alınır. Komut yerel bilgisayarda çalışır; canlı
+değerler `.env.canli` dosyasından okunur ve ekrana basılmaz. `pg_dump` doğrudan bağlantıyı (oturum havuzu,
+`DIRECT_URL`) kullanır:
+
+```bash
+set -a; . ./.env.canli; set +a
+YEDEK=../gamejam-yedek/$(date +%Y-%m-%d)                                 # depo dışına
+DATABASE_URL="$DIRECT_URL" npm run backup -- --out "$YEDEK"
+npm run restore -- "$YEDEK" --verify-only                               # hiçbir şey yazmaz
+```
+
+Yedek, canlıdaki bütün kişisel veriyi (e-posta adresleri, transkriptler) içerir: depo klasörünün dışında ve
+erişimi kısıtlı bir yerde saklanır, paylaşılmaz. `pg_dump` 17 ya da daha yeni olmalıdır.
+
 ## Doğrulama ve geri yükleme
 
 ```bash
