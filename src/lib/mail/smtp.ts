@@ -5,6 +5,7 @@
 
 import nodemailer, { type Transporter } from "nodemailer";
 import { appUrl } from "@/lib/app-url";
+import { finalizeMail } from "./compose";
 import { DEMO_ADDRESS_NOT_SENT, isDemoAddress } from "./demo-address";
 import type { Mailer } from "./mailer";
 import { mailSettings } from "./status";
@@ -38,6 +39,8 @@ export const smtpMailer: Mailer = {
   async send(message) {
     if (isDemoAddress(message.to, appUrl())) throw new Error(DEMO_ADDRESS_NOT_SENT);
     const { transport: t, from } = transport();
-    await t.sendMail({ from, to: message.to, subject: message.subject, text: message.text, html: message.html });
+    // Konu, gönderen bilgisi ve HTML sürümü tek yerde üretilir (compose.ts); HTML metinle aynı içeriği taşır.
+    const mail = finalizeMail(message, appUrl());
+    await t.sendMail({ from, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html });
   },
 };

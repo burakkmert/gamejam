@@ -25,7 +25,6 @@ export function emailData(email: QueuedEmail): Prisma.EmailMessageUncheckedCreat
     to: email.to,
     subject: email.subject,
     text: email.text,
-    html: email.html ?? null,
     expiresAt: email.expiresAt ?? null,
     // Gönderim sırası uygulamanın saatine göre yazılır. Veritabanının varsayılanı (CURRENT_TIMESTAMP)
     // veritabanı sunucusunun saatidir; o saat ileri giderse (ör. Docker/WSL saat kayması) cevaptan hemen
@@ -65,7 +64,7 @@ export const prismaQueueStore: QueueStore = {
   prepare(row) {
     // Davet bağlantısı kuyrukta saklanmaz; gönderim anında üretilir (modules/accounts/invite-send.ts).
     if (row.kind === INVITE_MAIL_KIND) return prepareInviteMail(row, appUrl());
-    return Promise.resolve({ text: row.text, html: row.html });
+    return Promise.resolve({ text: row.text });
   },
   skipReason(row) {
     return isDemoAddress(row.to, appUrl()) ? DEMO_ADDRESS_NOT_SENT : null;

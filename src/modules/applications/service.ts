@@ -4,7 +4,6 @@ import { auditData } from "@/lib/audit";
 import type { AuthUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
-import { escapeHtml } from "@/lib/mail/mailer";
 import { emailData } from "@/lib/mail/queue";
 import { isFilled, storeUpload } from "@/lib/storage/files";
 import { isAllowedStudentEmail } from "@/modules/accounts/email-domain";
@@ -69,9 +68,6 @@ function receivedMail(to: string, name: string, eventName: string, panelUrl: str
       `${eventName} için başvurunuz alındı. Başvuru süresi bitene kadar bilgilerinizi güncelleyebilirsiniz.`,
       `Başvurunuzun durumunu panelinizden takip edebilirsiniz: ${panelUrl}`,
     ].join("\n"),
-    html: `<p>Merhaba ${escapeHtml(name)},</p>
-<p><strong>${escapeHtml(eventName)}</strong> için başvurunuz alındı. Başvuru süresi bitene kadar bilgilerinizi güncelleyebilirsiniz.</p>
-<p><a href="${escapeHtml(panelUrl)}">Başvurumu görüntüle</a></p>`,
   };
 }
 

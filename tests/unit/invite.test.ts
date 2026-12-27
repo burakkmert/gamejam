@@ -1,6 +1,7 @@
 // Davetle hesap açmanın veritabanından bağımsız kuralları: form şeması, bağlantı durumu,
 // gönderim sınırı, davet e-postası ve bağlantının gönderim anında üretilmesi.
 
+import { finalizeMail } from "@/lib/mail/compose";
 import { describe, expect, it } from "vitest";
 import { processEmailQueue, type QueueRow, type QueueStore } from "@/lib/mail/queue-core";
 import {
@@ -101,11 +102,10 @@ describe("davet e-postası", () => {
   it("kuyruğa yazılan metinde bağlantı yoktur, yalnızca yeri vardır", () => {
     expect(mail.kind).toBe("account.invite");
     expect(mail.text).toContain(INVITE_LINK_SLOT);
-    expect(mail.html).toContain(`href="${INVITE_LINK_SLOT}"`);
     expect(mail.text).not.toContain("/hesap-ac");
     expect(mail.text).toContain("Jam 2027 etkinliğinde Jüri rolüyle");
     expect(mail.text).toContain("72 saat");
-    expect(mail.html).toContain("Ayşe &lt;Yılmaz&gt;");
+    expect(finalizeMail(mail, "https://jam.example").html).toContain("Ayşe &lt;Yılmaz&gt;");
   });
 
   it("gönderimde bağlantı yerine konur; HTML'de kaçışlıdır", () => {
@@ -114,8 +114,14 @@ describe("davet e-postası", () => {
     const filled = fillInviteLink(mail, 'https://x.example/?a=1&b="2"');
     expect(filled.text).toContain('https://x.example/?a=1&b="2"');
     expect(filled.text).not.toContain(INVITE_LINK_SLOT);
-    expect(filled.html).toContain("https://x.example/?a=1&amp;b=&quot;2&quot;");
-    expect(filled.html).not.toContain(INVITE_LINK_SLOT);
+    const { html } = finalizeMail({ ...mail, ...filled }, "https://jam.example");
+    // Tırnak bağlantının parçası sayılmaz (href'ten taşamaz); kendisi ve & kaçışlanarak yazılır.
+    expect(html).toContain('<a href="https://x.example/?a=1&amp;b=">https://x.example/?a=1&amp;b=</a>&quot;2&quot;');
+    expect(html).not.toContain(INVITE_LINK_SLOT);
+    expect(html).not.toContain('b="2"');
+    // Gerçek davet bağlantısı (token) HTML'de tam adresiyle ve kaçışlı görünür.
+    const real = finalizeMail({ ...mail, ...fillInviteLink(mail, link) }, "https://jam.example").html;
+    expect(real).toContain('<a href="https://jam.example/hesap-ac?token=a%26b">https://jam.example/hesap-ac?token=a%26b</a>');
   });
 });
 

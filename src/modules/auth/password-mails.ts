@@ -1,28 +1,24 @@
-import { escapeHtml, type MailMessage } from "@/lib/mail/mailer";
+import type { MailMessage } from "@/lib/mail/mailer";
 
+// Düz metin; HTML sürümü, gönderen bilgisi ve konu ön eki gönderimde eklenir (lib/mail/compose.ts).
 export function passwordResetMail(input: {
   to: string;
   name: string;
   link: string;
   validMinutes: number;
 }): MailMessage {
-  const subject = "Şifre sıfırlama bağlantınız";
+  const subject = "Game Jam Platformu: şifre sıfırlama bağlantınız";
   const text = [
     `Merhaba ${input.name},`,
     "",
-    "Game Jam Platformu hesabınız için şifre sıfırlama isteği aldık.",
-    `Yeni şifrenizi belirlemek için aşağıdaki bağlantıyı açın (${input.validMinutes} dakika geçerlidir, tek kullanımlıktır):`,
+    `Bu e-postayı, Game Jam Platformu'nda (${new URL(input.link).origin}) bu e-posta adresiyle kayıtlı hesabınız için şifre sıfırlama istendiği için aldınız.`,
+    `Yeni şifrenizi belirlemek için aşağıdaki bağlantıyı açın. Bağlantı ${input.validMinutes} dakika geçerlidir ve yalnızca bir kez kullanılabilir:`,
     "",
     input.link,
     "",
+    "Birden fazla sıfırlama e-postası aldıysanız en sonuncusundaki bağlantıyı kullanın; önceki bağlantılar çalışmaz.",
     "Bu isteği siz yapmadıysanız bu e-postayı dikkate almayın; şifreniz değişmez.",
   ].join("\n");
 
-  const html = `<p>Merhaba ${escapeHtml(input.name)},</p>
-<p>Game Jam Platformu hesabınız için şifre sıfırlama isteği aldık.</p>
-<p><a href="${escapeHtml(input.link)}">Yeni şifremi belirle</a></p>
-<p>Bağlantı ${input.validMinutes} dakika geçerlidir ve yalnızca bir kez kullanılabilir.</p>
-<p>Bu isteği siz yapmadıysanız bu e-postayı dikkate almayın; şifreniz değişmez.</p>`;
-
-  return { to: input.to, subject, text, html };
+  return { to: input.to, subject, text };
 }

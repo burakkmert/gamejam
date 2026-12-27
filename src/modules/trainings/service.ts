@@ -7,7 +7,6 @@ import { getEventActor } from "@/lib/authz/server";
 import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
-import { escapeHtml } from "@/lib/mail/mailer";
 import { emailData } from "@/lib/mail/queue";
 import { storeUpload } from "@/lib/storage/files";
 import { verifyQrToken } from "./qr-token";
@@ -69,7 +68,6 @@ function changeMail(to: { email: string; name: string }, eventName: string, titl
     to: to.email,
     subject: `${eventName}: eğitim programı değişti`,
     text: `Merhaba ${to.name},\n\n"${title}" oturumunda değişiklik var: ${text}\n\nGüncel programı etkinlik sayfasından görebilirsiniz.`,
-    html: `<p>Merhaba ${escapeHtml(to.name)},</p><p><strong>${escapeHtml(title)}</strong> oturumunda değişiklik var: ${escapeHtml(text)}</p>`,
   });
 }
 

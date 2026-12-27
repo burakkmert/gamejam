@@ -257,3 +257,19 @@ describe("Vercel uyumu", () => {
     expect(sql).not.toMatch(/Bearer [A-Za-z0-9+/=]{20,}/);
   });
 });
+
+describe("canlı ortam dosyası", () => {
+  // Next.js yerelde .env, .env.local, .env.<mod> ve .env.<mod>.local dosyalarını kendiliğinden yükler.
+  // Canlının anahtarları bu adlardan birinde durursa yerel `next start` (uçtan uca testler) canlı Supabase'e yazar.
+  const NEXT_LOADED = /\.env\.(production|development|test)(\.local)?\b|\.env\.local\b/;
+
+  it("belgeler ve yönetici komutu Next'in yüklemediği .env.canli dosyasını kullanır", () => {
+    const docs = read("docs/deployment.md");
+    expect(docs).toContain("npm run admin:create -- --env .env.canli");
+    expect(read("scripts/create-admin.ts")).toContain("--env .env.canli");
+    for (const line of docs.split("\n").filter((l) => /set -a|--env /.test(l))) {
+      expect(line, line).not.toMatch(NEXT_LOADED);
+    }
+    expect(".env.canli").not.toMatch(NEXT_LOADED);
+  });
+});

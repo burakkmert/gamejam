@@ -12,6 +12,17 @@ test("hatalı şifre reddedilir ve hangi bilginin yanlış olduğu söylenmez", 
   await expect(page).toHaveURL(/\/giris/);
 });
 
+test("şifre sıfırlama isteğinden sonra spam ve son bağlantı notu görünür", async ({ page }) => {
+  await page.goto("/sifremi-unuttum");
+  await page.getByLabel("E-posta").fill("kayitli-olmayan@ornek.com");
+  await page.getByRole("button", { name: "Sıfırlama bağlantısı gönder" }).click();
+  const done = page.getByRole("status");
+  await expect(done).toContainText("Bu adres sistemde kayıtlıysa şifre sıfırlama bağlantısı gönderildi.");
+  await expect(done).toContainText(
+    "Mail birkaç dakika içinde gelmezse spam klasörüne bakın. Birden fazla mail geldiyse en sonuncusundaki bağlantıyı kullanın.",
+  );
+});
+
 test("giriş yapmamış kullanıcı korumalı sayfadan giriş sayfasına gider", async ({ page }) => {
   await page.goto("/panel");
   await expect(page).toHaveURL(/\/giris/);

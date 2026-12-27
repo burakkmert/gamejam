@@ -4,8 +4,8 @@
 export interface MailMessage {
   to: string;
   subject: string;
+  /** Düz metin gövde. HTML sürümü gönderimde bundan üretilir (lib/mail/compose.ts); iki sürüm hep aynıdır. */
   text: string;
-  html?: string;
   /** Kuyruğa yazan Mailer için: bağlantının geçerlilik sonu (lib/mail/queue-core.ts). SMTP bunu kullanmaz. */
   expiresAt?: Date | null;
 }

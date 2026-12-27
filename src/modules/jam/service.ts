@@ -6,7 +6,6 @@ import { formatDateTime } from "@/lib/datetime";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
-import { escapeHtml } from "@/lib/mail/mailer";
 import { emailData } from "@/lib/mail/queue";
 import { effectiveDeadline, themeForViewer } from "./rules";
 
@@ -105,7 +104,6 @@ export async function notifyRevealedThemes(appUrl: string, now: Date = new Date(
             to: p.email,
             subject: `${theme.event.name}: Jam teması açıklandı!`,
             text: `Merhaba ${p.name},\n\nJam teması: ${theme.title}\n\nAyrıntılar ve geri sayım: ${link}`,
-            html: `<p>Merhaba ${escapeHtml(p.name)},</p><p>Jam teması: <strong>${escapeHtml(theme.title)}</strong></p><p><a href="${link}">Ayrıntılar ve geri sayım</a></p>`,
           }),
         });
       }

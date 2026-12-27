@@ -140,25 +140,27 @@ bağlantılar kapanır; `BACKGROUND_JOBS` boş kalır, e-postalar cevaptan sonra
 1. Proje açın, bölge **Central EU (Frankfurt)**.
 2. **Connect** düğmesi → **Transaction pooler** adresi (port 6543): `DATABASE_URL`. Sonuna
    `?uselibpqcompat=true&sslmode=require` eklenir. Aynı penceredeki **Session pooler** adresi (port 5432)
-   migrasyon ve örnek veri içindir: `DIRECT_URL` (yalnızca yerel `.env.production.local`'de, Vercel'e girmez).
+   migrasyon ve örnek veri içindir: `DIRECT_URL` (yalnızca yerel `.env.canli`'de, Vercel'e girmez).
 3. **Storage → S3 Configuration** (`/project/_/storage/s3`): uç nokta (`S3_ENDPOINT`), bölge (`S3_REGION`),
    **New access key** ile `S3_ACCESS_KEY` ve `S3_SECRET_KEY`.
 4. **Settings → API Keys** (`/project/_/settings/api-keys`): **Secret keys** altındaki `sb_secret_…` anahtar
    (`SUPABASE_SECRET_KEY`); proje adresi `https://PROJE.supabase.co` (`SUPABASE_URL`).
 
-### 2. Ortam dosyası: `.env.production.local`
+### 2. Ortam dosyası: `.env.canli`
 
-Depo kökünde, `.gitignore` kapsamında (`.env*`). `QR_SECRET`, `GAME_TOKEN_SECRET`, `CRON_SECRET` ve
+Depo kökünde, `.gitignore` kapsamında (`.env*`). Adı bilerek `.env.production.local` değildir: Next.js o dosyayı
+yerelde `next build` / `next start` (uçtan uca testler dahil) sırasında kendiliğinden yükler ve yerel sunucu canlının
+anahtarlarıyla çalışırdı (ör. dosyalar canlı Supabase'e yüklenirdi). `.env.canli`'yi Next yüklemez. `QR_SECRET`, `GAME_TOKEN_SECRET`, `CRON_SECRET` ve
 `DEMO_PASSWORD` rastgele üretilir (`openssl rand -base64 48`). SMTP alanları boş kalabilir.
 
 ### 3. Veritabanı, kovalar, örnek veri
 
 ```bash
-set -a; . ./.env.production.local; set +a      # değerler ekrana basılmaz
+set -a; . ./.env.canli; set +a      # değerler ekrana basılmaz
 DATABASE_URL="$DIRECT_URL" npx prisma migrate deploy
 psql "$DIRECT_URL" -f supabase/setup.sql       # ya da SQL Editor
 DATABASE_URL="$DIRECT_URL" npm run db:seed      # DEMO_PASSWORD ile; varsayılan şifreyle yazmaz
-DATABASE_URL="$DIRECT_URL" npm run admin:create -- --env .env.production.local
+DATABASE_URL="$DIRECT_URL" npm run admin:create -- --env .env.canli
 ```
 
 Tabloların herkese açık API'den okunamadığını deneyin (cevap `[]` ya da 401/42501 olmalı, satır gelmemeli):
@@ -214,6 +216,13 @@ ClamAV Vercel'de çalışmaz (sürekli çalışan bir süreç ve en az 2 GB bell
 3. Deployments → son yayın → **Redeploy**. Yönetim → E-posta durumu'nda "Açık" görünür; **Test maili gönder**.
    Bekleyen e-postalar ilk zamanlanmış işte gider; süresi dolmuş bağlantılar gönderilmez.
 Gmail günde gönderim sınırı koyar; çok sayıda e-posta için bir e-posta servisi (Brevo, Resend) daha uygundur.
+
+**Spam'e düşmemesi için:** `MAIL_FROM`'daki adres `SMTP_USER` ile aynı kalmalıdır (Gmail başka adresle gönderilen
+e-postayı şüpheli bulur). Her e-postanın konusunda "Game Jam Platformu" geçer; metnin sonunda kimin, hangi siteden
+ve neden gönderdiği yazar; bağlantılar tam adresiyle görünür ve HTML sürümü düz metinden üretildiği için iki sürüm
+aynıdır (`src/lib/mail/compose.ts`). İlk e-postalar yine de spam'e düşebilir: alıcı "Spam değil" dediğinde Gmail
+sonrakileri gelen kutusuna alır. Doğrulama ve şifre sıfırlama ekranları kişiye spam klasörüne bakmasını ve birden
+fazla e-posta geldiyse en sonuncusundaki bağlantıyı kullanmasını söyler; doğrulama ekranı gönderen adresi gösterir.
 
 ## Diğer kurulum: Google Cloud Run + Supabase
 

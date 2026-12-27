@@ -55,7 +55,7 @@ export interface QueueStore {
    * Gönderimden hemen önce metni tamamlar (ör. davet e-postasının tek kullanımlık bağlantısı
    * kuyruğa yazılmaz, burada üretilir). null dönerse e-posta gönderilmez ve başarısız sayılır.
    */
-  prepare?(row: QueueRow): Promise<{ text: string; html: string | null } | null>;
+  prepare?(row: QueueRow): Promise<{ text: string } | null>;
   /**
    * E-posta hiç gönderilmeyecekse nedeni (ör. canlıda demo adresi). E-posta "başarısız" olarak bu nedenle
    * kaydedilir ve kendiliğinden yeniden denenmez.
@@ -104,9 +104,9 @@ export async function processEmailQueue(
       continue;
     }
     try {
-      const body = store.prepare ? await store.prepare(email) : { text: email.text, html: email.html };
+      const body = store.prepare ? await store.prepare(email) : { text: email.text };
       if (!body) throw new Error(NOT_SENDABLE);
-      await mailer.send({ to: email.to, subject: email.subject, text: body.text, html: body.html ?? undefined });
+      await mailer.send({ to: email.to, subject: email.subject, text: body.text });
       await store.markSent(email.id, attempts, now);
       sent++;
     } catch (err) {

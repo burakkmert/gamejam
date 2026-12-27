@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { renderEmail, renderHtml, renderText, TEMPLATE_DEFAULTS, TEMPLATE_KEYS, unknownVariables } from "@/modules/notify/template";
+import { textToHtml } from "@/lib/mail/compose";
+import { renderEmail, renderText, TEMPLATE_DEFAULTS, TEMPLATE_KEYS, unknownVariables } from "@/modules/notify/template";
 
 describe("e-posta şablonları", () => {
   it("değişkenleri doldurur, bilinmeyenleri boş bırakır", () => {
@@ -7,13 +8,15 @@ describe("e-posta şablonları", () => {
   });
 
   it("kullanıcı verisini HTML'de kaçışlar", () => {
-    expect(renderHtml("Merhaba {{ad}}\nSatır", { ad: '<script>alert("x")</script>' })).toBe(
-      "Merhaba &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;<br>Satır",
-    );
+    const html = textToHtml(renderEmail({ subject: "s", body: "Merhaba {{ad}}\nSatır" }, { ad: '<script>alert("x")</script>' }).text);
+    expect(html).toContain("<p>Merhaba &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;<br>\nSatır</p>");
+    expect(html).not.toContain("<script>");
   });
 
   it("şablonun kendisindeki HTML de çalışmaz", () => {
-    expect(renderHtml("<b>{{ad}}</b>", { ad: "A" })).toBe("&lt;b&gt;A&lt;/b&gt;");
+    const html = textToHtml(renderEmail({ subject: "s", body: "<b>{{ad}}</b>" }, { ad: "A" }).text);
+    expect(html).toContain("<p>&lt;b&gt;A&lt;/b&gt;</p>");
+    expect(html).not.toContain("<b>");
   });
 
   it("konu satırına satır sonu giremez (başlık enjeksiyonu)", () => {

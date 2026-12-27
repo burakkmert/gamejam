@@ -6,7 +6,6 @@
 
 import { z } from "zod";
 import type { EventRole, EventStatus, RoleRequestStatus } from "@/generated/prisma/client";
-import { escapeHtml } from "@/lib/mail/mailer";
 import { newPasswordField } from "@/modules/auth/password.schema";
 import { ASSIGNABLE_ROLES } from "@/modules/events/event.schema";
 import { ROLE_LABELS } from "@/modules/events/labels";
@@ -101,8 +100,5 @@ export function roleDecisionMail(p: { to: string; name: string; eventName: strin
     to: p.to,
     subject: p.approved ? "Rol isteğiniz onaylandı" : "Rol isteğiniz hakkında",
     text: [`Merhaba ${p.name},`, "", line, "", link].join("\n"),
-    html: `<p>Merhaba ${escapeHtml(p.name)},</p>
-<p>${escapeHtml(line)}</p>
-<p><a href="${escapeHtml(link)}">Panelime git</a></p>`,
   };
 }
