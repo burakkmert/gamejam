@@ -82,8 +82,16 @@ npm run test:perf
 npm run test:report
 ```
 
-Hazır bir Chrome kullanmak için `PLAYWRIGHT_CHROME_PATH`, zaten çalışan bir sunucuya karşı denemek için
-`E2E_BASE_URL` verilebilir. Playwright'ın HTML raporu `reports/e2e-html` altındadır; başarısız testlerin
+Hazır bir Chrome kullanmak için `PLAYWRIGHT_CHROME_PATH`, zaten çalışan yerel bir sunucuya karşı denemek için
+`E2E_BASE_URL` verilebilir.
+
+**Testler yalnızca yerel servislere bağlanır.** Vitest ve Playwright başlamadan önce
+`tests/guard/local-only.ts` bağlantı adreslerine bakar: `DATABASE_URL`, `TEST_DATABASE_URL`, `DIRECT_URL`,
+`S3_ENDPOINT`, `SUPABASE_URL`, `SMTP_HOST`, `MAILPIT_URL`, `CLAMAV_HOST`, `APP_URL`, `GAMES_ORIGIN`, `E2E_BASE_URL`.
+Biri `localhost`, `127.x.x.x`, `::1` ya da `*.localhost` değilse testler hiç başlamadan durur ve hata iletisi
+yalnızca değişkenin adını ve sunucu adını yazar (değeri yazmaz). Uçtan uca testlerde `next start`'ın kendiliğinden
+yüklediği `.env`, `.env.production`, `.env.local` ve `.env.production.local` dosyaları da denetlenir. Canlı ayarlar
+`.env.canli` dosyasında durur; Next.js o dosyayı yüklemez ve testler ona hiç bakmaz. Playwright'ın HTML raporu `reports/e2e-html` altındadır; başarısız testlerin
 ekran görüntüsü ve izleri `test-results` altına yazılır.
 
 Davet akışının uçtan uca testi (`tests/e2e/davet.spec.ts`), davet bağlantısını e-postadan okur. Bağlantı
